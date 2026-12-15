@@ -15,6 +15,7 @@ import { DEFAULT_SUSTAINED_CONFIG, embeddingConfigurationError, validDifferenceC
 import { DEFAULT_CAMERA } from './types';
 import { formatSessionDuration } from './sessionDuration';
 import ActivationExperiment from './ActivationExperiment';
+import AttentionMemory from './AttentionMemory';
 import UiIcon from './UiIcon';
 import './myReservoir.css';
 
@@ -105,6 +106,7 @@ export default function MyReservoir({ active, controller = myReservoirController
         <details className="activation-entry" onToggle={event => setActivationOpen(event.currentTarget.open)}><summary>Activation experiment · optional</summary>{activationOpen && <ActivationExperiment active={active}/>}</details>
       </details>}
     </> : <>{editor}<MyReservoirRecovery state={state} controller={controller}/></>}
+    {!blindReading && <AttentionMemory/>}
   </section>;
 
 }
