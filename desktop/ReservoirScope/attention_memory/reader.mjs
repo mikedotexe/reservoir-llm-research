@@ -64,12 +64,27 @@ for (const name of names) {
   assert.equal(run.arms[name].length, turns, 'Expected matching turn counts');
   arms[name] = run.arms[name].map((r, i) => entry(r, warmup.length + i, name));
 }
-const data = { labels, seed, weight, writer, embedder, warmup, arms };
+// Keep the semantic path's texts, embeddings and query fixed. After replay
+// each recorded component score is independent of the other eligible IDs.
+const swaps = [];
+for (let i = 1; i < turns; i++) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const x = run.arms.semantic[i - 1], y = run.arms.hybrid[i - 1];
+  if (x.text !== y.text || !same(x.embedding, y.embedding) || !same(x.trace, y.trace)) continue;
+  const base = arms.semantic[i], donor = arms.hybrid[i];
+  const other = new Map(donor.scores.map(c => [c.id, c.attention]));
+  const pool = base.scores.filter(c => other.has(c.id)).map(c => ({
+    id: c.id, original: c.hybrid,
+    swapped: (1 - weight) * c.semantic + weight * other.get(c.id)
+  }));
+  if (pool.some(c => Math.abs(c.original - c.swapped) > 1e-12)) swaps.push({ i, pool });
+}
+const data = { labels, seed, weight, writer, embedder, warmup, arms, swaps };
 
 function page() {
   'use strict';
   const $ = id => document.getElementById(id);
-  const { labels, seed, weight, writer, embedder, warmup, arms } = JSON.parse($('record').textContent);
+  const { labels, seed, weight, writer, embedder, warmup, arms, swaps } = JSON.parse($('record').textContent);
   const names = Object.keys(labels);
   const count = arms.semantic.length;
   const history = Object.fromEntries(names.map(name => [name, [...warmup, ...arms[name]]]));
@@ -219,6 +234,33 @@ function page() {
     $('jump').onclick = () => draw(changes[0]);
     draw(next >= 0 && next < count ? next : changes[0] ?? 0);
   }
+  if (swaps.length) {
+    $('swap').hidden = false;
+    for (const {i, pool} of swaps) {
+      const target = node('div');
+      $('swap').append(target);
+      target.append(node('h4','Before entry ' + arms.semantic[i].id + ' · same latest writing and trace'));
+      const controls = node('div', undefined, 'flex');
+      const result = node('p');
+      result.setAttribute('aria-live','polite');
+      const memory = node('blockquote');
+      const choose = id => {
+        const score = c => c.id === id ? c.swapped : c.original;
+        const top = [...pool].sort((a,b) => score(b) - score(a) || b.id - a.id);
+        const winner = top[0];
+        result.textContent = 'Return entry ' + winner.id + ' · score ' + score(winner).toFixed(4) +
+          (top[1] ? ' · runner-up ' + top[1].id + ' at ' + score(top[1]).toFixed(4) : '');
+        memory.textContent = history.semantic[winner.id - 1].text;
+        for (const control of controls.children) control.setAttribute('aria-pressed',String(+control.dataset.id === id));
+      };
+      for (const id of [0,...pool.filter(c => Math.abs(c.original - c.swapped) > 1e-12).map(c => c.id).sort((a,b)=>a-b)]) {
+        const b = button(controls,id ? 'Swap trace ' + id : 'Original traces',() => choose(id));
+        b.dataset.id = id;
+      }
+      target.append(controls,result,memory);
+      choose(0);
+    }
+  }
   for (const [i, side] of sides.entries()) side.onchange = () => {
     if (sides[1 - i].value === side.value) sides[1 - i].value = side.dataset.was;
     for (const s of sides) s.dataset.was = s.value;
@@ -284,6 +326,9 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .trace{table-layout:fixed;font-size:clamp(.58rem,1.05vw,.76rem)}
 .trace th,.trace td{padding:5px 0;text-align:center}
 .trace th:first-child{width:44px}
+#swap{margin:20px 0;padding:16px;border-left:3px solid var(--accent);background:var(--paper)}
+#swap .flex{margin:12px 0}
+#swap blockquote{margin:8px 0 0}
 @media(max-width:880px){.grid{grid-template-columns:1fr}.trace{font-size:clamp(.58rem,2.5vw,.8rem)}}
 @media(max-width:480px){.trace{font-size:.64rem}nav label,nav select{width:100%}.trace th:first-child{width:39px}}
 </style>
@@ -299,6 +344,10 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 <p>When two paths share a prompt and a seed, they reuse the same generated entry. The scores stay outside the writing prompt. The measurement concerns attention weights and cannot establish subjective surprise.</p>
 </details>
 <details class="guide" id="opening"><summary>Shared entries</summary></details>
+<section id="swap" class="guide" hidden>
+<h3>Change just one earlier trace</h3>
+<p>When the same writing reappears on two paths, we can hold its query fixed. Here the reservoir rule scores the meaning-only history, using only entries eligible on both paths. Replace one older trace with its counterpart from the hybrid path. Text and embeddings stay fixed. This exploratory replay makes no new writing.</p>
+</section>
 <main>
 <nav class="flex" aria-label="Compare paths">
 <label>Left <select id="left"></select></label>
@@ -342,6 +391,17 @@ if (check) {
   const $ = id => doc.getElementById(id);
   assert.equal(doc.querySelectorAll('script').length, 2);
   assert.equal($('steps').children.length, turns);
+  assert.equal($('swap').hidden, !swaps.length);
+  for (const [i, group] of [...$('swap').querySelectorAll('.flex')].entries()) {
+    for (const control of group.children) {
+      control.click();
+      assert.equal(control.getAttribute('aria-pressed'),'true');
+      const score = c => c.id === +control.dataset.id ? c.swapped : c.original;
+      const best = [...swaps[i].pool].sort((a,b) => score(b)-score(a) || b.id-a.id)[0];
+      const history = [...warmup,...arms.semantic];
+      assert.equal(group.parentElement.querySelector('blockquote').textContent, history[best.id-1].text);
+    }
+  }
   for (const [i, arm] of names.entries()) {
     const side = $(i % 2 ? 'right' : 'left');
     const panel = doc.querySelectorAll('.panel')[i % 2];

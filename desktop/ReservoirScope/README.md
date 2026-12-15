@@ -4,6 +4,12 @@ A desktop app for reading model writing, running a personal reservoir journal,
 and exploring reproducible research examples. Opening it starts no model request.
 You choose when a new session begins.
 
+**[Attention memory experiment](attention_memory/README.md)** · Compare journals
+whose earlier entries are chosen by meaning alone or by meaning plus measured
+changes in attention. Run the separate local writer from the command line, then
+open its JSON in **My reservoir → Attention memory**. No existing session is
+needed or changed.
+
 **Current source: 0.48.0 development preview.** The current app has been checked
 locally on Apple-silicon macOS. A second-machine first session is still needed.
 Windows and Linux remain qualification targets.
