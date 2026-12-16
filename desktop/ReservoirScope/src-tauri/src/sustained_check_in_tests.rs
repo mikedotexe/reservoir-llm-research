@@ -31,6 +31,18 @@ fn elapsed(s: &SustainedState, millis: u64) {
     a.manifest.elapsed_millis = millis;
     a.last_accounted = Instant::now();
 }
+/// Backdates the accounting clock to simulate a long paused gap. Windows counts
+/// `Instant` from boot and cannot represent a time before it, so a CI host up for
+/// less than two hours panics on `now - 2h`. Fall back to a shorter gap that still
+/// exceeds the 60 s margin the retry test asserts against.
+fn backdate_accounting(s: &SustainedState) {
+    let now = Instant::now();
+    let past = now
+        .checked_sub(Duration::from_secs(7200))
+        .or_else(|| now.checked_sub(Duration::from_secs(120)))
+        .expect("host monotonic clock has run for at least two minutes");
+    s.lock().unwrap().active.as_mut().unwrap().last_accounted = past;
+}
 fn complete(s: &SustainedState) -> bool {
     s.lock()
         .unwrap()
@@ -288,10 +300,7 @@ fn sleep_gap_does_not_advance_schedule_and_editing_never_resumes() {
     let epoch = arm(&s);
     assert!(drive(&s, epoch));
     elapsed(&s, 1000);
-    {
-        let mut g = s.lock().unwrap();
-        g.active.as_mut().unwrap().last_accounted = Instant::now() - Duration::from_secs(7200);
-    }
+    backdate_accounting(&s);
     s.interrupt("test sleep");
     assert!(!drive(&s, epoch));
     let interrupted = s.get("get".into(), None).unwrap().summary.unwrap();
@@ -462,10 +471,7 @@ fn retry_excludes_the_paused_gap_from_running_time() {
     s.settle(epoch, p.attempt_id, Err("test error".into()), None, 1)
         .unwrap();
     assert!(!drive(&s, epoch));
-    {
-        let mut g = s.lock().unwrap();
-        g.active.as_mut().unwrap().last_accounted = Instant::now() - Duration::from_secs(7200);
-    }
+    backdate_accounting(&s);
     s.retry_language("retry".into(), &id, &generation).unwrap();
     wait_for(|| !s.lock().unwrap().active.as_ref().unwrap().worker_active);
     let summary = s.get("get".into(), None).unwrap().summary.unwrap();
