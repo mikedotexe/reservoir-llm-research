@@ -1,0 +1,7 @@
+# Attention and memory pilot
+
+We will run two matched four-way journal forks, with seeds 337 and 941, five shared warm-ups per seed, eight returns, Nomic embeddings, a 64-token writing cap and attention weight 0.35. The writer gets exactly one older text in a constant invitation. A trace measures how the attention of sampled tokens to the first eight tokens of the same response differs from the attention a greedy next token would have received under the same prefix. It is a new operational measure, distinct from verbally forecasting a noun.
+
+First test whether the hybrid rule actually changes retrieval on its own histories against semantic-only scoring. Compare how often the nearest raw trajectory and the shuffled assignment give that same choice. Second, examine the mean cosine similarity of each entry to its own previous post-fork writing excluding the text directly shown that turn. Report copying through the fraction of generated word trigrams in the returned text, plus actual returned IDs. Compare against both a direct numeric readout and cyclically misassigned traces. Distinct writing alone is insufficient. A stronger claim would require a repeatable difference from controls across new independent forks and stronger checks against copying and topic persistence.
+
+This small pilot can establish that the path works. It cannot establish general improvement or a lasting independent change to a writer with frozen weights.

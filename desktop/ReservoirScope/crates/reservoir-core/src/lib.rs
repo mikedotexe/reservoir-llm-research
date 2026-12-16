@@ -2,6 +2,7 @@
 //! model, follows embedded source paths, or modifies imported record bytes.
 pub mod actions;
 pub mod activation;
+pub mod attention_memory;
 pub mod cases;
 pub mod codec;
 pub mod comparison;

@@ -9,6 +9,11 @@ coverage/
 test-results/
 *.local
 
+# Local attention-memory recordings include complete generated text and prompts.
+/attention_memory/runs/
+journal-*.json
+journal-*.html
+
 # Private saved study text, staged explicitly for a local walkthrough build.
 /src/local-studies/
 
