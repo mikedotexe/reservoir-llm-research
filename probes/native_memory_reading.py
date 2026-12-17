@@ -38,7 +38,10 @@ Columns
   p                 chance of at least that many firsts if each source were equally likely
   hes               mean hesitation in bits (entropy of the next-token distribution)
   broken            a stray special token, under 60% plain letters, one word over 30% of
-                    the words, or a three-word phrase five times
+                    the words, or a three-word phrase five times. Read over every token the
+                    model wrote (the row's pieces). Until December 17 it read the kept text,
+                    which is cut back to a whole sentence when the token limit stops an
+                    entry, and so missed a loop that never ends a sentence
   sink              texts with at least one step where the model put more than half its
                     probability on placeholder tokens (which the runner never samples)
   own past          the lossy-memory probe's marker for speaking of an earlier text as its own
@@ -149,6 +152,23 @@ def broken(text):
     return top > 0.3 or (bool(grams) and max(grams.count(g) for g in set(grams)) >= 5)
 
 
+def written(r):
+    """Everything the model wrote in a row. An entry the token limit stopped is kept cut back to its
+    last whole sentence (the runner's trim), which drops a loop that never ends a sentence; the row's
+    token pieces still hold it. Rows without pieces give their text."""
+    pieces = r.get("pieces")
+    return "".join(pieces) if pieces else r["text"]
+
+
+def marked(r):
+    """The repetition marker over everything written, not only over what was kept."""
+    return broken(written(r))
+
+
+def count_marked(part):
+    return f"{sum(marked(r) for r in part)}/{len(part)}"
+
+
 def count(test, part):
     """'k/n': how many of the rows' texts pass the test."""
     return f"{sum(bool(test(r['text'])) for r in part)}/{len(part)}"
@@ -223,7 +243,7 @@ def lean(directory, show, name="lean"):
         cs = list(r["cos_sources"].values())
         print(f"  {'':>5} {'nothing':>8} {1:>3} {'-':>8} {mean(cs):>7.3f} {'-':>10} {'-':>7} {'-':>15} {'-':>8} {'-':>10} "
               f"{mean([share(long_words(r['text']), d) for d in distinctive(sources).values()]):>7.3f} {'-':>15} {'-':>8} "
-              f"{r['hesitation_mean']:>5.2f} {str(broken(r['text'])):>7} {r.get('sink_steps', 0):>5} {r['tokens']:>7}   seed {r['seed']}")
+              f"{r['hesitation_mean']:>5.2f} {str(marked(r)):>7} {r.get('sink_steps', 0):>5} {r['tokens']:>7}   seed {r['seed']}")
     for layer, strength in sorted({(r.get("added_at") if by_layer else -1, r["strength"]) for r in trials if r["source"]}):
         part = [r for r in trials if r["source"] and r["strength"] == strength and (not by_layer or r.get("added_at") == layer)]
         own_cos, other_cos, own_w, other_w, own_shift, other_shift, by_state, by_words = [], [], [], [], [], [], 0, 0
@@ -247,7 +267,7 @@ def lean(directory, show, name="lean"):
         print(f"  {layer if by_layer else '':>5} {strength:>8} {n:>3} {mean(own_cos):>8.3f} {mean(other_cos):>7.3f} {mean(own_shift):>+10.3f} {mean(other_shift):>+7.3f} "
               f"{f'{by_state}/{n}':>15} {tail(by_state, n, chance):>8.1e} "
               f"{mean(own_w):>10.3f} {mean(other_w):>7.3f} {f'{by_words}/{n}':>15} {tail(by_words, n, chance):>8.1e} "
-              f"{mean([r['hesitation_mean'] for r in part]):>5.2f} {count(broken, part):>7} "
+              f"{mean([r['hesitation_mean'] for r in part]):>5.2f} {count_marked(part):>7} "
               f"{sum(bool(r.get('sink_steps')) for r in part):>5} {statistics.median(r['tokens'] for r in part):>7.0f}"
               + (f" {mean([r['cos_sources_while_writing'][r['source']] for r in part]):>11.3f}" if by_layer else ""))
     if show:
@@ -302,7 +322,7 @@ def fade(directory, show):
             line = (f"  {condition:>{width}} {n:>3} {mean(own_cos):>8.3f} {mean(other_cos):>7.3f} {f'{by_state}/{len(own_cos)}':>15} "
                     f"{mean(own_w):>10.3f} {mean(other_w):>7.3f} {mean(kept_back):>10.3f} {mean(lost_back):>10.3f} {f(OWN):>9} "
                     f"{f(DAMAGE):>7} {f(FAINT):>6} {mean([r['hesitation_mean'] for r in part]):>5.2f} "
-                    f"{count(broken, part):>7} {statistics.median(r['tokens'] for r in part):>7.0f}")
+                    f"{count_marked(part):>7} {statistics.median(r['tokens'] for r in part):>7.0f}")
             if protocol == "ask":
                 line += f" {f(YES):>5} {f(NO):>5}"
             if protocol in ("quote", "words"):
@@ -366,7 +386,7 @@ def chains(directory, show):
               f"{mean([r.get('cos_previous') for r in e[1:]]):>9.3f} {mean([r.get('cos_lean') for r in e[1:]]):>9.3f} "
               f"{back(1):>8.3f} {back(2):>8.3f} {back(5):>8.3f} {f'{opens}/{n}':>9} "
               f"{f'{mean(fresh[1:third + 1]):.2f} {mean(fresh[third + 1:2 * third + 1]):.2f} {mean(fresh[2 * third + 1:]):.2f}':>20} "
-              f"{count(broken, e):>7} {count(OWN.search, e):>9} {note:>40}")
+              f"{count_marked(e):>7} {count(OWN.search, e):>9} {note:>40}")
     states(directory, order, arms, meta)
     course(directory, order, arms, meta)
     if show:
@@ -455,7 +475,7 @@ def course(directory, order, arms, meta):
         return
     with np.load(path) as z:
         centre = z["mu"].astype(float)
-    marks = {name: [bool(broken(r["text"])) for r in arms[name]] for name in order}
+    marks = {name: [marked(r) for r in arms[name]] for name in order}
     full, own = {}, {}
     for name in order:
         raw = os.path.join(directory, name, "means.npy")

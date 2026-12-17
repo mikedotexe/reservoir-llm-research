@@ -26,5 +26,22 @@ class QuotingAnswers(unittest.TestCase):
         self.assertEqual(nr.recited_run(PAGE, "The the the cage"), 2)                # and is counted from the page's first word
 
 
+class TheRepetitionMarker(unittest.TestCase):
+    def test_a_loop_the_cut_to_a_sentence_dropped_is_still_marked(self):
+        # The runner keeps an entry the token limit stopped cut back to its last whole sentence. A loop
+        # with no sentence end is dropped by that cut, so the kept text reads clean; the pieces hold it.
+        kept = "That is a rare thing. The silence that follows is where the most interesting things happen."
+        row = {"text": kept, "pieces": [kept, "\n\n", "I", " don", "’", " a"] + [" h"] * 264}
+        self.assertFalse(nr.broken(row["text"]))
+        self.assertTrue(nr.marked(row))
+        self.assertEqual(nr.count_marked([row, {"text": kept}]), "1/2")              # a row without pieces is read by its text
+        self.assertEqual(nr.written({"text": kept}), kept)
+
+    def test_a_whole_entry_reads_the_same_either_way(self):
+        text = "It is quiet here. I would like to stay a while and see what comes."
+        self.assertEqual(nr.marked({"text": text, "pieces": [text]}), nr.broken(text))
+        self.assertFalse(nr.marked({"text": text, "pieces": [text]}))
+
+
 if __name__ == "__main__":
     unittest.main()

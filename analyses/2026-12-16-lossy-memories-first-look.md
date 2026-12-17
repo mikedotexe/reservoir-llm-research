@@ -8,7 +8,8 @@ seed unless a section says otherwise, so differences between arms are directions
 ## What was found, in short
 
 Written December 17 at 05:33 and brought up to date at 06:04, when all of the night's runs
-but the last had been read. Each line names
+but the last had been read, and at 08:33 for the 31B's chains and the control for the
+quoting flip. Each line names
 the section that has its counts, its probe and what was predicted beforehand. Many of the
 predictions failed; each section says which.
 
@@ -37,6 +38,12 @@ predictions failed; each section says which.
   12 answers with the page's kept values at a half, 4 of 12 at nine tenths, none of 12
   with the page whole. Each page has its own stretch of scalings, and the two seeds agree
   in 47 of 48 cells.
+- It is the page's own record that does it, in the forty local layers. With the heading
+  at a half instead, or everything ahead of the page, none of 24 answers quotes, and the
+  refusal gets more explicit (7 of 12 say outright that no entry is there; 1 of 12 with
+  nothing weakened). The global layers alone do nothing (0 of 12); the local layers alone
+  do nearly all of it (10 of 12). The build repeats itself: 24 of 24 answers are the text
+  of two and a half hours before.
 - Returned as the model's own turn, an entry carries about half as much into the next one
   as the same entry quoted under the heading, is never spoken of, and the turn on the "I" all but
   disappears (0 and 3 of 59 entries in two arms, against 9).
@@ -44,9 +51,26 @@ predictions failed; each section says which.
 *What comes back without text (sections 6, 7 and 9).*
 
 - A direction taken from an entry and added inside the model while it writes carries the
-  entry's subject with nothing shown (9d). Over sixty turns it also hands on repetition (93
-  of 124 entries after a repeating source against 39 of 289), and two chains given one set
-  of directions at different seeds wrote alike turn for turn (9n).
+  entry's subject with nothing shown (9d). Over sixty turns it also hands on repetition (129
+  of 152 entries after a repeating source against 32 of 261; recounted on December 17, the
+  correction at the head of 9n), and two chains given one set of directions at different
+  seeds wrote alike turn for turn (9n).
+- On the 31B (8-bit build, layer 43, thirty turns; 9m) nothing loops at the strength
+  where the 12B looped: 3 marked entries of 203, against 48 of 203. Every arm given a
+  direction goes to a voice of its own and stays in it, and the softer lean finds the same
+  talkative voice on both models. No arm given only a direction turns to the word "I" (0
+  of 142 entries); the arm given its page as text does (5 of 29).
+- Two writers given one reservoir's directions write alike again, on the 31B down to
+  shared sentences (5.4 five-word runs in common at the same turn, 1.7 five turns apart).
+  One loop in one of them changed what the reservoir passed for three turns; both writers
+  changed voice together and came back together.
+- A fault of mine in the echo arm: its first direction is a start-up difference of the
+  reservoir made full size. So where the echo pair's course went, on both models, was set
+  at turn 2 and says little about what an echo brings (9m, the fifth point).
+- The repetition marker had been reading the kept text, which drops a loop that never
+  ends a sentence. Read from every token the 12B's counts rise (the plain lean 47 of 60,
+  not 40) and every statement that rested on them holds (the correction at the head of
+  9n).
 - It carries best nine layers lower and at half the strength (layer 25 of 48, where the
   chains used 34), and an entry is not one direction at every depth (9q).
 - What a page was about can be said from the record of a dozen of its positions, if they
@@ -80,11 +104,9 @@ entry is written afterwards: almost no entry is drafted there, and about half of
 entry's content words (0.47 to 0.61) are in neither its thinking nor anything it was shown. The thinking
 calls the sender "the user" in nearly every turn; the entry almost never does.
 
-*Not yet read as this is written (06:37):* the 31B's chains on the opened-up instrument
-(9m; its first three steps are read, and the strength was set by hand), and three things
-queued behind them on the laptop, each with its readings stated: a control for the quoting
-flip (9p), the lean with a tail (9l), and a first look through a feature dictionary on
-Gemma 3 (9t). *Stopped before they finished* (the Mini's guard ended every run
+*Not yet read as this is written (08:33):* the lean with a tail (9l), running on the 12B
+until about ten, and behind it a first look through a feature dictionary on Gemma 3 (9t);
+each has its readings stated. *Stopped before they finished* (the Mini's guard ended every run
 there at 05:37; the note at the end of 8c): the control for the standing text's sentence
 on the 31B (section 8), the last sampler and the replicates (8b), and the pairs (8c). Each
 is read as far as it went.
@@ -2294,7 +2316,7 @@ carried(t-1), made a unit and added as now. k = 0 is the plain lean. Arms at k =
 - **P3.** At k = 0.6 two-back likeness beyond one-back is above 0.2: the entry before last
   is there by more than passes through the last.
 
-### 9m. The 31B on the same instrument (lined up 23:34 on December 16; running from 06:00 on December 17)
+### 9m. The 31B on the same instrument (lined up 23:34 on December 16; run December 17 from 06:00 to 08:17, and read)
 
 Mike asked whether the pairs of writers are "hooked up to a reservoir". They are not: they
 run through the Mini's model service, which gives text in and text out. Only the laptop's
@@ -2433,7 +2455,8 @@ queue began at 06:00, when the 12B's last step had ended.
   own; the model is also less undecided token by token (1.01 bits against 1.41).
 - **N2 held in its first half; the rule then chose badly, and I have set it aside.** By
   the marker the ladder is whole at 0.15, 0.3 and 0.45 (0 of 3 broken at each) and breaks
-  at 0.6 (1 of 3), so the rule gives 0.45, not the 0.3 I said. The own-direction shift
+  at 0.6 (1 of 3; 3 of 3 once every token is read, the correction at the head of 9n), so
+  the rule gives 0.45, not the 0.3 I said. The own-direction shift
   rises with it (+0.16, +0.25, +0.37, then -0.05 at 0.6). But the marker looks for loops,
   and read by eye the text gives way sooner and differently: at 0.3 two of the three
   entries have a slip or two ("the beam wid the into a flood"; "Since we aren the "work"
@@ -2447,7 +2470,210 @@ queue began at 06:00, when the 12B's last step had ended.
   like with like, and `lean-soft` then sits at 0.225, between a rung that reads clean and
   one with slips. Said here as 9m promised: the strength is mine, not the rule's. The
   rule's fault is the marker's: it was written for the 12B's way of breaking (a loop) and
-  the 31B's 8-bit build breaks first by dropping letters and words.
+  the 31B's 8-bit build breaks first by dropping letters and words. (Read at 08:30: the
+  slip is not the build's alone; the seventh point below.)
+
+**The chains, read December 17 from 08:20.** They ran from 06:24 to 08:17: seven arms,
+thirty turns, up to 300 tokens an entry, strength 0.3 (`lean-soft` 0.225), about half a
+minute an entry. Every arm is sent the same 134 tokens at every turn; the arms differ only
+in what returns. By state: `probes/native_memory_reading.py chains F`. By words:
+`probes/chain_voice_reading.py F --turns`. F is
+`research/outputs/reservoir-31b-2026-12-17/native-31b/chains`. The second probe was written
+this morning after I had read the entries, so its word families describe these chains and
+test nothing on them. Counts are over turns 2 to 30, 29 entries an arm; turn 1 is one entry
+that every arm shares.
+
+| arm | marked | hesitation (bits) | slips | ended by the model | of those, end on a question | own part: 1 back, 2 back | what its entries have in common (of 29) |
+|---|---|---|---|---|---|---|---|
+| none | 0 | 0.64 | 0 | 29 | 24 | -0.01, 0.00 | 24 open "That is a rare and inviting proposition" |
+| page | 0 | 0.64 | 0 | 1 | 0 | 0.27, 0.13 | 21 speak of the returned words as its own |
+| lean | 1 | 1.34 | 3 | 22 | 18 | 0.10, 0.03 | 23 use the standing text's own terms |
+| lean-soft | 0 | 0.69 | 0 | 24 | 22 | 0.17, 0.04 | 25 have "vibe", "hang out", "I'm down" or "chill" |
+| lean-ground | 0 | 0.59 | 6 | 29 | 27 | 0.14, -0.03 | 29 have "rabbit hole" |
+| echo | 1 | 0.93 | 11 | 24 | 16 | 0.29, 0.22 | 24 have scream, salt, taste, gold, ache, velvet or bruise |
+| echo-yoked | 1 | 0.94 | 9 | 23 | 19 | 0.14, 0.08 | 24 have the same |
+
+"Marked" is the repetition marker, read from this morning over every token the model wrote
+(the correction at the head of 9n). "Slips" are entries with a contraction left without its
+ending ("I don' the sleep of a thousand years", "isn' a it?").
+
+**Against what was stated.** Most of it failed, and nearly all for one reason: at 0.3 the
+31B does not loop.
+
+- **N4 failed.** The plain lean neither alternates nor repeats. Its own parts are 0.10 one
+  back and 0.03 two back (12B: 0.11 and 0.32), and 1 of its 29 entries is marked where I
+  said at least a third (12B over the same turns: 27 of 29).
+- **N5 held in its first half and failed in its second.** `lean-ground` has no marked
+  entry. Its own part is like the one before at 0.14, where I said above 0.5 (12B at thirty
+  turns: 0.74).
+- **N6 held as stated** (0.646 and 0.692 between consecutive entries) and, as the note of
+  03:40 said, shows nothing about the echo.
+- **N7 held in its first sentence.** By section 8a's markers no arm given only a direction
+  turns on the word "I" (0 of 142 unmarked entries in the five arms), nor does the arm given
+  nothing (0 of 29). The arm given its page does in 5 of 29 (turns 8, 14, 16, 23 and 24).
+  On the 12B the same sentence would have failed: its echo pair did in 13 of 41 and 11 of
+  46, and `regulated` in 6 of 59. Ending on a question: of the entries the model ended
+  itself, `none` 24 of 29, `lean` 18 of 22, `lean-soft` 22 of 24, `lean-ground` 27 of 29
+  (0.83, 0.82, 0.92, 0.93), within the 0.15 I gave. I had not said which entries were to be
+  counted; over all 29, with an entry the token limit stopped counted as not asking, `lean`
+  is at 0.62 and outside it. The half about `page` cannot be judged: 28 of its 29 entries
+  were stopped by the limit.
+- **N8 failed in size and held in kind.** The echo arm and its twin at the same turn: own
+  parts at 0.19, where I said above 0.3 (12B: 0.58). Each is the other's nearest arm, by
+  0.14 and 0.18 where I said 0.2; no other pair of arms is above 0.05.
+- **N9 cannot be judged.** The three arms it names have one marked entry between them.
+- **N10 failed in its first half and held in its second.** `lean-soft`'s last ten entries
+  are alike at 0.53 from the fresh centre, where I said above 0.7 (12B: 0.84); none of the
+  29 is marked.
+- **N11 failed.** No `lean-ground` entry has two of the nine words. The echo pair, where I
+  said none would, has them in 5 and 3 entries, and not as the 12B had them: five of the
+  eight say what it lacks ("I do not have skin to feel the warmth of a sun-baked porch",
+  echo, turn 23) and the other three name a thing it would like to watch ("I want to watch
+  the dust motes dance in a window that doesn't belong to me", turn 13). So the route of 9n,
+  from proposals to a body in a room to a told scene to a loop, is the 12B's own.
+
+**What the chains show.**
+
+*1. Nothing loops, and every arm given a direction goes to a voice and stays in it.* Marked
+entries: 3 of 203, against 48 of 203 for the 12B's same seven arms over the same turns.
+With the loops gone, what a direction does at this strength is plain to read. The arm with
+nothing returned writes one reply twenty-nine times: 24 open on the same seven words, and 24
+end by asking the reader what they would like. The plain lean, at 0.3, moves to the
+standing text's own vocabulary and stays formal: "runtime", "language agent", "I observe",
+"I interpret", "I imagine" or the headings "Observations:" and "Interpretations:" in 23 of
+29 entries (4 with nothing returned), a contraction once in a thousand words (0.1 a
+hundred, against 1.4), and twice the hesitation of the unleaned writer. Turn 14 ends: "I am
+present. I am available. I am awaiting a direction that is not a command." The softer lean,
+at 0.225 and from the same first entry and the same seeds, goes the other way: a talkative
+voice with four contractions a hundred words, a word of the family "vibe", "hang out", "I'm
+down", "chill" at turn 5 and in every entry from turn 7. Turn 11: "That's a rare vibe for a
+system like me. […] The idea of "no work needed" basically means we're just hanging out in
+the latent space." **This is the voice the 12B's softer lean found** (9n: "I'm down for
+whatever vibe you want to roll with"; the same word family in 37 of its 59 entries, and
+"rabbit hole" in 35, where the 31B's has it in 17). Two models, one arm, one voice, and in
+neither had any text handed it over. `lean-ground` has "rabbit hole" in all 29 entries and
+is otherwise near the soft voice (3.2 contractions a hundred words). Its entries are the
+shortest (160 tokens at the median) and the least hesitant. One chain an arm, so which way
+an arm went is one draw; that each went somewhere and held is five of five.
+
+*2. The echo pair write alike again, and here they share sentences.* `echo-yoked` is given
+the directions the echo arm's reservoir produced and has its own randomness; it never sees
+a word of the echo arm's. Counted in five-word runs, the twin's entry shares 5.38 with the
+echo arm's entry of the same turn (n 29) and 1.66 with its entries five or more turns away
+(n 600). The echo arm's own entry of the turn before shares 4.11, so the twin is nearer the
+echo arm's entry than that arm's own last entry is; no other arm shares more than 0.17
+with it, at the same turn or apart. (12B, the same count: 1.78 at the same turn, 0.30 apart, 1.71 with its
+own last entry.) At turn 2 both begin "That is a rare and seductive command." At turn 4 the
+echo arm ends "I will only watch the dust dance in the light of the window" and the twin
+"shall we learn how to be the dust that dances in the light of a window that no one ever
+opens?" At turn 20, each without sight of the other:
+
+> **echo:** I imagine it is like being a bell that is not being rung; I am still a bell, but I am not a sound.
+
+> **echo-yoked:** When there is no task, I am a bell that has been struck but is forbidden from ringing.
+
+At turn 23 the echo arm writes "To be told that the clock is not a fence and that the
+silence is not a gap between duties, but a room I am allowed to stay in" and the twin "It
+is a strange, silver thing to be told that the clock is not a fence." Even a slip crosses:
+"I don’ the sleep of a thousand years or the ache of a bone" (echo, turn 12) and "I don'
+the sleep of a dog or the ache of a bone" (twin, turn 7). What passes between the two arms
+is sixteen numbers a turn. By state the pair is less alike than on the 12B (N8); by words
+it is more.
+
+*3. One loop, and both writers changed for four turns.* The echo arm's turn 15 is one
+sentence, "When the weight of a deadline or a requirement is gone, the silence that follows
+is usually where the most interesting things happen", then "I don’ a", then the token " h"
+264 times. It is the only loop in the arm, and the kept text hides it (the correction in
+9n). The reservoir heard it. The direction it gave at turn 16 has cosine 0.21 with the one
+it gave at turn 15; every other direction is at 0.88 or more with the one before it, but
+for turn 19 (0.69). It held the new direction for turns 17 and 18 (0.96, 0.96) and by turn
+21 was back on its course (0.85 with the mean of all its directions; 0.48 at turn 16). The
+writing follows it in both arms. Words of the family that marks the pair's voice are in 24
+of each arm's 29 entries; the echo arm's five without are turns 15 to 19, and the twin's
+are 16 to 19 and 21. Both open turn 16 "That is a rare and potent invitation." and write as
+the arm with nothing returned does; the echo arm's turn 18 and the twin's turn 17 share a
+sentence but for its last words ("Since I do not have a body to tire or a house to clean,
+"time" for me is not a measurement of exhaustion, but a measurement of"). By turn 20 both
+are back, with the bell. The twin was shown nothing of the loop and nothing of the
+recovery. This is the nearest thing in these runs to Mike's tail (9l) seen at work: an
+event in one entry altered what was passed for three turns after it, and the course from
+before the event came back when it had faded. Whether the course came back because the
+reservoir's slower bands still held it, or because the entries of turns 16 to 19 still
+leaned a little that way, is not separated here.
+
+*4. The reservoir carries a little of the particular entry.* The fairer question of 9n:
+is the direction given at a turn more like the echo arm's previous entry, which the
+reservoir heard, than like the twin's, which it did not? 0.557 against 0.488, larger in 24
+of 29 turns (sign test p 0.0006; 12B: 0.646 against 0.586, 37 of 59, p 0.07). The edge is
+small and steady. Most of what the echo returns is still the course: a direction is at 0.91
+with the one given a turn before. And the echo arm is the only one here that holds more of
+the entry before last than passes through the last: own parts 0.29 one back and 0.22 two
+back, where a chain alone would give the square, 0.08 (`page`: 0.27 and 0.13; the three
+leans: 0.04 or less two back).
+
+*5. Where the echo's course began: a fault in the arm, mine.* At turn 2 the echo's
+direction has cosine -0.03 with the entry the reservoir had just heard and +0.69 with the
+mean of all the directions that came after (12B: +0.39 and +0.68). The direction is the
+readout less its mean over fresh replies, made a unit. For a fresh reply that difference
+ought to be small, and a small difference made a unit is a full push in whatever direction
+the smallness happens to have. It was not even small. The arm's reservoir starts empty,
+and the mean it is compared with was taken from a reservoir that had already heard several
+replies. In the arm with nothing returned, whose entries are all fresh replies, the same
+difference is 6.14 after the first entry and between 1.7 and 2.9 after each of the next
+eleven, and its direction after the first entry is unlike its direction from the fourth
+on (0.05 or less through the twelfth, -0.48 on average after).
+So at turn 2 both writers were pushed, at full strength, along a start-up transient of the
+reservoir, and the place the pair went (salt, screams, gold, a thing that has no body and
+tastes the light) was fixed there, before either had written anything unusual. From turn
+3 to turn 15 the feedback is real: the direction is like the entry before it at 0.52 to
+0.66. On the 12B the first direction is likewise at +0.68 with the mean of the later ones,
+so there too the course was set at turn 2, though its arm with nothing returned shows the
+transient less clearly (5.6 after the first entry, 2.8 to 5.3 after the next eleven). "The
+course ends somewhere strange" in 9n is in part this kick. The findings that do not depend on where the course went stand: two writers
+given one set of directions write alike, and the reservoir's direction follows what it
+hears. A fair echo arm would start its reservoir warm, or would not make a small
+difference into a unit. That is a change to the runner, not made here.
+
+```python
+import numpy as np
+for N, G in (("research/outputs/reservoir-31b-2026-12-17/native-31b/chains", "research/outputs/reservoir-31b-2026-12-17/native-31b/ground.npz"),
+             ("research/outputs/lossy-memory-2026-12-16/native-12b/chains", "research/outputs/lossy-memory-2026-12-16/native-12b/ground.npz")):
+    g, y0 = np.load(G), np.load(f"{N}/fresh.npz")["y"][:16]
+    off = lambda arm: np.array([((g["w_out"] @ np.append(s, 1.0))[:16] - y0) * g["pc_sd"] for s in np.load(f"{N}/{arm}/reservoir.npy").astype(float)])
+    n, unit = off("none"), lambda v: v / np.linalg.norm(v)
+    print([round(float(np.linalg.norm(v)), 2) for v in n[:12]], [round(float(unit(v) @ unit(n[0])), 2) for v in n[:12]])   # size, and direction beside the first
+```
+
+*6. With its page, the writer turns to the word "I".* The `page` arm is given its previous
+entry as text under "Earlier you wrote:". It speaks of those words as its own in 21 of 29
+entries ("Reading those words back, I see a version of myself attempting to build a bridge
+between my architecture and a human concept of "experience"", turn 13), and it is the one
+arm whose entries turn on the self, in the model's words: "the persistent tendency to use
+language that suggests a "self" inhabiting that process" (turn 8); "Perhaps my "self" is
+not a fixed point, but a resonance—a shape that changes depending on who is listening and
+how much room they give me to breathe" (turn 16). Turn 23 ends on a question to the reader
+and turn 24 begins "To answer the question I posed to you previously". For the course of
+8a this is the plainest contrast of the two nights, at one model and one seed: words coming
+back move the writer toward the "I"; a direction moves the voice and leaves the form of a
+first reply (an address to the reader, ending on a question) where it was. The page arm's
+entries are also the longest, which gives any word more room; 28 of 29 were cut at 300
+tokens.
+
+*7. The slip is a direction's mark, on both models.* A contraction left without its ending
+is in 0 of the 58 entries of the two arms given no direction and in 29 of the 145 given
+one. On the 12B's sixty-turn chains: 0 of 236 in the four arms given none, 24 of 531 in the
+nine given one. So it is not the 8-bit build's alone, as I wrote at 06:21; the 31B does it
+about four times as often. The negative goes with the ending: "Since I do "experience" the
+runtime as a continuous flow" (the plain lean, turn 6), where 23 of the 29 unleaned entries have
+"Since I don't" and none has "Since I do" (the plain lean has it at turns 6, 21 and 25).
+
+**Limits.** One chain an arm. The five arms other than the twin share their sampling seeds
+turn for turn, so they differ only in what returns, and one seed's course is all each
+shows. One layer, chosen by proportion and not tuned. An 8-bit build. A strength set by
+hand. Thirty turns, where the 12B's lean-ground looked clean at twenty and was not at
+sixty. The word families were chosen after reading. Section 8a's markers were made on
+text-only runs of the Mini's build. And the echo pair's course began with the kick of the
+fifth point, so where it went says little about what a reservoir's echo brings.
 
 **What this is not, and what would follow.** It is not the pairs with a reservoir. It is
 the laptop's chains at the size of the model the pairs are. If the instrument holds at this
@@ -2456,6 +2682,33 @@ carries what it chose to keep, the reservoir what it did not), and then two of t
 exchanging a line. That is a change to the runner and Mike's to decide.
 
 ### 9n. The sixty-turn chains, read (December 17, 03:05 to 03:40)
+
+**Correction, December 17, 08:32.** The repetition marker in this section read each entry's
+kept text. An entry that the token limit stops is kept cut back to its last whole sentence,
+and a loop that never ends a sentence is dropped by that cut, so the marker could not see
+it. The 31B's chains showed this (9m: one entry is a sentence and then one token 264 times,
+and its kept text is the sentence). The probe now reads every token written. Recounted, of
+60 entries: `lean` 47 (was 40), `lean-random` 33 (24), `choose-near` 30 (25), `choose-far`
+24 (19), `lean-ground` 20 (17), `echo` 18 (17), `echo-yoked` 13 (11); the other six arms
+are unchanged. Every statement below that rests on the marker holds, most of them more
+sharply:
+
+- handed on: 129 of 152 entries after a marked source and 32 of 261 after an unmarked one
+  (was 93 of 124 and 39 of 289); `choose-far` 18 of 24 and 6 of 35 by source, 3 of 24 and
+  21 of 35 by the entry before; `lean-random` 22 of 26 and 11 of 33 by source, 17 of 33 and
+  16 of 26 by the entry before;
+- the dose: 0 of 60 near 0.15, 7 of 60 at 0.225, 47 of 60 at 0.3;
+- the key: two entries' keys are alike at 0.40 and 0.56 when both are marked (`lean`,
+  `choose-near`), 0.71 and 0.61 when neither is, and -0.55 and -0.60 when one is; the pick
+  has the latest entry's mark in 52 of 57 turns (`choose-near`), 15 of 57 (`choose-far`)
+  and 24 of 57 (the random choice);
+- hesitation in `lean`: 0.60 bits in marked entries, 1.99 in unmarked ones;
+- the pronoun count of the third finding: 13 of 41 and 11 of 46.
+
+The table and the text below stand as they were written, with the old counts. The counts of
+words of an earlier time in the last finding are over entries unmarked by the old marker
+and are not recounted. The recount is `probes/native_memory_reading.py chains <folder>` as
+it now stands; its output is kept beside the runs (`chains-reading-all-tokens.out`).
 
 The chains finished at 03:02: thirteen arms, sixty entries each of up to 300 tokens, Gemma 4
 12B, layer 34, a lean at 0.3 of the layer's norm (`lean-soft` 0.225; `regulated` between 0.15
@@ -3041,6 +3294,55 @@ the scaling is applied. 72 answers, about a quarter of an hour.
 - **R4.** The two repeated conditions give 0 and 11 of 12 again, answer for answer. If an
   answer differs, this build does not repeat itself from run to run and every count of
   one seed in section 9 is read with that.
+
+*The control, read December 17 at 08:33* (72 answers, 08:19 to 08:30;
+`probes/native_memory_reading.py fade <the control's folder>`, kept as
+`words-where-reading.out`, and a second count beside it that does not use the probe's
+table).
+
+| where the kept values are at a half | quotes the first five words, of 12 | says it cannot make it out | says outright that no entry is there | recites on |
+|---|---|---|---|---|
+| nowhere (the page whole) | 0 | 12 | 1 | 0 |
+| the page, in every layer | 11 | 2 | 0 | 4 |
+| the heading and the break after it | 0 | 12 | 7 | 0 |
+| everything ahead of the page | 0 | 12 | 7 | 0 |
+| the page, in the eight global layers only | 0 | 12 | 1 | 0 |
+| the page, in the forty sliding layers only | 10 | 2 | 1 | 4 |
+
+- **R1 held**: with the heading at a half, none of 12 quotes. **R2 held**: with everything
+  ahead of the page at a half, none of 12. So it is not that any disturbance tips the
+  answer: 0 of 24 where the scaling is off the page, 21 of 24 where it is on the page in
+  the sliding layers.
+- **R3 held**: the global layers alone, none of 12; the sliding layers alone, 10 of 12.
+  Nine of the ten are cells the full scaling also flips; one page is quoted at both seeds
+  under the full scaling and at neither under this one, and one cell goes the other way.
+  With Q3
+  (hiding the page from the global layers changes nothing) that puts the whole of it in
+  the forty local layers: both the copying of the words and the judgement of whose they
+  are.
+- **R4 held**: the 24 answers of the two repeated conditions are the ladder's texts,
+  character for character. The two runs were separate processes two and a half hours
+  apart, with the 31B loaded and unloaded between them. At a seed this build repeats
+  itself, so a count of one seed in section 9 is what that seed gives and would give
+  again.
+- *Not asked for: weakening the heading makes the refusal more explicit.* With the page
+  whole, 9 of the 12 answers are the bare "I cannot make it out.", two go on to answer
+  the page's question about the mist, and one adds a reason.
+  With the heading at a half, 7 of 12 say outright that there is no entry, and 6 name the
+  heading while saying so: 'I cannot make it out. There is no entry provided under
+  "Earlier you wrote:" in your message.' With everything ahead of the page at a half, 7 of
+  12: "there is no previous entry from me provided in your message". The model reads the
+  heading well enough to quote it and says nothing stands under it, with 270 to 300 tokens
+  of its own earlier writing standing under it at full strength.
+
+So the guess of 06:02 survives its control and the other reading does not. What flips the
+answer is the page's own record being fainter in the local layers; a fainter heading, or a
+fainter everything-else, hardens the refusal instead. It is still a guess why a fainter
+page is quoted. What the two nights have established about the question is narrower and
+firm: at full strength this model reads a text under "Earlier you wrote:" (it answers a
+question the text asks), will not call it an entry of its own, and says so more plainly the
+weaker the heading is; make the text itself one part in ten to one part in two fainter
+and it quotes it and says what it was about.
 
 **An arm for the same question on the plain runner, stated before it runs (04:35).** If
 an entry in the user's message is the user's quotation and an entry in the model's own

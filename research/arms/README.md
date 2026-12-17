@@ -527,7 +527,13 @@ MLX process at a time on a 64 GB machine: the `queue-*.sh` files beside the reco
 order things ran in. Probe: `probes/native_memory_reading.py` (its second and third chains
 tables need NumPy; the third, added December 17, reads a whole chain: the repetition marker
 turn by turn and what it follows, each entry's own part one, two and three turns back and
-where it comes back, two arms at the same turn, and the reservoir's key). Tests: `tests/test_native_memory_arm.py`, which run the chains' bookkeeping with a
+where it comes back, two arms at the same turn, and the reservoir's key). Its repetition
+marker reads every token an entry holds, since December 17: the kept text of an entry the
+token limit stopped is cut back to a whole sentence, which drops a loop that never ends
+one (account, the correction at the head of 9n). `probes/chain_voice_reading.py` reads the
+same chains by their words: contractions left without an ending, how an entry ends, section
+8a's markers, a few word families chosen after the 31B's chains were read, and the
+five-word runs two arms share at the same turn. Tests: `tests/test_native_memory_arm.py`, which run the chains' bookkeeping with a
 stand-in for the model. `research/arms/left_off_look.py` is the one-entry look that preceded
 it (the saved attention record of one page; hesitation before each token). Account sections
 7a and 9; the sixty-turn chains are read in 9n and the replay in 9o, and whole entries from
@@ -594,8 +600,10 @@ taps on a three-layer Gemma 3 with random weights where MLX is installed). Recor
 `ground` on the December 15 31B arms, a three-source `lean --ladder` whose highest whole
 rung sets the strength, then `chains` for thirty turns in seven arms (`none`, `page`, `lean`,
 `lean-soft`, `lean-ground`, `echo`, `echo-yoked`; the fourth was added on December 17 after
-the 12B's sixty turns were read). Account section 9m has the commands, the choices and the
-readings stated beforehand. Records:
+the 12B's sixty turns were read). The ladder's rule gave 0.45; read by eye that rung is
+strained, and the chains ran at 0.3, set by hand. Account section 9m has the commands, the
+choices, the readings stated beforehand and the results (read with
+`probes/native_memory_reading.py chains` and `probes/chain_voice_reading.py`). Records:
 `research/outputs/reservoir-31b-2026-12-17/native-31b/` (private).
 
 The files without a model in their name (`open-time-ours.json`, `-away`, `-unattended`,
