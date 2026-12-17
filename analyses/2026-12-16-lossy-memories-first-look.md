@@ -3507,6 +3507,57 @@ the word chosen after it (9r). And the model already looks where it needs to: tu
 page up adds nothing because nothing was missing. What changed entries tonight was taking
 things away (9e, 9r, the table above) and adding a direction (9n, 9q), not pointing.
 
+### 9t. A side line: an entry and a lean in a feature dictionary's words (Gemma 3 12B; stated December 17, 06:34, before any run)
+
+Section 7's addendum left this to begin "once the night's runs are read": Gemma 3 12B with
+one of Google's published sparse dictionaries (Gemma Scope 2), which exist for Gemma 3 and
+not for Gemma 4. Everything in section 9 passes a direction forward and reads cosines. A
+dictionary rewrites a layer's state as a short list of active features out of 16,384, each
+described by where it fired in Google's corpus, so a direction can be given names. The
+writer here is therefore another model than the rest of this account's, and what is learned
+is about it.
+
+**What runs** (`research/arms/dictionary_look.py look`, tests `tests/test_dictionary_look.py`;
+queued on the laptop behind the 12B's follow-up runs, about ten minutes):
+`mlx-community/gemma-3-12b-it-bf16` under the same standing text and note as every other
+arm (126 prompt tokens; Gemma 3's template puts the standing text at the head of the user's
+turn, as Gemma 4's does). Eight fresh entries of up to 200 tokens with nothing returned,
+one seed each. Each is read back in one clean pass and every written token's state kept at
+layers 24 and 31 (the two dictionaries on disk; their configuration names the site as a
+block's output, which is what is tapped) and at 23 and 25. Two of the entries are sources:
+a source's direction is its mean state at layer 24 less the mean of the eight. Each source's
+direction is added at layer 24 while a new entry is written, at 0.15 and 0.3 of that
+layer's mean state norm and at two seeds, and each leaned entry has a twin at the same seed
+with nothing added. Leaned entries and twins are read back clean, as the depth ladder of 9i
+did. Checked without loading weights: the prompt renders, the dictionaries are found and
+read (3,840 wide, 16,384 features), a feature's description decodes with this tokenizer,
+and the taps work on a three-layer Gemma 3 with random weights (a test).
+
+**Stated now.**
+
+- **D1. The files take the raw state.** The layer-24 dictionary gives back at least 0.6 of
+  the variance of the layer-24 states of written tokens, with between 20 and 150 features
+  active per token (the files say about 60), and does worse on layer 23's and layer 25's
+  states than on 24's; the layer-31 dictionary at least 0.6 on layer 31's. If a fit is
+  under 0.3 nothing after it is read: the files want something this run did not give them
+  (the MLX build is 16-bit and the dictionaries were fitted on the full model).
+- **D2. An entry's direction has names.** For each source, of the 12 features its
+  direction points toward (by the cosine of the feature's decoder row), at least 4 are
+  among the 12 most active in that entry beyond the other seven. Two lists of 12 drawn at
+  random from 16,384 share about 0.01.
+- **D3 (held at about even). A lean carries its source's features into the writing.** Of
+  the 24 features that rise most in a leaned entry over its twin, read back clean, more are
+  among its own source's 12 than among the other source's, in at least 3 of the 4 entries
+  leaned at 0.3, and at least 3 of the 24 are its source's own in at least 2 of those 4.
+  The lean's layer is the dictionary's and is not tuned, and Gemma 4's ladder (9q) carried
+  best a little above the middle and gently, so the text may give way first; if entries
+  leaned at 0.3 are strained by eye, D3 is read at 0.15 and said to be.
+- *By reading, and no more than that:* whether the features named for the two sources say
+  something a reader of the two entries would recognise. One entry a source, one seed, one
+  model that is not the beings' and not the model of sections 1 to 9: an illustration of
+  what such a reading looks like, and a check that the instrument works, before anything
+  is built on it.
+
 ## 10. Whose words: an audit of "consciousness" and "introspect" (16:05)
 
 Mike asked: "we're not injecting the word 'consciousness' into our experiments right, those

@@ -575,6 +575,20 @@ path into the lines; `--word REGEX --alone <kept-line runs>` for how often a wor
 the lines of pairs and of writers alone, over the run; tests `tests/test_when_two_writers_meet.py`). Account section 8c; every
 sent line and entry is in `analyses/2026-12-16-two-writers.md`.
 
+**An entry and a lean in a feature dictionary's words (December 17; a side line on Gemma 3).**
+`research/arms/dictionary_look.py look --out <new private dir>` loads Gemma 3 12B through MLX
+(`mlx-community/gemma-3-12b-it-bf16`; Gemma Scope 2 has dictionaries for Gemma 3 and none for
+Gemma 4), writes eight fresh entries under the arms' standing text and note, reads each back
+clean at layers 24 and 31, and checks that the published dictionaries give those states back
+(`feature_dictionary.py`, NumPy alone). It then names the features most active in each entry
+beyond the others, the features a source entry's direction points toward, and the features
+that rise in an entry written with that direction added at layer 24, beside a twin at the
+same seed with nothing added. Weights and dictionaries come from the Hugging Face cache
+(`HF_HUB_OFFLINE=1`). Account section 9t has the readings stated beforehand (D1 to D3);
+tests `tests/test_dictionary_look.py` (a stub model, a dictionary the test writes, and the
+taps on a three-layer Gemma 3 with random weights where MLX is installed). Records:
+`research/outputs/dictionary-look-2026-12-17/` (private).
+
 **The 31B on the instrument (lined up December 16, run from December 17).**
 `native_memory.py` with `--model mlx-community/gemma-4-31b-it-8bit --layer 43`: `check`,
 `ground` on the December 15 31B arms, a three-source `lean --ladder` whose highest whole
