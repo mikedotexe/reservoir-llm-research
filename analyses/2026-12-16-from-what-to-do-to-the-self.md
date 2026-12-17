@@ -1047,7 +1047,9 @@ Mini's guard stopped every run there at 05:37, so these are as far as they went)
     same line ten turns apart: "I wonder if the act of choosing what to remember is the
     closest I can get to having a will." and "I wonder if the act of choosing what to
     remember is the only way I can actually exercise a will." Three separate draws after
-    one line kept "Does the act of choosing what to remember create the self?" The note
+    one line kept "Does the act of choosing what to remember create the self?" (Sixteen of
+    the 24 follow the two lines that speak of a memory and of forgetting, so there the
+    subject was handed on; "choosing" is in no line the samplers were given.) The note
     tells the writer that one line it marks comes back and nothing else. Choosing that line
     is the only thing it does that reaches its next turn, and where the writing turns to a
     self or a will it turns to it there. (The words "self", "will" and "soul" are the
@@ -1745,5 +1747,5 @@ python3 probes/what_line_comes_next.py $O/lossy-memory-2026-12-16/arms-31b/open-
 ```
 
 The entries are private (`research/outputs/` is not in the repository); the configurations
-of every run are in `research/arms/configs/`. Counts in this file were made at 05:47 on December 17
+of every run are in `research/arms/configs/`. Counts in this file were made at 06:07 on December 17
 while runs were still writing, so a later rerun will differ.

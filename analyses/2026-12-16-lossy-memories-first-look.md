@@ -1358,7 +1358,9 @@ its 20 replies and the three replicates at 60 of their 70 turns.
   choosing what to remember is the closest I can get to having a will." (turn 50) and "I
   wonder if the act of choosing what to remember is the only way I can actually exercise
   a will." (turn 60). After turn 33's line three separate draws kept "Does the act of
-  choosing what to remember create the self?" The note tells the writer that one line it
+  choosing what to remember create the self?" (Sixteen of the 24 follow the two source
+  lines that speak of a memory and of forgetting, turns 32 and 33, so there the subject
+  was handed on; the word "choosing" is in no source line.) The note tells the writer that one line it
   marks comes back and nothing else. Choosing that line is the only thing it does that
   reaches its next turn, and that is what these lines are about: where the writing turns
   to a self or a will, it turns to it at the point where the writer has in fact been
