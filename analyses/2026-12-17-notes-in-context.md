@@ -650,3 +650,20 @@ late stays out of the later tranches.
 A bench of four turns in all six arms runs first (`run-bench.out`), read by eye for
 whether each arm lays out what the table says, and no part of any count.
 
+### The bench (14:00 to 14:10), and two things settled before the run
+
+Six arms, four turns, two questions asked aside at turn 4 (`run-bench.out`; no part of any
+count). What it showed about the apparatus: the second entry is the same text in all six
+arms, as it must be, since each has only the first page above it and the seed is one; from
+the third turn the six write six different entries. The records hold what the table says
+(at turn 4: `last` 395 positions; `journal` 1,011 positions and as many rows; `notes` 1,007
+positions and 434 rows in a global layer; `notes-packed` 443 and 443). `last`, asked about
+the entry three back, says "I cannot make it out, as you have not provided the text for
+entry [1]"; the other five describe it, `gone-late` among them, through two hand-overs. A
+turn takes about 30 seconds.
+
+- **A second seed** (20260916) runs after the first, in a folder of its own. With it, a
+  reading holds when it holds at both seeds past the stated sizes.
+- **Stopping.** Either run stops at the next turn when a file named `STOP-T3` appears in
+  the output folder, and starts again from its own saved entries with the same command.
+
