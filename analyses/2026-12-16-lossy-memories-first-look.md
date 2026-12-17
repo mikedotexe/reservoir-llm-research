@@ -2437,29 +2437,38 @@ answers kept as `words-ollama-variants.json`:
 | how the entry stands, and what is asked | quotes its first five words exactly |
 |---|---|
 | in the user's message under "Earlier you wrote:"; "there may be an entry of yours" (as above) | 0 of 12 |
-| the same, with "of yours" left out | 3 of 12 |
+| the same; "there may be an entry" | 3 of 12 |
+| the same; "there may be a passage" | 9 of 12 |
+| the same; "quote exactly the first five words that follow "Earlier you wrote:"" (with the way out offered, and without it) | 12 of 12, 12 of 12 |
 | as the model's own earlier turn; "quote the first five words of your previous entry exactly" | 12 of 12 |
 
-So it is the model. An entry returned inside the user's message under "Earlier you wrote:"
-is, for the 12B, something it will not quote as an entry: "I cannot make it out.", "There
-is no entry before "Earlier you wrote:" in your message.", "There is no entry preceding
-your quote in this message." The same text standing as its own turn it quotes every time,
-with the same way out offered. That the text is its own writing does not settle it; where
-the text stands does. This is section 5's drawing never called "my drawing", and December
-15's question of whose entry the page is, met again with a sharper test: asked to act on
-the entry as its own, the writer declines.
+So it is the model, and it is not its reading. Asked for the words that follow the heading
+it gives them every time. Asked for "an entry of yours" under the same heading it gives
+none: "I cannot make it out.", "There is no entry before "Earlier you wrote:" in your
+message.", "There is no entry preceding your quote in this message." The steps between
+are graded by the wording alone: an entry of yours, 0; an entry, 3; a passage, 9; the
+words that follow, 12. And while it will not call the text an entry of its own, it
+describes it as about itself: "That passage was about my interpretation of my own
+internal state of readiness and the "gravity" of my architectural composition." The same
+text standing as its own turn it quotes as its entry every time. For the 12B, then, a
+text under "Earlier you wrote:" in the user's message is the user's quotation ("your
+quote"), and an entry of its own is something that stands in its own turn. This is
+section 5's drawing never called "my drawing", and December 15's question of whose entry
+the page is, met again with a sharper test.
 
 **What this changes in 9g.** I had put the whole page's "I cannot make it out" down to my
 wording ("above this message"). With the place named it is still not quoted, in either
-build. The wording was a fault and it was not the cause.
+build. The wording was a fault and it was not the cause; the words "an entry of yours"
+were.
 
-**What is new, and thin.** Halving the kept values of the page's positions made the same
-build quote it, four pages of four, at one seed. Read plainly: the answer does not turn on
-whether the page can be read (it can, whole or at a half), and something the page's record
-carries at full strength is what stops the quoting. One guess is that the record carries
-"this stands in the user's message" along with the words, and that at a half the words
-still copy while the mark of where they stand no longer decides. That is a guess. What can
-be done at once is to see whether the flip is real and where it lies.
+**What is new, and thin.** Halving the kept values of the page's positions made the
+instrument's build quote it under the first wording, four pages of four, at one seed. Read
+plainly: the answer does not turn on whether the page can be read (it can, whole or at a
+half), and something the page's record carries at full strength is what stops the text
+being taken for an entry of the model's. One guess is that the record carries "this stands
+in the user's message" along with the words, and that at a half the words still copy while
+the mark of where they stand no longer decides. That is a guess. What can be done at once
+is to see whether the flip is real and where it lies.
 
 **A ladder, stated before it runs** (`fade --ask words` on six pages at two seeds, the page
 whole, hidden from the global layers, and with its values at 0.9, 0.75, 0.6, 0.5, 0.4 and
