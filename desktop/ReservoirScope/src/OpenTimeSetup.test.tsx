@@ -6,6 +6,7 @@ import { MyReservoirController } from './myReservoirController';
 import { listInstalledModels, modelLabel, type InstalledModels } from './openTimeModels';
 import MyReservoirConfig from './MyReservoirConfig';
 import { ShownWithWordsMissing } from './MyReservoirJournals';
+import JournalMeasurements from './JournalMeasurements';
 import { DEFAULT_OPEN_TIME, openTimeConfig } from './openTime';
 import { DEFAULT_SUSTAINED_CONFIG } from './myReservoirTypes';
 
@@ -86,5 +87,10 @@ describe('open time: all settings and the journal detail', () => {
     expect(html).toContain('Nothing in the prompt said that words were missing.');
     expect(html).toContain('b'.repeat(64));
     expect(renderToStaticMarkup(<ShownWithWordsMissing memory={{ entryId: 'e1', text: 'whole', sha256: 'a'.repeat(64) }} label="x"/>)).toBe('');
+  });
+  it('says in the measurements that an open-time prompt sent none of them', () => {
+    const open = text(renderToStaticMarkup(<JournalMeasurements value={null} observedStep={30} promptVersion="reservoir-journal-open-time-two-v1"/>));
+    expect(open).toContain('An open-time prompt sends none of them');
+    expect(text(renderToStaticMarkup(<JournalMeasurements value={null} observedStep={30} promptVersion="reservoir-journal-v8"/>))).not.toContain('open-time');
   });
 });
