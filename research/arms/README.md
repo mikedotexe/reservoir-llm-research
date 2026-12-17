@@ -506,6 +506,40 @@ active). The dictionaries are for Gemma 3, so the lean is to be rerun on Gemma 3
 them; the account's section 7 addendum has the facts and the pulls. Tests:
 `tests/test_feature_dictionary.py`.
 
+**Whose course is it: the line's or the run's?** A kept-line run sends the model only its
+last kept line, so a run can be started again from any line of it. Ten configurations
+`open-time-line-next-tNN-gemma4-31b.json` (NN from 01 to 64 in steps of seven) each draw
+twenty next lines from the line the looped 31B run held after turn NN; their prompt is that
+run's stored prompt of turn NN + 1, checked equal. `open-time-kept-line-fresh*-gemma4-31b.json`
+are the same request with no line (memory `none`), and `open-time-kept-line-seed{2,3,4}-`
+`gemma4-31b.json` are 70-turn replicates of the looped run at other seeds. Probes:
+`probes/when_the_i_is_questioned.py` (what an entry does: asks what to do, asks no one, turns
+on the "I", ends asking the reader; one mark per kept line; `--self-questions` lists every
+question about a self) and `probes/what_line_comes_next.py` (samplers, fresh replies and
+looped runs side by side). Account sections 8a and 8b; the review file is
+`analyses/2026-12-16-from-what-to-do-to-the-self.md`.
+
+**Two writers who may exchange a line.** `research/arms/meet.py run <config> --out <folder>`
+runs two kept-line writers at once against one model service. Each is asked, in the same
+words, whether it would like to exchange a line a turn with the other (`ask_at`); nothing is
+passed unless both answer yes, and either can close it. A line marked "Send:" stands in the
+other's next message. A configuration may give each writer a starting line, and `greeting`
+or `greetings` place a block above the note on one named turn. Each writer's folder has the
+open-time row format with `sent`, `meet`, `shown_other` and `channel` added, and an
+`arm.json` that the probes above read as a kept-line run; `events.jsonl` and `state.json`
+are the pair's. A STOP file ends a pair between turns and the same command resumes it.
+Configurations: `meet-questioning-gemma4-31b.json` (both start from lines of earlier runs),
+`meet-questioning-thinking-`, `meet-fresh-` and `meet-greeted-` (the last carries the three
+messages Mike sent that pair). Tests: `tests/test_meet_arm.py`. Account section 8c; every
+sent line and entry is in `analyses/2026-12-16-two-writers.md`.
+
+**The 31B on the instrument (lined up December 16, run from December 17).**
+`native_memory.py` with `--model mlx-community/gemma-4-31b-it-8bit --layer 43`: `check`,
+`ground` on the December 15 31B arms, a three-source `lean --ladder` whose highest whole
+rung sets the strength, then `chains` in six arms for thirty turns. Account section 9m has
+the commands, the choices and the readings stated beforehand. Records:
+`research/outputs/reservoir-31b-2026-12-17/native-31b/` (private).
+
 The files without a model in their name (`open-time-ours.json`, `-away`, `-unattended`,
 `-page`, their `-noise` forms, `-gibberish`, `-away-thinking`) are the three-turn bench
 configurations the account's sections 3 to 6 report. `open-time-away-zeros.json` is the
