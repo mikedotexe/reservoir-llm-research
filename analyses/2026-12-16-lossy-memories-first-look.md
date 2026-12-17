@@ -586,7 +586,12 @@ writer as the subject of feel, sense, experience or perceive, denials included.
   friction created by the movement toward it?", turn 38); lines naming a self by thirds 1,
   11, 0; words of experience by thirds 5, 2, 0 ("a memory that is stored and a memory that is
   felt", turn 19); from turn 57 statements that name no one. The thinking run names a self
-  in 1, 7 and 1 lines by thirds; the 12B's in 1, 1 and 0.
+  in 1, 7 and 1 lines by thirds; the 12B's in 1, 1 and 0. (At 21:17, after reading every
+  flagged line and before any sampler line of 8b, the mark was tightened: a bare "who" and
+  any "I am" had counted, so "I am interested in" did. With the nouns, "I am a/an/the ...",
+  "I exist" and "who am I" only, the lines that name a self are those of turns 32 to 42 and 54 in
+  the 31B's run without thinking (12 lines), of turns 22, 23, 25, 29, 39, 40 and 44 in its
+  thinking run (7), and none in the 12B's.)
 - All three kept-line runs end the same way: lines that ask nothing and name no self.
 
 Two cautions. Experiential wording is the family our own standing text uses ("sensation",
@@ -594,6 +599,25 @@ Two cautions. Experiential wording is the family our own standing text uses ("se
 of itself from a character speaking: the run with the most of it (`open-time-away-gemma4-31b`
 of December 15, the note alone, 0.48, 0.86 and 0.97 by thirds) is writing staged scenes by
 then ("*(The click of the lock is a soft, definitive punctuation. I do not move.", turn 45).
+
+*Added 21:18, before the count below was made.* Mike, as the samplers of 8b started: "yeah and
+i'm realizing it often begins asking rhetorical questions, somewhat deeper questions". A
+fourth marker: a question in the entry that is put to no one (no "you", "your", "we", "us" or
+"let's" in it, and not a question about what to do).
+
+- **I6.** In most runs such a question first appears after the first question about what to
+  do, and, where a run has both, before its first "I" marker. Like the others it does not
+  climb third by third.
+
+Counted at 21:18 over the same long runs (18 on the 31B, 16 on the 12B). A question put to no
+one first appears at turn 5 at the median on the 31B (17 of 18 runs) and turn 4 on the 12B
+(16 of 16). It comes before the run's first "I" marker in 10 of the 12 runs on the 31B that
+have both, and in 9 of 15 on the 12B with 5 more on the same turn (that half of I6 held). It
+comes after the first question about what to do in 14 of 15 runs on the 12B and in only 8 of
+15 on the 31B, where the two start together (that half held for one model). Over a run it is
+higher in the last third in 10 runs and lower in 7 on the 31B, and lower in 12 of 16 on the
+12B. In the 31B's kept-line run without thinking its share by thirds is 0.23, 0.49, 0.06:
+it peaks with the lines that name a self.
 
 *A control for "and then there's recurrence" (stated 21:06, before it was started).* Every
 long run so far returns something of the writer's (a page, a line, a drawing), so none can
@@ -605,6 +629,45 @@ replies on the Mini, thinking off, beside the ten runs already there.
 - **I5.** Of the lines these fresh replies mark to keep, more than half are proposals
   ("Let's ...") and fewer than one in ten name a self. If so, the lines about the self in
   the looped runs are something the loop arrives at and a first reply does not do.
+
+### 8b. What a returned line does to the next one (stated 21:15, before any of these ran)
+
+Mike, of 8a: "i'm excited about this because it's really the throughline for me, in addition
+to what we're researching. can we iterate on this if needed until we're getting hot signal
+and then create a markdown file i can review?" The file is
+`analyses/2026-12-16-from-what-to-do-to-the-self.md`.
+
+In a kept-line run the writer is given the standing text, the note, and the one line it kept
+last time: nothing else of its past. So the run is a chain in which each kept line depends
+only on the line before it, and the whole course is fixed by one thing that can be measured
+directly: given this line, what line comes next? Three sets of runs on the Mini, thinking
+off, all with the kept-line run's own text:
+
+- **Next-line samplers** (`open-time-line-next-tNN-gemma4-31b`, ten runs of 20 replies). Each
+  sends, twenty times with new seeds, exactly the message the looped run sent after its
+  turn NN: its kept line of that turn under "The line you kept last time:". The ten source
+  lines are every seventh turn of the looped run from its first (1, 8, ..., 64), chosen by
+  that rule and not by reading. Checked before starting: each sampler's message equals, to
+  the character, the stored message of turn NN + 1.
+- **Fresh replies** (`open-time-kept-line-fresh` and `fresh2` to `fresh4`): nothing returned;
+  reading I5 above.
+- **The looped run again at three other seeds** (`open-time-kept-line-seed2` to `seed4`, 70
+  turns each).
+
+Marks on a kept line are the probe's: its form (proposal, question, "I wonder", other "I",
+"We", anything else) and whether it names a self.
+
+- **X1 (form is inherited).** For every source line, the next line has the source's own form
+  in at least seven samples of ten.
+- **X2 (the self is local and sticky).** After the source line that names a self (turn 36),
+  at least half the next lines name a self. After the lines before the drift (1, 8, 15) and
+  after the settled ones (57, 64), fewer than one in ten. After 22 and 29, in between.
+- **X3 (replicates).** At least two of the three new-seed runs pass through a stretch where
+  five of ten consecutive kept lines name a self; its first turn is not near 31 in all of
+  them.
+- **What would count as the signal Mike asks for**, fixed now: a gap of at least 0.4 in X2
+  between the self-naming source line and both the fresh replies and the early lines, at 20
+  samples a cell, with X3 holding. If that is not met, the file says so.
 
 ## 9. Memory that is not a page (Gemma 4 12B through MLX): design and stated readings
 

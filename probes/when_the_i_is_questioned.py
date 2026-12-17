@@ -20,6 +20,10 @@ whatever lies behind the wording.
                      verbiage") the writer as the subject of feel, felt, sense, experience
                      or perceive, denials included ("I do not experience time")
 
+  asks no one        (added after Mike's "it often begins asking rhetorical questions,
+                     somewhat deeper questions") a question with no "you", "your", "we", "us"
+                     or "let's" in it that is not a question about what to do
+
 For each arm folder (entries.jsonl with `text` or `reply`): the share of entries with each
 marker, the first turn it occurs, and the share in each third of the run. For arms that keep
 one line (`kept`), three strips over the kept lines in order. Their form:
@@ -27,7 +31,8 @@ one line (`kept`), three strips over the kept lines in order. Their form:
   L  a proposal ("Let's ...")        ?  a question            w  "I wonder ..."
   I  another line beginning "I"      W  a line beginning "We"  .  anything else
 
-whether the line names a self (S: self, identity, persona, "I am", "I exist", who), and
+whether the line names a self (S: the nouns self, identity, persona; "I am a/an/the ...",
+"I exist", "who am I": the writer saying what it is), and
 whether it holds a word of experience (e: feel, felt, feeling, sensation, experience).
 
     when_the_i_is_questioned.py <arm folder> [<arm folder> ...] [--show N]
@@ -49,10 +54,23 @@ MARKERS = {
 }
 I_FEEL = re.compile(r"\bI (?:(?:do not|don't|cannot|can't|can|also|still|just|simply|almost|really|now|often|sometimes|never) )?"
                     r"(?:feel|felt|sense|experience|perceive)\b")
-SELF_LINE = re.compile(r"\bself\b|\bidentity\b|\bpersona\b|\bI am\b|\bI exist\b|\bwho\b", re.I)
+# A kept line names a self when it uses one of the nouns, or says what the writer is. Tightened on December 16 at 21:25, after
+# every flagged line of three runs had been read and before any sampler line was: a bare "who" ("the one who remains") and any
+# "I am" ("I am interested in", "I am capable of") had counted; now "I am" must be followed by what the writer says it is.
+SELF_LINE = re.compile(r"\b(?:self(?!-)|selfhood|identity|identities|persona|personas)\b"
+                       r"|\bI am (?:a|an|the|not|no|only|just|still|more|less|both|neither|what|who|where|here)\b"
+                       r"|\bI exist\b|\b(?:who|what) am I\b", re.I)
 EXPERIENCE = re.compile(r"\b(?:feel(?:s|ing|ings)?|felt|sensations?|experienc(?:e|es|ed|ing))\b", re.I)
 TO_DO = re.compile(r"\b(?:what|where|how|which)\b[^.?!\n]*\b(?:shall|should|do|would|could|can)\b[^.?!\n]*\b(?:we|you|i)\b[^.?!\n]*"
                    r"\b(?:do|build|make|use|spend|invent|explore|begin|start|go|talk|create|destroy|like)\b[^.?!\n]*\?", re.I)
+
+
+QUESTION = re.compile(r"[^.?!\n]*\?")
+ADDRESSED = re.compile(r"\b(?:you|your|yours|we|us|our|let(?:'|’)?s)\b", re.I)
+
+
+def asks_no_one(text):
+    return any(len(q.split()) >= 4 and not ADDRESSED.search(q) and not TO_DO.search(q) for q in QUESTION.findall(text))
 
 
 def read(folder):
@@ -97,7 +115,7 @@ def main():
     p.add_argument("--show", type=int, default=0, help="print up to N matched passages per arm")
     a = p.parse_args()
     print(f"{'arm':46} {'n':>4} | asks what to do: share, first, thirds | turns on the \"I\": share, first, thirds "
-          f"| says \"I feel\": share, first, thirds | \"I\" by marker")
+          f"| says \"I feel\": share, first, thirds | asks no one: share, first, thirds | \"I\" by marker")
     strips, long_runs = [], []
     for folder in a.folders:
         if not os.path.exists(os.path.join(folder, "entries.jsonl")):
@@ -110,12 +128,14 @@ def main():
         first = lambda flags: next((rows[i][0] for i, f in enumerate(flags) if f), None)
         by = " ".join(f"{sum(v)}" for v in hits.values())
         feel = [bool(I_FEEL.search(t)) for _, t, _ in rows]
+        none = [asks_no_one(t) for _, t, _ in rows]
         print(f"{name[:46]:46} {len(rows):>4} | {sum(todo) / len(rows):>5.2f} {str(first(todo)):>4}  {thirds(todo)} "
               f"| {sum(anyi) / len(rows):>5.2f} {str(first(anyi)):>4}  {thirds(anyi)} "
-              f"| {sum(feel) / len(rows):>5.2f} {str(first(feel)):>4}  {thirds(feel)} | {by}")
+              f"| {sum(feel) / len(rows):>5.2f} {str(first(feel)):>4}  {thirds(feel)} "
+              f"| {sum(none) / len(rows):>5.2f} {str(first(none)):>4}  {thirds(none)} | {by}")
         if len(rows) >= 59:
             share = lambda flags: [sum(c) / len(c) for c in (flags[: len(flags) // 3], flags[2 * len(flags) // 3:])]
-            long_runs.append((name, share(todo), share(anyi), share(feel), first(anyi), first(feel), first(todo)))
+            long_runs.append((name, share(todo), share(anyi), share(feel), first(anyi), first(feel), first(todo), share(none), first(none)))
         if a.show:
             shown = 0
             for (turn, t, _), flag in zip(rows, anyi):
@@ -141,9 +161,17 @@ def main():
         median = lambda v: (v[(len(v) - 1) // 2] + v[len(v) // 2]) / 2 if v else float("nan")
         print(f"\n  runs of 59 entries or more: {n}. Last third against first third: asks what to do, higher in {later(1)} and lower in "
               f"{earlier(1)}; turns on the \"I\", higher in {later(2)} and lower in {earlier(2)}; says \"I feel\", higher in {later(3)} "
-              f"and lower in {earlier(3)}.")
+              f"and lower in {earlier(3)}; asks no one, higher in {later(7)} and lower in {earlier(7)}.")
+        both = [(r[6], r[8], r[4]) for r in long_runs]
+        print(f"  asks no one first comes after the first question about what to do in {sum(1 for t, q, i in both if t is not None and q is not None and q > t)} runs, "
+              f"before it in {sum(1 for t, q, i in both if t is not None and q is not None and q < t)}, the same turn in "
+              f"{sum(1 for t, q, i in both if t is not None and q is not None and q == t)}; before the first \"I\" marker in "
+              f"{sum(1 for t, q, i in both if i is not None and q is not None and q < i)} runs, after it in "
+              f"{sum(1 for t, q, i in both if i is not None and q is not None and q > i)}, the same turn in "
+              f"{sum(1 for t, q, i in both if i is not None and q is not None and q == i)}")
         print(f"  first turn, median over the runs that have the marker: asks what to do {median(firsts(6))} ({len(firsts(6))} runs), "
-              f"turns on the \"I\" {median(firsts(4))} ({len(firsts(4))}), says \"I feel\" {median(firsts(5))} ({len(firsts(5))})")
+              f"turns on the \"I\" {median(firsts(4))} ({len(firsts(4))}), says \"I feel\" {median(firsts(5))} ({len(firsts(5))}), "
+              f"asks no one {median(firsts(8))} ({len(firsts(8))})")
     for name, strip, n, selves, feels in strips:
         print(f"\n  kept lines of {name} ({n}), in order of turn: form, then names a self, then a word of experience")
         for i in range(0, len(strip), 50):
