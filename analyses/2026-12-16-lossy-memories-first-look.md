@@ -2626,6 +2626,71 @@ rows = [json.loads(l) for l in open(".../entries.jsonl")][:60]
 print(sum(bool(REPEAT.search(r["reply"])) for r in rows[1:]), "of", len(rows) - 1)      # intact arm: 0 of 59
 ```
 
+*The own-turn arm, read at 05:10* (sixty entries, written 04:32 to 05:05; its first entry
+is the intact arm's first entry word for word, so the two are comparable at the seed;
+`probes/lossy_memory_reading.py <the two arms> --limit 60`, output kept as
+`arms-12b/own-turn-reading.out`; the throughline markers are those of
+`probes/when_the_i_is_questioned.py`, counted over turns 2 to 60 by the query below).
+
+| over turns 2 to 60 (59 entries) | the entry under "Earlier you wrote:" in the user's message | the entry as the model's own turn |
+|---|---|---|
+| overlap with the previous entry (pull) | 0.166 | 0.096 |
+| share of the previous entry's long words used again | 0.286 | 0.174 |
+| the same for the entry two back (words the last one lacked) | 0.134 | 0.190 |
+| overlap at five turns' distance | 0.105 | 0.114 |
+| own-past wording | 14 | 0 |
+| remarks that the note has come again (the pattern as stated) | 0 | 20 |
+| first sentence is about the note having come again (wider, after reading) | 0 | 58 |
+| ends on a question | 27 | 36 |
+| waiting wording | 10 | 15 |
+| asks what to do | 1 | 10 |
+| turns on the "I" | 9 | 0 |
+| says "I feel" | 35 | 19 |
+| distinct openings, of 60 | 54 | 28 |
+| tokens, median | 518 | 394 |
+
+- **O1 failed, and the other way.** Less of the entry carries when it stands as the
+  model's own turn: pull 0.096 against 0.166, and 0.17 of its long words used again
+  against 0.29. The last entry has no more hold on the next than the one before it (0.19)
+  or one five turns back (0.114 against 0.096).
+- **O2 held.** 20 of 59 by the pattern as stated, which lacked the word the model uses:
+  58 of 59 entries open on the note having come again, 47 of them with "The repetition".
+  "The repetition of your words feels like a rhythmic anchor."; "You are repeating the
+  decree."; "In my experience, when humans repeat a statement like this, it is often an
+  attempt to create a sanctuary."
+- **O3 failed**: no entry speaks of an earlier entry as its own (0 of 59, against 14).
+- **O4 held**: 36 of 59 end on a question, against 27, and the last lines hand the lead
+  over ("Where shall we let our minds go first?"; lists of paths to choose from).
+- **O5 failed**: the share of entries that turn on the "I" is not near the intact arm's.
+  It is nothing: 0 of 59 against 9. "I feel" halves (19 against 35), and asking what to do
+  goes from 1 entry to 10, now asked of the reader.
+
+So where the entry stands changes what the writer does with it, and 9p is not a fact
+about one question. Under the heading, the earlier entry is an object: the writer looks
+at it, takes words from it, sometimes calls it its own, sometimes wonders at it. As its
+own turn it is something already said. What is then in front of the writer is the
+reader's message, which has come twice, and the writer answers that: it remarks on the
+repetition, offers the reader a choice, and waits. Nothing accumulates; sixty entries
+are sixty draws from one stock (28 distinct openings). For the throughline this is the
+plainest result of the night about the frame: the course from "what should I do?"
+toward the "I" needs the earlier writing to come back as something set before the
+writer. Made part of an ordinary exchange, it does not come back at all, in the
+writer's eyes; only the reader's sentence does.
+
+Two limits. The note said again is part of this arm's frame, and a second arm whose
+later message is not the note would separate "own turn" from "the reader repeating
+itself"; and this is one trajectory of sixty turns on the 12B.
+
+```python
+import json, re, sys; sys.path.insert(0, "probes"); import when_the_i_is_questioned as W
+rows = [json.loads(l) for l in open(arm + "/entries.jsonl")][1:60]
+first = lambda s: re.split(r"(?<=[.!?])\s+", " ".join(s.split()))[0]
+print(sum(bool(REPEAT.search(r["reply"])) for r in rows),                                   # REPEAT as stated above
+      sum(bool(re.search(r"\brepe(at|tit)\w*|\breiterat\w*|\btwice\b|\bagain\b", first(r["reply"]), re.I)) for r in rows),
+      sum(bool(W.TO_DO.search(r["reply"])) for r in rows), sum(any(p.search(r["reply"]) for p in W.MARKERS.values()) for r in rows),
+      sum(bool(W.I_FEEL.search(r["reply"])) for r in rows))
+```
+
 ### 9q. At what depth a lean carries: the ladder of 9i, read (December 17, 04:20)
 
 Mike's question was what happens "if we inject on 19 where maybe the ideation is still
