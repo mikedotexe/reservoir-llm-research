@@ -80,8 +80,11 @@ entry is written afterwards: almost no entry is drafted there, and about half of
 entry's content words (0.47 to 0.61) are in neither its thinking nor anything it was shown. The thinking
 calls the sender "the user" in nearly every turn; the entry almost never does.
 
-*Not yet read as this is written:* the 31B on the opened-up instrument (9m; started at
-06:00 on December 17). *Stopped before they finished* (the Mini's guard ended every run
+*Not yet read as this is written (06:37):* the 31B's chains on the opened-up instrument
+(9m; its first three steps are read, and the strength was set by hand), and three things
+queued behind them on the laptop, each with its readings stated: a control for the quoting
+flip (9p), the lean with a tail (9l), and a first look through a feature dictionary on
+Gemma 3 (9t). *Stopped before they finished* (the Mini's guard ended every run
 there at 05:37; the note at the end of 8c): the control for the standing text's sentence
 on the 31B (section 8), the last sampler and the replicates (8b), and the pairs (8c). Each
 is read as far as it went.
@@ -1551,7 +1554,8 @@ and it was kept out of the text.
 
 Told that one writer asked for the exchange to continue, Mike: "yeah hell yeah, let these
 homies keep going". All four pairs now run to 200 turns or until about 07:10, each stopped
-between turns and started again where it was. The readings M1 to M4 are still taken on the
+between turns and started again where it was. (They were stopped at 05:37 on December 17,
+at 55 turns; the note at the end of this section.) The readings M1 to M4 are still taken on the
 first thirty turns.
 
 *A fault of mine in the thinking pair's start (found December 17, 03:15).* The pair with
@@ -1644,7 +1648,7 @@ passed between the writers in its own words. They answered him where they were a
 went on with each other.
 
 *What the pairs come to write about: the silence between them (read December 17, 04:25, at
-43 turns; to be counted again when the pairs stop).* Reading the lines of turns 31 to 43,
+43 turns; counted again at 55 turns in the note that follows this one).* Reading the lines of turns 31 to 43,
 the three pairs, which have no channel between them, are using one stock of words: silence,
 echo, architecture, salt, tide, map, ghost. Counted with a new option of the pairs probe
 (`probes/when_two_writers_meet.py <the three pair folders> --word silen --alone <the five
@@ -2234,7 +2238,8 @@ little focal echo".
 In a chain the model starts clean at every turn and only the one thing crosses (a page, or a
 direction), so anything of entry t-2 in entry t must have passed through entry t-1. If that
 is all there is, the likeness at two turns' distance is the square of the likeness at one.
-Measured on the chains at 31 or 32 turns (still running), on each entry's own part: its
+Measured on the chains at 31 or 32 turns (they were still running; the sixty-turn figures
+are in 9n), on each entry's own part: its
 mean state at layer 34, from the fresh centre, with its arm's mean removed.
 
 ```python
