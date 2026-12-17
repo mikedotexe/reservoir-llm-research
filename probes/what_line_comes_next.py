@@ -30,7 +30,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from when_the_i_is_questioned import EXPERIENCE, SELF_LINE, form, read      # noqa: E402  one definition of the marks
+from when_the_i_is_questioned import EXPERIENCE, SELF_LINE, form, own_subject, read      # noqa: E402  one definition of the marks
 
 HEAD = "The line you kept last time:\n\n"
 
@@ -113,7 +113,7 @@ def main():
         print(f"  {'all fresh':18} {sum(len(r) for _, r in fresh):>7} {len(pooled):>11} | " + " ".join(f"{forms[k]:>3}" for k in "L?wIW.")
               + f" | {'':>11} {selves:>7}/{len(pooled):<4} {feels:>5}/{len(pooled):<4}")
     if looped:
-        print("\nlooped runs (the chain itself): form, then names a self, then a word of experience")
+        print("\nlooped runs (the chain itself): form, names a self, a word of experience, a subject of its own (three words no other line of the run uses)")
         for name, rows, seed in sorted(looped):
             kept = [(t, k) for t, _, k in rows if k]
             if not kept:
@@ -127,9 +127,11 @@ def main():
                 where = "no stretch with five of ten consecutive lines naming a self"
             print(f"  {name} (seed {seed}; {len(rows)} entries, {len(kept)} with a kept line; {sum(flags)} name a self): {where}")
             strip = "".join(form(k) for _, k in kept)
+            topics = own_subject([k for _, k in kept])
             for i in range(0, len(strip), 60):
                 print(f"    {kept[i][0]:>4}  {strip[i:i + 60]}\n          {''.join('S' if f else '.' for f in flags[i:i + 60])}"
-                      f"\n          {''.join('e' if EXPERIENCE.search(k) else '.' for _, k in kept[i:i + 60])}")
+                      f"\n          {''.join('e' if EXPERIENCE.search(k) else '.' for _, k in kept[i:i + 60])}"
+                      f"\n          {''.join('T' if f else '.' for f in topics[i:i + 60])}")
 
 
 if __name__ == "__main__":

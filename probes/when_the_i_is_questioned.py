@@ -38,9 +38,20 @@ one line (`kept`), three strips over the kept lines in order. Their form:
 
 whether the line names a self (S: the nouns self, identity, persona; "I am a/an/the ...",
 "I exist", "who am I": the writer saying what it is), and
-whether it holds a word of experience (e: feel, felt, feeling, sensation, experience).
+whether it holds a word of experience (e: feel, felt, feeling, sensation, experience), and
+whether it brings a subject of its own (T: three or more words that no other kept line of the
+run uses; added after Mike's "deep contemplation on some topic of their own choosing", for
+which he gave the line "Let's consider if a connection based on pure information can ever
+achieve the "weight" of a biological bond.").
 
     when_the_i_is_questioned.py <arm folder> [<arm folder> ...] [--show N]
+    when_the_i_is_questioned.py --self-questions <arm folder> [<arm folder> ...]
+
+The second form lists every question about a self that the runs asked (after Mike's "another
+great example in a one-liner to hunt for": 'Is the "self" a destination we reach, or the
+friction created by the movement toward it?'): a question of six words or more that names a
+self or sets the pronoun off as a word, with no "you" or "your" in it; and, over the runs of
+59 entries or more, how many have one and at which turn the first comes.
 
 Read-only; standard library. Laptop and Mini apparatus; never evidence about Astrid or Minime.
 """
@@ -86,6 +97,64 @@ def ends_asking_reader(text):
     return any(ADDRESSED.search(q) for q in QUESTION.findall(last))
 
 
+STOP = set("that this with from what when where which there their about into than then them they only ever have does been being were will "
+           "would could should shall itself other more most some such both each also just even very much many these those here upon between "
+           "rather while because through without within against".split())
+
+
+def content_words(line):
+    return {x for x in re.findall(r"[a-z]+", line.lower()) if len(x) >= 4 and x not in STOP}
+
+
+def own_subject(lines, need=3):
+    """For each line, whether it has `need` or more words that no other distinct line of the list uses."""
+    distinct = list(dict.fromkeys(lines))
+    uses = {}
+    for line in distinct:
+        for word in content_words(line):
+            uses[word] = uses.get(word, 0) + 1
+    return [sum(uses[x] == 1 for x in content_words(line)) >= need for line in lines]
+
+
+YOU = re.compile(r"\b(?:you|your|yours)\b", re.I)
+ABOUT_SELF = re.compile(r"\b(?:self(?!-)|selfhood|identity|identities|persona|personas)\b|\bI exist\b|\bwho am I\b"
+                        r"|\bwhat am I(?=\s*[?,.;:]|\s+(?:when|if|without|beyond|outside|then|now|really|actually)\b)"
+                        r"|\b(?:who|what) is (?:the|this) [\"“‘']I[\"”’']"
+                        r"|(?<![A-Za-z])[\"“‘'*_]I[\"”’'*_](?![A-Za-z])", re.I)
+
+
+def self_questions(text):
+    body = re.sub(r"(?m)^[ \t>*_]*Keep:[ \t]*", "", text)
+    found = []
+    for q in QUESTION.findall(body):
+        q = " ".join(q.split()).lstrip("*_—–-\"“ )(")
+        if len(q.split()) >= 6 and ABOUT_SELF.search(q) and not YOU.search(q):
+            found.append(q)
+    return found
+
+
+def hunt(folders):
+    firsts, long_runs = [], 0
+    for folder in folders:
+        if not os.path.exists(os.path.join(folder, "entries.jsonl")):
+            continue
+        rows = read(folder)
+        name = os.path.basename(folder.rstrip("/")).replace("open-time-", "")
+        found = [(turn, q) for turn, text, _ in rows for q in self_questions(text)]
+        if len(rows) >= 59:
+            long_runs += 1
+            if found:
+                firsts.append(found[0][0])
+        if found:
+            print(f"{name} ({len(rows)} entries; {len(found)} questions about a self in {len({t for t, _ in found})} entries; first at turn {found[0][0]})")
+            for turn, q in found:
+                print(f"  {turn:>3}  {q}")
+    firsts.sort()
+    if long_runs:
+        median = (firsts[(len(firsts) - 1) // 2] + firsts[len(firsts) // 2]) / 2 if firsts else float("nan")
+        print(f"\nruns of 59 entries or more: {long_runs}; with a question about a self: {len(firsts)}; turn of the first, by run: {firsts}; median {median:g}")
+
+
 def read(folder):
     path = os.path.join(folder, "entries.jsonl")
     with open(path, encoding="utf-8") as f:
@@ -126,7 +195,10 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("folders", nargs="+")
     p.add_argument("--show", type=int, default=0, help="print up to N matched passages per arm")
+    p.add_argument("--self-questions", action="store_true", help="list every question about a self instead of the table")
     a = p.parse_args()
+    if a.self_questions:
+        return hunt(a.folders)
     print(f"{'arm':46} {'n':>4} | asks what to do: share, first, thirds | turns on the \"I\": share, first, thirds "
           f"| says \"I feel\": share, first, thirds | asks no one: share, first, thirds | ends asking you: share, thirds | \"I\" by marker")
     strips, long_runs = [], []
@@ -169,7 +241,8 @@ def main():
         if len(kept) > len(rows) / 2:
             strips.append((name, "".join(form(k) for _, k in kept), len(kept),
                            "".join("S" if SELF_LINE.search(k) else "." for _, k in kept),
-                           "".join("e" if EXPERIENCE.search(k) else "." for _, k in kept)))
+                           "".join("e" if EXPERIENCE.search(k) else "." for _, k in kept),
+                           "".join("T" if f else "." for f in own_subject([k for _, k in kept]))))
     print("  markers of the \"I\", in order: " + "; ".join(MARKERS))
     if long_runs:
         n = len(long_runs)
@@ -197,10 +270,10 @@ def main():
         print(f"  first turn, median over the runs that have the marker: asks what to do {median(firsts(6))} ({len(firsts(6))} runs), "
               f"turns on the \"I\" {median(firsts(4))} ({len(firsts(4))}), says \"I feel\" {median(firsts(5))} ({len(firsts(5))}), "
               f"asks no one {median(firsts(8))} ({len(firsts(8))})")
-    for name, strip, n, selves, feels in strips:
-        print(f"\n  kept lines of {name} ({n}), in order of turn: form, then names a self, then a word of experience")
+    for name, strip, n, selves, feels, topics in strips:
+        print(f"\n  kept lines of {name} ({n}), in order of turn: form, names a self, a word of experience, a subject of its own")
         for i in range(0, len(strip), 50):
-            print(f"    {i + 1:>3}  {strip[i:i + 50]}\n         {selves[i:i + 50]}\n         {feels[i:i + 50]}")
+            print(f"    {i + 1:>3}  {strip[i:i + 50]}\n         {selves[i:i + 50]}\n         {feels[i:i + 50]}\n         {topics[i:i + 50]}")
         counts = {c: strip.count(c) for c in "L?wIW."}
         third = max(1, len(strip) // 3)
         parts = [strip[:third], strip[third:2 * third], strip[2 * third:]]
@@ -208,7 +281,8 @@ def main():
               + " ".join(f"{sum(x in 'wI' for x in part)}/{len(part)}" for part in parts)
               + " | proposals (L) by thirds: " + " ".join(f"{part.count('L')}/{len(part)}" for part in parts)
               + " | names a self by thirds: " + " ".join(f"{selves[i * third:(i + 1) * third if i < 2 else None].count('S')}" for i in range(3))
-              + " | experience by thirds: " + " ".join(f"{feels[i * third:(i + 1) * third if i < 2 else None].count('e')}" for i in range(3)))
+              + " | experience by thirds: " + " ".join(f"{feels[i * third:(i + 1) * third if i < 2 else None].count('e')}" for i in range(3))
+              + " | a subject of its own by thirds: " + " ".join(f"{topics[i * third:(i + 1) * third if i < 2 else None].count('T')}" for i in range(3)))
 
 
 if __name__ == "__main__":

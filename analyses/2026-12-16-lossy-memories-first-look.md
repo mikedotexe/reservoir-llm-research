@@ -648,6 +648,31 @@ line (0.05, 0.00 and 0.01 of entries in the three kept-line runs, the "Keep:" li
 the last word), and a note that says the reader has stepped away (0 of 88 entries of
 `open-time-away-gemma4-31b`).
 
+*Two more things to look for, from Mike (21:37).* "the next natural filter i think is for when
+there's deep contemplation on some topic of their own choosing", with the kept line "Let's
+consider if a connection based on pure information can ever achieve the "weight" of a
+biological bond."; and "another great example in a one-liner to hunt for": "Is the "self" a
+destination we reach, or the friction created by the movement toward it?" Both were looked
+at on runs already read, so nothing was predicted.
+
+- A subject of its own: a kept line with three or more words that no other kept line of its
+  run uses (crude: it marks vocabulary, not depth). In the 31B's run without thinking it
+  marks 2 of the first 15 lines, 6 of the next 15, the six questions of turns 33 to 38 and
+  7 of the last 50. The entry written when such a line returns answers it and sets the next
+  (turns 24 and 25, quoted in the review file).
+- A question about a self (`--self-questions`): a question of six words or more that names
+  a self or sets the pronoun off as a word, with no "you" in it. Over both nights the 31B
+  asks 25 of them in 8 of its 18 long runs, the 12B 48 in 8 of 16. On the 31B the first
+  comes at turn 26, 26, 32, 32, 35, 36 and 62 in seven runs that differ in what they are
+  given (a page, an eroded page, a kept line, a note that the reader is away; with and
+  without the standing text and the thinking channel); the eighth, at turn 3, asks about "a
+  person" in an imagined language. Three runs of December 15 ask nearly one question: "Who
+  am I when no one is asking me for anything?" (turn 32), "Who am I when I am not
+  responding?" (26), "Who am I when no one is asking me to be anything?" (35). On the 12B
+  the first comes at turns 2, 2, 4, 8, 26, 33, 53 and 75: no such gathering. This was seen
+  after X3 was stated and before any replicate run was read; it suggests the replicates will
+  first ask about a self near turn 30, where X3 expected them to scatter.
+
 *A control for "and then there's recurrence" (stated 21:06, before it was started).* Every
 long run so far returns something of the writer's (a page, a line, a drawing), so none can
 say what the loop adds. `open-time-kept-line-fresh-gemma4-31b` sends the kept-line run's
