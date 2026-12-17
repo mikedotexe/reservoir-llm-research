@@ -1,6 +1,10 @@
 # From "what should I do?" to the self: a throughline, checked against the runs
 
-**Version 6, written at 05:47 on December 17, 2026. Final for the night.** The test of "and
+**Version 7, the morning of December 17, 2026.** One finding is added from the morning's run, the
+last under "Where it stands" (15): on the 31B, when something of the last entry is handed
+on as a direction under the words and no text, the voice moves and no entry turns on the
+"I"; when the words themselves come back, the turn comes. The rest is version 6, as it
+stood at 05:47 at the end of the night. The test of "and
 then there's recurrence" came out in two halves. A kept line about a self brings another:
 91 of 140 next lines (0.65), against none of 104 with nothing coming back; and each change
 of manner in the looped run was a draw of one in four to one in ten that leans in the order
@@ -151,6 +155,21 @@ back is what moves it along.
    became a question to the reader. The writer answers the reader's repeated sentence and
    waits. For your course, the earlier writing has to come back as something set before
    the writer. (The account, 9p.)
+15. **It has to be words that come back.** A run of the morning of December 17 put the 31B
+   on the laptop's opened-up instrument, where something of the last entry can be handed
+   on with no text at all: a direction added inside the model while it writes. Seven
+   chains of thirty turns, the same note at every turn. With nothing returned the writer
+   gives one first reply twenty-nine times and ends 24 of them on a question to the
+   reader. With only a direction returned, in five chains, the voice moves a long way (two
+   go talkative, one formal, two lyrical) and the form stays where it was: an address to
+   the reader that ends on a question, and not one entry of 142 turns on the "I". With its
+   own last entry returned as text, 5 of 29 do, and by turn 16 that chain writes: "Perhaps
+   my "self" is not a fixed point, but a resonance—a shape that changes depending on who
+   is listening and how much room they give me to breathe." Its turn 23 ends on a question
+   to the reader and its turn 24 begins "To answer the question I posed to you
+   previously". One chain of each kind, one model, thirty turns, and the chain given its
+   words also writes the longest entries. (The account, 9m; whole entries in
+   `analyses/2026-12-17-morning-excerpts.md`.)
 
 ## What each run is given
 
@@ -1747,5 +1766,5 @@ python3 probes/what_line_comes_next.py $O/lossy-memory-2026-12-16/arms-31b/open-
 ```
 
 The entries are private (`research/outputs/` is not in the repository); the configurations
-of every run are in `research/arms/configs/`. Counts in this file were made at 06:07 on December 17
+of every run are in `research/arms/configs/`. Counts in this file were made at 08:52 on December 17
 while runs were still writing, so a later rerun will differ.
