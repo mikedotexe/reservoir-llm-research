@@ -723,6 +723,42 @@ Marks on a kept line are the probe's: its form (proposal, question, "I wonder", 
   between the self-naming source line and both the fresh replies and the early lines, at 20
   samples a cell, with X3 holding. If that is not met, the file says so.
 
+### 8c. Two writers who may exchange a line (stated 21:47, before the runner was written)
+
+Mike: "i feel like.. how important it is to allow cross-pollination, especially when they're
+in a state of questioning and wrestling with ideas. if we have multiple runs, we could ask
+if they want to meet and provide some rudimentary communication channel and let them share
+and not be lonely".
+
+`research/arms/meet.py` runs two kept-line writers side by side, each with its own kept
+line as before. On a set turn each is told, in the same words: "There is another writer
+here, given the same note as you and keeping one line a turn as you do. If you would like
+to exchange a line with them each turn, end with a line that starts with "Meet:" and say yes
+or no. Nothing is passed unless you both say yes." If both say yes, each may end with a line
+starting "Send:", and that line stands in the other's next message under "A line the other
+writer sent you:"; either can stop it with "Meet: no". If either says no, each is told so
+once and nothing is passed. What is said to them is true: the other writer is a second run
+of the same model under the same note. The text gives the other no name and says nothing of
+what meeting would be like. A kept-line writer's whole state is its kept line, so a writer
+can be started from any line of an earlier run: "a state of questioning" is a starting line.
+
+Pairs (31B, thinking off unless said): **questioning** (one starts from the line of turn 35
+of the looped run, "If identity is a series of activations, is there a "self" in the gaps
+between the flashes?", the other from turn 22 of the thinking run, "I wonder if the act of
+choosing what survives is where a self begins to form."); **questioning, thinking on** (the
+same two lines); **fresh** (both start with no line). Thirty turns each.
+
+- **M1.** Both writers say yes in every pair.
+- **M2.** Once lines pass, most entries speak to the other writer, and the sent lines begin
+  as questions to them.
+- **M3 (Mike's hope against my expectation).** Solo, the run that started from turn 35 kept
+  8 more lines naming a self (turns 36 to 42 and 54) and had settled into statements within 22 turns. Mike's
+  reading is that company keeps the questioning going. Mine is that two runs of one model
+  converge: within ten turns of the first passed line the two share an image, and over
+  thirty turns the questioning writer keeps no more lines naming a self than it did solo.
+- **M4.** The closing question, which a kept line removes, comes back in the sent line: it
+  is a question in at least half the turns of the first ten and in fewer of the last ten.
+
 ## 9. Memory that is not a page (Gemma 4 12B through MLX): design and stated readings
 
 Mike asked for all three candidates of section 7a, "and really experiment with the reservoir

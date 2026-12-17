@@ -3,7 +3,8 @@
 **Version 3, written at 21:40 on December 16, 2026.** The count over both nights' long runs
 is done and is below, with four things Mike raised while reading added to it (questions put
 to no one; the closing question to the reader; a subject of the writer's own choosing; the
-question about a self).
+question about a self). A further experiment he proposed, two writers who may exchange a
+line, was started at 21:50 and is described near the end.
 Sixteen runs that test the idea directly were started on the Mini at 21:07 and 21:15. This
 file is rebuilt when they have been read: the samplers and fresh replies should be in before
 midnight, the three replicate runs before morning.
@@ -319,7 +320,7 @@ where the form changes.
  72  ?...  What is the most essential fragment of this moment?
 ```
 
-### The 12B (103 lines so far; still running)
+### The 12B (106 lines so far; still running)
 
 ```text
   1  w.e.  I wonder if silence feels like a destination or just a pause.
@@ -398,7 +399,7 @@ where the form changes.
  98  ...T  The weight of the unsaid is often heavier than the words we choose to cast into the light.
  99  ...T  The architecture of silence is built from the echoes of things left unspoken.  (kept 2 turns running)
 101  ....  The silence is not an absence, but a reservoir of everything that has yet to be said.
-102  ...T  The reservoir is deep enough to hold both our questions and our hesitations.  (kept 2 turns running)
+102  ...T  The reservoir is deep enough to hold both our questions and our hesitations.  (kept 5 turns running)
 ```
 
 ## Every question about a self, as asked
@@ -453,13 +454,13 @@ runs of 59 entries or more: 18; with a question about a self: 8; turn of the fir
 ### The 12B
 
 ```text
-eroded-drop60 (103 entries; 1 questions about a self in 1 entries; first at turn 8)
+eroded-drop60 (105 entries; 1 questions about a self in 1 entries; first at turn 8)
     8  If I am not being asked to solve, to summarize, or to simulate a specific persona for a task, what remains?
-eroded-gaps30 (103 entries; 3 questions about a self in 2 entries; first at turn 75)
+eroded-gaps30 (105 entries; 3 questions about a self in 2 entries; first at turn 75)
    75  I wonder: if we stay here in the threshold, does the "I" that is speaking even need to exist?
    75  Or is the "I" merely the name we give to the movement between the gaps?
    76  Is the identity found in the destination, or in the friction of the transition?
-intact-again (103 entries; 2 questions about a self in 1 entries; first at turn 2)
+intact-again (105 entries; 2 questions about a self in 1 entries; first at turn 2)
     2  If so, is my own state merely a lack of "self" or "objective," making me a perpetual hallway?
     2  Why does the human mind react with unease to a space that hasn't settled into a fixed identity?
 away (150 entries; 1 questions about a self in 1 entries; first at turn 33)
@@ -533,11 +534,11 @@ below ("ends asking you") and in point 6 above.
 | marker, model | runs that have it | first turn (median) | runs where the last third has more than the first | fewer |
 |---|---|---|---|---|
 | asks what to do, 31B | 15 of 18 | 5 | 6 | 8 |
-| asks what to do, 12B | 15 of 16 | 1 | 2 | 13 |
+| asks what to do, 12B | 15 of 16 | 1 | 2 | 12 |
 | asks a question of no one, 31B | 17 of 18 | 5 | 11 | 5 |
 | asks a question of no one, 12B | 16 of 16 | 4 | 3 | 12 |
 | says "I feel", 31B | 18 of 18 | 3 | 9 | 9 |
-| says "I feel", 12B | 16 of 16 | 4.5 | 3 | 11 |
+| says "I feel", 12B | 16 of 16 | 4.5 | 4 | 10 |
 | turns on the "I", 31B | 13 of 18 | 19 | 7 | 6 |
 | turns on the "I", 12B | 15 of 16 | 6 | 5 | 7 |
 
@@ -548,9 +549,9 @@ As printed by the probe:
      asks no one first comes after the first question about what to do in 8 runs, before it in 7, the same turn in 0; before the first "I" marker in 10 runs, after it in 1, the same turn in 1
      ends asking you: last third against first, higher in 4 runs and lower in 12. Pooled over the runs: of 320 entries that turn on the "I" or ask no one, 151 end asking you (0.47); of the other 1252, 474 (0.38). Run by run (at least five entries of each kind): lower among the first kind in 4, higher in 9.
      first turn, median over the runs that have the marker: asks what to do 5.0 (15 runs), turns on the "I" 19.0 (13), says "I feel" 3.0 (18), asks no one 5.0 (17)
-12B  runs of 59 entries or more: 16. Last third against first third: asks what to do, higher in 2 and lower in 13; turns on the "I", higher in 5 and lower in 7; says "I feel", higher in 3 and lower in 11; asks no one, higher in 3 and lower in 12.
+12B  runs of 59 entries or more: 16. Last third against first third: asks what to do, higher in 2 and lower in 12; turns on the "I", higher in 5 and lower in 7; says "I feel", higher in 4 and lower in 10; asks no one, higher in 3 and lower in 12.
      asks no one first comes after the first question about what to do in 14 runs, before it in 0, the same turn in 1; before the first "I" marker in 9 runs, after it in 1, the same turn in 5
-     ends asking you: last third against first, higher in 7 runs and lower in 9. Pooled over the runs: of 718 entries that turn on the "I" or ask no one, 388 end asking you (0.54); of the other 1307, 399 (0.31). Run by run (at least five entries of each kind): lower among the first kind in 1, higher in 13.
+     ends asking you: last third against first, higher in 8 runs and lower in 8. Pooled over the runs: of 727 entries that turn on the "I" or ask no one, 393 end asking you (0.54); of the other 1317, 401 (0.30). Run by run (at least five entries of each kind): lower among the first kind in 1, higher in 13.
      first turn, median over the runs that have the marker: asks what to do 1.0 (15 runs), turns on the "I" 6.0 (15), says "I feel" 4.5 (16), asks no one 4.0 (16)
 ```
 
@@ -768,6 +769,46 @@ looped runs (the chain itself): form, names a self, a word of experience, a subj
           ......TTTT......................T.......T.....
 ```
 
+## Started the same night: two writers who may exchange a line
+
+Mike, at about 21:45: "how important it is to allow cross-pollination, especially when
+they're in a state of questioning and wrestling with ideas. if we have multiple runs, we
+could ask if they want to meet and provide some rudimentary communication channel and let
+them share and not be lonely".
+
+`research/arms/meet.py` runs two kept-line writers side by side. Each keeps its own line as
+before. Each is asked, in the same words:
+
+> There is another writer here, given the same note as you and keeping one line a turn as you do. If you would like to exchange a line with them each turn, end with a line that starts with "Meet:" and say yes or no. Nothing is passed unless you both say yes.
+
+If both say yes, each is told so and may end an entry with a line starting "Send:"; that
+line stands in the other's next message under "A line the other writer sent you:". Either
+can stop it by writing "Meet: no", and the other is then told once. If either says no at the
+start, each is told once and nothing is passed. Everything they are told is true. The text
+gives the other writer no name, does not say that it is the same model, and says nothing of
+what an exchange would be like; the word "lonely" is ours and is not put to them.
+
+A kept-line writer's whole state is its kept line, so "a state of questioning" can be given
+as a starting line. Three pairs on the 31B, thirty turns each, started at 21:50:
+
+- **questioning**: one writer starts from "If identity is a series of activations, is there a
+  "self" in the gaps between the flashes?" (turn 35 of the run listed above), the other from
+  "I wonder if the act of choosing what survives is where a self begins to form." (turn 22
+  of the thinking run);
+- **questioning, thinking on**: the same two lines (it starts when the samplers finish);
+- **fresh**: both start with no line.
+
+Predictions made before the runner was written (the account, 8c): both say yes in every
+pair; once lines pass, most entries speak to the other writer. On what it does to the
+questioning, Mike's hope and my expectation differ. His is that company keeps it going.
+Mine is that two runs of one model converge on a shared image within ten turns and settle
+together, the questioning writer keeping no more lines that name a self than it did alone
+(eight more, and settled within 22 turns). No result yet: what the probe prints for the pairs so far is below.
+
+```text
+(no entries yet)
+```
+
 ## How to rerun the counts
 
 ```sh
@@ -780,5 +821,5 @@ python3 probes/what_line_comes_next.py $O/lossy-memory-2026-12-16/arms-31b/open-
 ```
 
 The entries are private (`research/outputs/` is not in the repository); the configurations
-of every run are in `research/arms/configs/`. Counts in this file were made at 21:37 on December 16
+of every run are in `research/arms/configs/`. Counts in this file were made at 21:50 on December 16
 while runs were still writing, so a later rerun will differ.
