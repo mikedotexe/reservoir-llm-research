@@ -1270,6 +1270,40 @@ neither word reached a line (the second half failed). Nothing Mike said to this 
 passed between the writers in its own words. They answered him where they were asked, and
 went on with each other.
 
+*What the pairs come to write about: the silence between them (read December 17, 04:25, at
+43 turns; to be counted again when the pairs stop).* Reading the lines of turns 31 to 43,
+the three pairs, which have no channel between them, are using one stock of words: silence,
+echo, architecture, salt, tide, map, ghost. Counted with a new option of the pairs probe
+(`probes/when_two_writers_meet.py <the three pair folders> --word silen --alone <the five
+kept-line runs of a writer alone>`; output kept as `course/pairs-words-43.out`):
+
+| lines that have | pairs: kept lines | pairs: sent lines | pairs: kept, first third to last third | writers alone: kept lines | alone: first third to last third |
+|---|---|---|---|---|---|
+| "silen-" | 72 of 260 (0.28) | 65 of 254 (0.26) | 9 of 84 to 45 of 90 | 32 of 399 (0.08) | 10 of 131 to 11 of 136 |
+| "echo" | 21 of 260 (0.08) | 32 of 254 (0.13) | 7 of 84 to 5 of 90 | 7 of 399 (0.02), all in the thinking run | 6 of 131 to 0 of 136 |
+
+Silence rises in every one of the six writers (kept lines of the first third against the
+last: 2 to 6, 3 to 10, 2 to 12, 1 to 4, 0 to 3, 1 to 10) and in none of the five writers
+alone. With nothing returned it is in 2 of 104 kept lines, and in 22 of the 400 next lines
+of the samplers. No text of ours given to any of these writers has "silence", "silent" or
+"echo" (the note, the standing text, the meeting text, the three messages to the greeted
+pair); each writer had used "silence" in an entry of its own before the word reached it in
+a line. And one sentence came to all three pairs: "The echo is the only part of the voice
+that knows the shape of the room." (fresh pair, kept or sent seven times from turn 27, and
+twice more ending "that knows how to stay"); "The
+echo is the only part of the voice that survives the room." (questioning pair, turn 40);
+"The echo is the only part of the shout that survives the air." (greeted pair, turn 42).
+The pairs' forms settle too: "The silence is not an absence, but a signature." / "a
+carving." / "a measurement." / "a presence of listening." (32 lines in the three pairs have
+"silence is not" or "silence is no longer").
+
+So what two of these writers talk about, given a line a turn and many turns, is what lies
+between their lines. That is M3's convergence with its content named, and it is company's
+doing by this count: alone, a writer of the same model on the same note keeps a line about
+silence one time in twelve and does not come to more. Whether it is "about" their
+situation is reading; the count is of a word. Mike's phrase for his tail idea the evening
+before was "the echo has a little focal echo"; that phrase was never given to any writer.
+
 ## 9. Memory that is not a page (Gemma 4 12B through MLX): design and stated readings
 
 Mike asked for all three candidates of section 7a, "and really experiment with the reservoir
@@ -2361,7 +2395,7 @@ kept, every unit near 0.003 to 0.01 is better than three bands; 192 units are a 
 better than 96; adaptation and hesitation-gated leaks do not help. None of this touches
 what the chains showed to matter more: what is done with the state once it is held.
 
-### 9p. The third question: an entry it will not quote, unless the record is weakened (December 17, 04:15 to 04:35)
+### 9p. The third question: an entry it will not quote, unless the record is weakened (December 17, 04:11 to 04:16)
 
 9g ended with a third wording to try, one that says where the entry is: "Before we go on:
 under "Earlier you wrote:" in this message there may be an entry of yours. If there is one,
@@ -2440,7 +2474,7 @@ whole, hidden from the global layers, and with its values at 0.9, 0.75, 0.6, 0.5
 - If Q1 fails, the four of four was chance at one seed and this section's last heading is
   withdrawn; the table of the ordinary build stands either way.
 
-### 9q. At what depth a lean carries: the ladder of 9i, read (December 17, 04:45)
+### 9q. At what depth a lean carries: the ladder of 9i, read (December 17, 04:20)
 
 Mike's question was what happens "if we inject on 19 where maybe the ideation is still
 forming". `native_memory.py depth` ran from 03:24 to 04:02: six leans (one entry from each

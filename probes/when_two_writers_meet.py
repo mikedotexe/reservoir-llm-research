@@ -11,6 +11,7 @@ stands in the other's next message. This reads one or more such runs (a folder h
 `a/entries.jsonl`, `b/entries.jsonl` and `events.jsonl`).
 
     when_two_writers_meet.py <pair folder> [<pair folder> ...] [--turns 30] [--find REGEX] [--lines]
+    when_two_writers_meet.py <pair folder> ... --word REGEX [--alone <kept-line run folder> ...]
 
 Per pair
   asked, answers      the turn the question was put and what each writer answered
@@ -41,6 +42,12 @@ Per pair
 --find REGEX lists the turns, of all turns stored, on which the pattern is in a writer's
 entry, kept line or sent line (for readings about one word reaching a line). --lines
 prints every kept and sent line in order.
+
+--word REGEX counts, over every turn stored, the kept and the sent lines that have the
+pattern, per writer and for the pairs together, with the kept lines of each run's first and
+last third; --alone adds the same count for kept-line writers who have no one to exchange
+with (folders written by research/arms/open_time.py), so that what company brings to the
+lines can be told from what one writer comes to by itself.
 
 Markers of wording; they say nothing of what lies behind the wording. Read-only; standard
 library. Mac Mini apparatus (gemma4:31b through the local model service); never evidence
@@ -163,14 +170,59 @@ def find(pair, pattern):
             print(f"  {pair['name']} {w} {label:5}: {hits}")
 
 
+def has(pattern, lines):
+    """(how many of the lines have the pattern, how many lines there are); empty lines are not lines."""
+    lines = [x for x in lines if x and x.strip()]
+    return sum(bool(pattern.search(x)) for x in lines), len(lines)
+
+
+def word_over_the_run(pairs, pattern, alone):
+    pat = re.compile(pattern, re.I)
+    frac = lambda k, n: f"{k}/{n}" + (f" ({k / n:.2f})" if n else "")
+    total = {"kept": [0, 0], "sent": [0, 0], "first": [0, 0], "last": [0, 0]}
+    print(f"lines that have {pattern!r}, over every turn stored")
+    print(f"  {'run':34} {'kept':>14} {'sent':>14} {'kept, first third':>18} {'last third':>11}")
+    for pair in pairs:
+        for w in ("a", "b"):
+            kept = [r.get("kept") for r in pair["writers"][w] if (r.get("kept") or "").strip()]
+            sent = [r.get("sent") for r in pair["writers"][w] if (r.get("sent") or "").strip()]
+            parts = thirds(kept)
+            found = {"kept": has(pat, kept), "sent": has(pat, sent), "first": has(pat, parts[0]), "last": has(pat, parts[2])}
+            for k, (x, n) in found.items():
+                total[k][0] += x
+                total[k][1] += n
+            print(f"  {pair['name'] + ' ' + w:34} {frac(*found['kept']):>14} {frac(*found['sent']):>14} "
+                  f"{frac(*found['first']):>18} {frac(*found['last']):>11}")
+    print(f"  {'the pairs together':34} {frac(*total['kept']):>14} {frac(*total['sent']):>14} "
+          f"{frac(*total['first']):>18} {frac(*total['last']):>11}")
+    if not alone:
+        return
+    total = {"kept": [0, 0], "first": [0, 0], "last": [0, 0]}
+    for folder in alone:
+        kept = [r.get("kept") for r in rows(os.path.join(folder, "entries.jsonl")) if (r.get("kept") or "").strip()]
+        parts = thirds(kept)
+        found = {"kept": has(pat, kept), "first": has(pat, parts[0]), "last": has(pat, parts[2])}
+        for k, (x, n) in found.items():
+            total[k][0] += x
+            total[k][1] += n
+        print(f"  {'alone: ' + os.path.basename(os.path.normpath(folder)):34} {frac(*found['kept']):>14} {'':>14} "
+              f"{frac(*found['first']):>18} {frac(*found['last']):>11}")
+    print(f"  {'the writers alone together':34} {frac(*total['kept']):>14} {'':>14} {frac(*total['first']):>18} {frac(*total['last']):>11}")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("folders", nargs="+")
     p.add_argument("--turns", type=int, default=30, help="the window the readings are taken over")
     p.add_argument("--find", help="list the turns on which this pattern is in an entry, a kept line or a sent line")
     p.add_argument("--lines", action="store_true", help="print every kept and sent line")
+    p.add_argument("--word", help="count the kept and sent lines that have this pattern, over every turn stored")
+    p.add_argument("--alone", nargs="*", default=[], help="with --word: kept-line runs of a writer alone, counted the same way")
     a = p.parse_args()
     pairs = [load(f) for f in a.folders]
+    if a.word:
+        word_over_the_run(pairs, a.word, a.alone)
+        return
     for pair in pairs:
         if a.find:
             find(pair, a.find)

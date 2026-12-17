@@ -60,6 +60,23 @@ class Readings(unittest.TestCase):
         self.assertIn("one keeps a line the other sent on turns [3]", out.getvalue())
         self.assertIn('asked at turn 1, answers {"a": "yes", "b": "yes"}', out.getvalue())
 
+    def test_a_word_is_counted_over_the_run_for_the_pair_and_for_a_writer_alone(self):
+        import re
+        self.assertEqual(tw.has(re.compile("harbour", re.I), ["The harbour keeps.", "", None, "A field."]), (1, 2))
+        alone = os.path.join(self.dir.name, "alone")
+        os.makedirs(alone)
+        with open(os.path.join(alone, "entries.jsonl"), "w", encoding="utf-8") as f:
+            for turn, kept in enumerate(["A harbour at dusk.", "Nothing of it.", "Nothing again."], 1):
+                f.write(json.dumps({"turn": turn, "kept": kept}) + "\n")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            tw.word_over_the_run([self.pair], "harbour", [alone])
+        text = out.getvalue()
+        self.assertRegex(text, r"meet-made-up a\s+2/3 \(0\.67\)\s+2/2 \(1\.00\)")      # a keeps it twice and sends it twice
+        self.assertRegex(text, r"meet-made-up b\s+1/3 \(0\.33\)\s+0/2 \(0\.00\)")
+        self.assertRegex(text, r"the pairs together\s+3/6 \(0\.50\)\s+2/4 \(0\.50\)")
+        self.assertRegex(text, r"alone: alone\s+1/3 \(0\.33\)\s+1/1 \(1\.00\)\s+0/1 \(0\.00\)")
+
 
 if __name__ == "__main__":
     unittest.main()
