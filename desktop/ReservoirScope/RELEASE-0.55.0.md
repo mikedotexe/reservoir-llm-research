@@ -1,10 +1,11 @@
 # 0.55.0 · Open time
 
-December 17, 2026. Local development version on the branch `scope-open-time`. It is not
-merged, not packaged and not the sharing candidate; the frozen instrument (0.39.0) and the
-0.54.0 integration package are unchanged. Everything here runs on a person's own machine
-against their own loopback Ollama service. It is laptop apparatus: nothing in it is
-evidence about Astrid or Minime, and nothing here reaches them.
+December 17, 2026. A development version: built on the branch `scope-open-time` and merged
+into `main` the same day, on Mike's word. It is not packaged and not the sharing candidate;
+the frozen instrument (0.39.0) and the 0.54.0 integration package are unchanged.
+Everything here runs on a person's own machine against their own loopback Ollama service.
+It is laptop apparatus: nothing in it is evidence about Astrid or Minime, and nothing here
+reaches them.
 
 ## What it is for
 
@@ -182,10 +183,16 @@ neither did it turn them into a question about itself. Two runs, one seed.
 | Rust workspace, `cargo test --workspace --locked` | 757 passed, 4 ignored, 0 failed, 46 test binaries (December 17, 13:17 to 13:27) |
 | Frontend, `vitest run` | 670 passed, 1 skipped, 83 files |
 | Frontend build, `tsc --noEmit && vite build` | passed |
-| Python, `unittest discover -s tests` with `-W error` | 788 tests, OK, 65 of them skipped (run before the screen was trimmed; no Python file changed after it) |
+| Python, `unittest discover -s tests`, on the merged tree | 789 tests, OK, 65 of them skipped: under Python 3.14 with `-W error`, and under Python 3.12.13 with numpy 2.2.6 by the CI step's own command |
+| The CI's other Python steps under Python 3.12 (`check_reference.py`, the desktop scripts' tests, `stage_resources.py`, the agent CLI tests) | verified; 128 tests OK with 5 skipped; staged; 5 tests OK |
+| Each crate as its own package, as the CI runs them: `cargo test --locked --package reservoir-core`, then `--package reservoir-scope-desktop` | 408 passed in 45 binaries; 349 passed and 5 ignored; 0 failed (December 17, 14:37 to 14:53, on the merged tree) |
 
-Clippy was not run: the workspace and its CI configure none. The Windows build was not
-run with this version.
+Clippy was not run: the workspace and its CI configure none. The Windows and Linux builds
+were not run locally; the repository's CI builds and tests all three hosts when a push
+touches the desktop app, and the push of this merge is the first such run for 0.55.0.
+The Python 3.12 used for the check above is the interpreter the app already stages
+(`cpython-3.12.13`), unpacked to a scratch folder; numpy 2.2.6, the CI's pin, was pulled
+into it from PyPI (about 5 MB) and nowhere else.
 
 New tests: 8 engine tests (`tests/sustained_open_time.rs`: exact prompt bytes for first,
 later and two-entry turns; the loss beginning only after the named turn; the same words

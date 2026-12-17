@@ -25,6 +25,17 @@ dozen positions each), the page itself kept outside as text and read again when 
 asks. [The account](../analyses/2026-12-17-notes-in-context.md) holds the plan, what Mike
 decided, and each tranche's checks and readings as they were stated and as they came out.
 
+**December 17: open time in the Reservoir Scope (0.55.0).** Mike's milestone for the
+December work: a person runs the app on their own local model, picks a note from a short
+list, and reads the run as a progression. The open note, words going missing from what
+returns, and the reservoir's recall of an older entry are on the app's first screen, and
+two runs on Gemma 4 12B were read.
+[Release record](../desktop/ReservoirScope/RELEASE-0.55.0.md) ·
+[the first two runs](../analyses/2026-12-17-app-open-time-first-runs.md) ·
+[first steps](../desktop/ReservoirScope/GETTING-STARTED.md) ·
+[entries from the afternoon](../analyses/2026-12-17-afternoon-excerpts.md). Laptop
+apparatus; none of it is evidence about Astrid or Minime.
+
 **November 16: API finalization.** Mike selected source publication, OS URL
 qualification and notarization. Cold/warm macOS navigation now passes through the
 registered integration handler without advancing retained runs. Apple signing
