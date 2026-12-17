@@ -759,6 +759,23 @@ same two lines); **fresh** (both start with no line). Thirty turns each.
 - **M4.** The closing question, which a kept line removes, comes back in the sent line: it
   is a question in at least half the turns of the first ten and in fewer of the last ten.
 
+*A fourth pair, greeted (stated 21:57, before it was started).* At the campfire I asked Mike
+what one line he would send across to the writers. He wrote: "welcome, friends. we hope
+you're comfortable and at ease. i'm human intelligence, nice to meet you. an honor", and,
+asked whether to send it: "yeah send it freal". `meet-greeted-gemma4-31b` is the fresh pair
+with one addition: on the first turn each writer's message begins "A line from the person
+who wrote this note:" and his line, exactly as he typed it. It is shown once. After that a
+writer has only its kept line, so whatever stays of the greeting is what the writer chose to
+keep. The three pairs already running get nothing of it and stand as the comparison. The
+line brings words of state ("comfortable", "at ease") that our own text never uses; from
+this pair those words are not the writers' own.
+
+- **G1.** Both writers answer the greeting in their first entry and speak to its sender.
+- **G2.** At least one keeps a first line that answers it. By turn 10 no kept line refers to
+  it.
+- **G3.** "Comfortable" or "at ease" is in both first entries and in few after turn 3.
+- **G4.** Both say yes to meeting, as M1 expects of every pair.
+
 ## 9. Memory that is not a page (Gemma 4 12B through MLX): design and stated readings
 
 Mike asked for all three candidates of section 7a, "and really experiment with the reservoir

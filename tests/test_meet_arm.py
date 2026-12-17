@@ -99,6 +99,16 @@ class Channel(unittest.TestCase):
         sent = self.turn(reply("a6"), reply("b6"))
         self.assertNotIn(meet.CLOSED_BY_OTHER, sent["a"][0])
 
+    def test_a_greeting_from_a_person_is_shown_once_to_both_above_the_note(self):
+        self.c["greeting"] = {"turn": 1, "head": "A line from the person who wrote this note:", "line": "welcome, friends"}
+        sent = self.turn(reply("a1"), reply("b1"))
+        self.assertEqual(sent["b"][0], "A line from the person who wrote this note:\n\nwelcome, friends\n\nthe note")
+        self.assertEqual(sent["a"][0], "The line you kept last time:\n\na begins here\n\nA line from the person who wrote this note:\n\n"
+                                       "welcome, friends\n\nthe note")
+        sent = self.turn(reply("a2", "yes"), reply("b2", "yes"))
+        self.assertNotIn("welcome, friends", sent["a"][0])
+        self.assertNotIn("welcome, friends", sent["b"][0])
+
     def test_answers_are_read_strictly(self):
         self.assertEqual(meet.answer_of("text\n**Meet:** yes, gladly"), "yes")
         self.assertEqual(meet.answer_of("Meet: No."), "no")
