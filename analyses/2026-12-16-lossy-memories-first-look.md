@@ -81,7 +81,8 @@ predictions failed; each section says which.
   whole page's hold when asked, a third when left to itself). Tilting attention toward
   parts of a page, or toward or away from all of it, changes almost nothing (9s).
 - Played back to other reservoirs, what tonight's reservoir heard would be held better by
-  one slow band than by its three (9o).
+  one slow band than by its three (9o); the 31B's streams, played back the same way, say
+  the same.
 
 *The course Mike read off the one-line summaries (8a, 8b, 8c).*
 
@@ -3112,6 +3113,58 @@ running average at a handful of leaks does what tonight's reservoir did. If a re
 kept, every unit near 0.003 to 0.01 is better than three bands; 192 units are a little
 better than 96; adaptation and hesitation-gated leaks do not help. None of this touches
 what the chains showed to matter more: what is done with the state once it is held.
+
+**The same replay on the 31B's streams, stated December 17 at 08:49 before it is run.**
+The 31B's chains (9m) kept what each arm's reservoir heard from turn 1: seven arms, thirty
+entries each. `probes/reservoir_replay.py check` and `replay` on that folder, no model
+needed. It is a smaller and flatter set than the 12B's (seven arms against thirteen, 30
+entries against 53, and no arm that loops), so every score is noisier and "first" has
+chance about 1 in 28.
+
+- **S1.** `check` passes: the replay lands on the saved states to within 1e-6.
+- **S2.** The order of 9o holds: a reservoir with every unit at 0.01, and one with every
+  unit at 0.003, each return the entry before at least as well as the three bands the
+  chains ran (12B: 0.788 and 0.738 against 0.624).
+- **S3.** A leak that opens when the model is undecided is again worse than the three
+  bands as drawn for the entry before (12B: 0.297 against 0.624).
+- **S4.** For the entry just heard, plain averages at six leaks come within 0.05 of the
+  best reservoir (12B: 0.955 against 0.963).
+- Held loosely: the scores are lower throughout than the 12B's, because within an arm the
+  31B's entries differ less from one another (own parts near 0.1 one turn back in the lean
+  arms), and a readout has less to tell apart.
+
+*Run at 08:49 and read at 08:50* (203 entries, 50,062 tokens; output kept beside the run as
+`replay.out`). R² for a readout fitted on six arms and tried on the seventh:
+
+| what is played | the entry just heard: R², first | the one before | two before | five before |
+|---|---|---|---|---|
+| plain average, leak 0.01 | 0.863, 0.93 | 0.009 | -0.002 | -0.005 |
+| plain average, leak 0.003 | 0.686, 0.66 | 0.178 | 0.015 | 0.000 |
+| plain averages at six leaks | 0.843, 0.91 | 0.277 | 0.092 | -0.020 |
+| reservoir, every unit at 0.03 | 0.598, 0.88 | 0.021 | -0.001 | -0.020 |
+| reservoir, every unit at 0.01 | 0.835, 0.98 | 0.309 | 0.058 | -0.022 |
+| reservoir, every unit at 0.003 | 0.814, 0.91 | 0.289 | 0.191 | 0.010 |
+| **the chains' reservoir** (bands at 0.3, 0.03, 0.003) | 0.679, 0.82 | 0.217 | 0.077 | -0.014 |
+| the same, leak opening when the model is undecided | 0.331, 0.56 | 0.070 | 0.017 | -0.025 |
+| the same, fed hesitation and surprise only | -0.029, 0.06 | -0.008 | -0.016 | -0.056 |
+
+- **S1 held** (largest difference from the saved states 3.0e-8). **S2 held**: every unit at
+  0.01 or at 0.003 returns the entry before better than the three bands (0.309 and 0.289
+  against 0.217), and the entry just heard too (0.835 and 0.814 against 0.679). **S3
+  held**: the leak that opens when the model is undecided is worse at everything (0.070
+  against 0.217 for the entry before). **S4 held**: plain averages at six leaks return
+  0.843 of the entry just heard, the best reservoir 0.835; one plain average at 0.01 does
+  better than either (0.863). The loose one held: every score is lower than the 12B's, and
+  nothing reaches five entries back.
+- *What the second model adds.* On the 12B a reservoir fed only the hesitation and the
+  surprise returned 0.62 of the entry just heard; here it returns nothing (-0.03). The 31B's
+  chains have no loops, and on the 12B a loop was what those two inputs told of. That is
+  the one bit of 9n again, from the other side. And the 12B's hold on entries five back
+  (0.30 with slow units) is gone here too: it was the 12B's arms drifting and looping in
+  long stretches, not a reservoir remembering entries.
+- So the advice for the next reservoir stands on two models: every unit near 0.003 to
+  0.01; no fast band; no leak that follows the hesitation; and for the last entry alone a
+  plain average at about an entry's length does as well as any network.
 
 ### 9p. The third question: an entry it will not quote, unless the record is weakened (December 17, 04:11 to 04:16)
 
