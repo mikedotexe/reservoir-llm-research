@@ -46,15 +46,18 @@ and need no model.
 
 ## What is in the app?
 
+The header carries three workspaces; the others open from **More** beside them (0.55.0).
+
 | Workspace | Start here when you want to… |
 |---|---|
-| **Study** | Understand S-021 through its question, result, a paired example and saved-result recalculation. |
-| **My reservoir** | Create a local journal, follow entries, export or restore; optionally explore activation. |
+| **My reservoir** | Start an open-time run on a local model and read its progression; follow entries, export or restore; optionally explore activation. |
 | **Guided tour** | Get oriented with included examples. |
-| **Experiments** | Open recordings and compare or prepare experiments. |
-| **Research cases** | Follow reviewed cases into their evidence. |
-| **Geometry bookmarks** | Inspect saved views of the numerical state. |
-| **Observatory** | Explore recordings and preparation history. |
+| **Study** | Understand S-021 through its question, result, a paired example and saved-result recalculation. |
+| More → **Research runs** | Follow runs made through the local research API. |
+| More → **Experiments** | Open recordings and compare or prepare experiments. |
+| More → **Research cases** | Follow reviewed cases into their evidence. |
+| More → **Geometry bookmarks** | Inspect saved views of the numerical state. |
+| More → **Observatory** | Explore recordings and preparation history. |
 
 The S-021 exact example and recalculation require a separate private data packet;
 a fresh source checkout still shows the report and explains what is unavailable.

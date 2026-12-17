@@ -38,8 +38,37 @@ lives. **Exactly what the model is sent** on the card shows the system message, 
 turn and every later turn for the current choices.
 
 Under the journal an open-time session shows **Progression**: one row per saved entry
-with five markers of its wording, a line to read it by, and what had come back to the
-writer on that turn. The row where words start going missing is set off.
+with five markers of its wording, a line to read it by, what had come back to the writer
+on that turn, and the reservoir at that turn (its recorded sensory fill and, when it
+recalled an entry, how many entries it chose among and the cosine of its choice). A
+divider crosses the table at the turn where words start going missing. Beside the journal
+the reservoir's state is drawn live.
+
+## The screen, trimmed
+
+Mike, December 17: "if we find ways to make the UI tidier let's be decisive and do it ...
+i'd love to keep the amazing live visualizations we have but we can trim it down". What
+changed, each looked at in the running app with a scripted (no-model) session:
+
+- **Header.** Three workspaces stand in it: My reservoir, Guided tour, Study. The other
+  five (Research runs, Experiments, Research cases, Geometry bookmarks, Observatory) open
+  from **More** beside them. Nothing was removed. When one of the five is open, the More
+  button carries its name, so a link that lands in Research runs still shows where it is.
+- **An open-time session** shows the journal, the Progression and the live reservoir.
+  The exploration panel (actions, scans, experiments), which such a run cannot use, is
+  not drawn for it, and its entries no longer carry the "NEXT, actions off" strip.
+  Limits, export, session details, preparing another session, saved sessions, the
+  activation experiment and the attention-memory reader sit under one row, **More ·
+  limits, export, saved sessions and other tools**. Sessions of the other kinds keep
+  their exploration panel.
+- **The live reservoir.** The state surface (32 coordinates) is open and first in the
+  right column, and that column is wider (about a third of the window, 316 to 480
+  points). The fill slice follows it. The surface's own heading, which repeated the line
+  above it, is not drawn in that column.
+- **Scrolling over the surface.** A plain scroll with the pointer over the 3D surface
+  used to zoom it and hold the page still. It now scrolls the page; zoom is the + and −
+  keys, or a scroll with Ctrl, ⌥ or ⌘ held. This applies wherever the surface is drawn.
+- **First screen.** An option's explanation shows for the chosen option only.
 
 ## Text a model is sent
 

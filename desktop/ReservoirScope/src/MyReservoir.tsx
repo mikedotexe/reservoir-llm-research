@@ -70,6 +70,7 @@ export default function MyReservoir({ active, controller = myReservoirController
   if (!active) return null;
   const s = state.summary, blindReading = !!s && blindReadingIdentity === `${s.sessionId}:${s.generation}`, busy = !!state.busy, durationValid = Number.isInteger(config.maximumDurationSeconds) && config.maximumDurationSeconds >= 1 && config.maximumDurationSeconds <= 86400, writingValid = validWritingLimits(config), fieldValid = validFieldControls(config), differenceValid = validDifferenceControls(config) && validMemoryPolicy(config) && validMemoryRecentExclusion(config) && validMemoryForm(config) && validAuthoredActionConfig(config), scheduleError = checkInConfigurationError(config), embeddingError = embeddingConfigurationError(config), createDisabled = busy || !!embeddingError || !!scheduleError || !durationValid || !writingValid || !fieldValid || !differenceValid || !!s && s.phase !== 'stopped';
   const editor = <><MyReservoirConfig config={config} setConfig={setConfig} disabled={busy}/><div className="my-reservoir-actions"><button className="primary-button" disabled={createDisabled} onClick={() => void controller.create(config)}>Create my reservoir</button><p className="my-reservoir-small">{embeddingError || scheduleError || (!durationValid ? 'Choose a duration from 1 second to 24 hours in Advanced settings.' : !writingValid ? 'Review the writing limits in Advanced settings.' : !fieldValid ? 'Review the sensory noise and feedback scale in Advanced settings.' : s && s.phase !== 'stopped' ? 'Stop the current session before creating another.' : 'Create prepares the session. Choose Start when you are ready.')}</p></div></>;
+  const openTimeSession = !!s && isOpenTimePrompt(effectivePromptVersion(s.config));
   const sessionBlocks = s && s.phase !== 'stopped' ? 'Stop the current session before creating another.' : null;
   const openTime = <OpenTimeSetup disabled={busy} blocked={sessionBlocks} onStart={next => { setConfig(next); void controller.create(next).then(created => created ? controller.action('start') : false); }}/>;
   const stopLabel = s && (s.pendingLanguage?.state === 'requesting' && s.config.language.backend === 'ollama' || s.pendingEmbedding?.state === 'requesting') ? 'Cancel request and stop' : 'Stop';
@@ -82,9 +83,9 @@ export default function MyReservoir({ active, controller = myReservoirController
       <div className="reservoir-desk">
         <div className="reservoir-reading-column">
           {!blindReading && <MyReservoirJournals key={`${s.sessionId}:${s.generation}`} state={state} controller={controller}/>}
-          {!blindReading && isOpenTimePrompt(effectivePromptVersion(s.config)) && <Progression key={`progression:${s.sessionId}:${s.generation}`} summary={s} selectedEntryId={state.journal?.entryId} onSelect={entryId => void controller.selectJournal(entryId)}/>}
+          {!blindReading && openTimeSession && <Progression key={`progression:${s.sessionId}:${s.generation}`} summary={s} selectedEntryId={state.journal?.entryId} onSelect={entryId => void controller.selectJournal(entryId)}/>}
           <MyReservoirCheckIns key={`${s.sessionId}:${s.generation}`} state={state} controller={controller} onBlindReadingChange={blind => setBlindReadingIdentity(blind ? `${s.sessionId}:${s.generation}` : null)}/>
-          {!blindReading && <details className="reservoir-exploration"><summary>Exploration · actions, scans and experiments</summary><MyReservoirActions summary={s}/><MyReservoirSonar key={`${s.sessionId}:${s.generation}`} summary={s}/></details>}
+          {!blindReading && !openTimeSession && <details className="reservoir-exploration"><summary>Exploration · actions, scans and experiments</summary><MyReservoirActions summary={s}/><MyReservoirSonar key={`${s.sessionId}:${s.generation}`} summary={s}/></details>}
         </div>
         <aside id={toolsId} className="reservoir-utility" data-open={toolsOpen} aria-label="Session controls and live state" onKeyDown={event => { if (event.key === 'Escape') { setToolsOpen(false); toolsButton.current?.focus({ preventScroll: true }); } }}>
           <div className="reservoir-control-card">
@@ -100,7 +101,7 @@ export default function MyReservoir({ active, controller = myReservoirController
           {!blindReading && <><MyReservoirVisuals summary={s} frame={state.frame} node={node} onNode={setNode} pose={pose} onPose={setPose} tableOnly={tableOnly}/><label className="my-reservoir-graphics-control"><input type="checkbox" checked={tableOnly} onChange={event => setTableOnly(event.target.checked)}/>Use exact values for 3D</label></>}
         </aside>
       </div>
-      {!blindReading && <details className="reservoir-session-tools"><summary>Session tools · settings, export and recovery</summary>
+      {!blindReading && <details className="reservoir-session-tools"><summary>More · limits, export, saved sessions and other tools</summary>
         <MyReservoirLimits state={state} controller={controller}/>
         <p className="my-reservoir-small">Requested pace: {s.config.paceMs} ms per step · writing every {s.config.turnEvery} steps</p>
       {s.diagnostics.length > 0 && <details className="my-reservoir-details"><summary>Session messages · {s.diagnostics.length}</summary><ul>{s.diagnostics.map((diagnostic, index) => <li key={index}>{diagnostic}</li>)}</ul></details>}
@@ -109,9 +110,10 @@ export default function MyReservoir({ active, controller = myReservoirController
       <details className="my-reservoir-details"><summary>Session settings and details</summary><dl className="my-reservoir-data"><dt>Session / generation</dt><dd>{s.sessionId} / {s.generation}</dd><dt>Revision</dt><dd>{s.revision}</dd><dt>Saved limit extensions</dt><dd>{s.limitExtensionCount ?? 0}</dd><dt>Exact simulated seconds</dt><dd>{s.simulatedTime}</dd><dt>Exact storage bytes</dt><dd>{s.usedBytes} / {s.config.storageBudgetBytes}</dd></dl><pre>{JSON.stringify(s.config, null, 2)}</pre><p>Original settings. Limits may be extended separately; each change stays in the saved session history. These accepted settings belong to this session. Editing the next-session form cannot change an existing run.</p></details><details className="my-reservoir-details"><summary>Prepare another session</summary>{openTime}<details className="my-reservoir-details"><summary>All settings</summary>{editor}</details></details>
         <MyReservoirRecovery state={state} controller={controller}/>
         <details className="activation-entry" onToggle={event => setActivationOpen(event.currentTarget.open)}><summary>Activation experiment · optional</summary>{activationOpen && <ActivationExperiment active={active}/>}</details>
+        <AttentionMemory/>
       </details>}
     </> : <>{openTime}<details className="my-reservoir-details my-reservoir-all-settings"><summary>All settings · every option, and offline example writing</summary>{editor}</details><MyReservoirRecovery state={state} controller={controller}/></>}
-    {!blindReading && <AttentionMemory/>}
+    {!s && <AttentionMemory/>}
   </section>;
 
 }

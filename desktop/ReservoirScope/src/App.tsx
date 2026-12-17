@@ -16,6 +16,9 @@ import StudyWalkthrough from './StudyWalkthrough';
 
 const workspaces = ['Study', 'Research runs', 'My reservoir', 'Guided tour', 'Experiments', 'Research cases', 'Geometry bookmarks', 'Observatory'] as const;
 type Workspace = typeof workspaces[number];
+// 0.55.0: three workspaces stand in the header; the others are one step away under More.
+const PRIMARY_WORKSPACES: Workspace[] = ['My reservoir', 'Guided tour', 'Study'];
+const MORE_WORKSPACES: Workspace[] = workspaces.filter(name => !PRIMARY_WORKSPACES.includes(name));
 
 export default function App() {
   const [researchClosing, setResearchClosing] = useState(false);
@@ -41,7 +44,15 @@ export default function App() {
   const [workspace, setWorkspace] = useState<Workspace>('My reservoir');
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [observatoryView, setObservatoryView] = useState<ObservatoryView>('recordings');
-  const main = useRef<HTMLElement>(null);
+  const main = useRef<HTMLElement>(null), moreMenu = useRef<HTMLDivElement>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  // The More menu closes when the pointer goes down anywhere outside it.
+  useEffect(() => {
+    if (!moreOpen) return;
+    const close = (event: PointerEvent) => { if (event.target instanceof Node && !moreMenu.current?.contains(event.target)) setMoreOpen(false); };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [moreOpen]);
   const focusOnArrival = useRef(false);
   const scrollPositions = useRef<Record<string, number>>({});
   const viewKey = workspace === 'Experiments' ? `${workspace}:${experimentView}`
@@ -69,7 +80,13 @@ export default function App() {
     <a className="skip-link" href="#workspace-main">Skip to workspace</a>
     <header className="app-header">
       <div className="brand"><span className="brand-mark" aria-hidden="true">◉</span><div><strong>Reservoir Scope</strong></div></div>
-      <nav className="workspace-nav" aria-label="Workspaces">{workspaces.map(name => <button key={name} aria-current={workspace === name ? 'page' : undefined} onClick={() => navigate(name)}>{name}</button>)}</nav>
+      <nav className="workspace-nav" aria-label="Workspaces">
+        {PRIMARY_WORKSPACES.map(name => <button key={name} aria-current={workspace === name ? 'page' : undefined} onClick={() => navigate(name)}>{name}</button>)}
+        <div className="workspace-more" ref={moreMenu} onKeyDown={event => { if (event.key === 'Escape' && moreOpen) { setMoreOpen(false); event.currentTarget.querySelector('button')?.focus(); } }}>
+          <button aria-haspopup="true" aria-expanded={moreOpen} aria-current={MORE_WORKSPACES.includes(workspace) ? 'page' : undefined} onClick={() => setMoreOpen(open => !open)}>{MORE_WORKSPACES.includes(workspace) ? workspace : 'More'}</button>
+          <div className="workspace-more-menu" hidden={!moreOpen}>{MORE_WORKSPACES.map(name => <button key={name} aria-current={workspace === name ? 'page' : undefined} onClick={() => { setMoreOpen(false); navigate(name); }}>{name}</button>)}</div>
+        </div>
+      </nav>
     </header>
     <FreshClosePanel /><SustainedClosePanel />
     <main id="workspace-main" ref={main} tabIndex={-1}>

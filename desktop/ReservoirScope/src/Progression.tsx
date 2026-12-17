@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { errorText } from './api';
 import { myReservoirApi } from './myReservoirApi';
 import { MARKER_KEYS, MARKER_LABELS, progressionSummary } from './progressionMarkers';
@@ -42,15 +42,17 @@ export function ProgressionTable({ rows, config, selectedEntryId, onSelect }: { 
     </li>)}</ul>
     <div className="table-scroll"><table>
       <thead><tr><th scope="col">Turn</th><th scope="col">Markers</th><th scope="col">A line to read it by</th><th scope="col">What had come back</th><th scope="col" title="Recorded at the entry’s writing step. None of it is sent to the model.">Reservoir</th></tr></thead>
-      <tbody>{rows.map(row => <tr key={row.entryId} data-loss-begins={row.entryId === lossBegins || undefined} data-selected={row.entryId === selectedEntryId || undefined}>
-        <td>{row.turnId}{row.entryId === lossBegins && <div className="open-time-note">words start going missing</div>}</td>
+      <tbody>{rows.map(row => <Fragment key={row.entryId}>
+        {row.entryId === lossBegins && <tr className="open-time-loss-row"><td colSpan={5}>from turn {row.turnId} on, words go missing from what comes back</td></tr>}
+        <tr data-loss-begins={row.entryId === lossBegins || undefined} data-selected={row.entryId === selectedEntryId || undefined}>
+        <td>{row.turnId}</td>
         <td className="open-time-marks">{MARKER_KEYS.map(key => <span key={key} className="open-time-mark" data-kind={key} data-on={row.markers[key]} title={`${MARKER_LABELS[key].short}: ${row.markers[key] ? 'yes' : 'no'}`} role="img" aria-label={`${MARKER_LABELS[key].short}: ${row.markers[key] ? 'yes' : 'no'}`}/>)}</td>
         <td>{onSelect ? <button type="button" onClick={() => onSelect(row.entryId)} title="Open this entry in the journal">{row.line || '(no text)'}</button> : row.line || '(no text)'}</td>
         <td className="open-time-note">{returnedText(row, id => turns.get(id) ?? null)}</td>
         <td className="open-time-note">{reservoirText(row)}</td>
-      </tr>)}</tbody>
+      </tr></Fragment>)}</tbody>
     </table></div>
-    <p className="my-reservoir-small">The markers count wording: a question about what to do, a question put to no one, the “I” or the self taken as a word, “I feel” and its kin, and an entry that ends by asking the reader. They are the research probe’s rules, applied to the saved text. They say nothing about what lies behind the words, and a marker’s absence is not a finding. The reservoir column is what was recorded at the entry’s writing step: its sensory fill, and when it recalled an entry, how many it chose among and how alike the chosen entry’s recorded effect was to its state. None of that is sent to the model.</p>
+    <p className="my-reservoir-small">The markers count wording: a question about what to do, a question put to no one, the “I” or the self taken as a word, “I feel” and its kin, and an entry that ends by asking the reader. They are the research probe’s rules, applied to the saved text. They say nothing about what lies behind the words, and a marker’s absence is not a finding. The reservoir column is what was recorded at the entry’s writing step: its sensory fill, and when it recalled an entry, how many it chose among and the cosine between the chosen entry’s recorded effect and its state (under the state-residual rule, its state with the last entry’s push taken out). None of that is sent to the model.</p>
   </>;
 }
 export default function Progression({ summary, selectedEntryId, onSelect, api = myReservoirApi }: { summary: SustainedSummary; selectedEntryId?: string | null; onSelect?: (entryId: string) => void; api?: Pick<MyReservoirApi, 'journals' | 'journal'> }) {

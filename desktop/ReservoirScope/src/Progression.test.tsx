@@ -69,10 +69,12 @@ describe('progression: the table', () => {
     expect(html).toContain('turns on the “I”: 2 of 5 · first at turn 4');
     expect(html).toContain('says “I feel”: 2 of 5 · first at turn 3');
     expect(html).toContain('ends asking you: 1 of 5 · first at turn 1');
-    expect(html.match(/<tr/g)).toHaveLength(6);
+    // A header row, five entries, and the one divider where the loss begins.
+    expect(html.match(/<tr/g)).toHaveLength(7);
     // The fourth turn is the first after turn 3: it carries the divider, once.
     expect(html.match(/data-loss-begins="true"/g)).toHaveLength(1);
-    expect(html).toMatch(/<tr data-loss-begins="true" data-selected="true"><td>4<div class="open-time-note">words start going missing<\/div>/);
+    expect(html).toContain('<tr class="open-time-loss-row"><td colSpan="5">from turn 4 on, words go missing from what comes back</td></tr><tr data-loss-begins="true" data-selected="true"><td>4</td>');
+    expect(html.match(/open-time-loss-row/g)).toHaveLength(1);
     expect(html).toContain('<button type="button" title="Open this entry in the journal">The word “I” keeps arriving.</button>');
     expect(html).toContain('turn 1 recalled, then turn 3 · 27 of 90 words missing');
     expect(html).toContain('<td class="open-time-note">fill 67.0% · chose among 3 · cosine 0.40</td>');
@@ -82,7 +84,7 @@ describe('progression: the table', () => {
   });
   it('draws no divider when everything comes back whole, and no settings line for another kind of session', () => {
     const whole = openTimeConfig({ ...DEFAULT_OPEN_TIME, model: 'm', loss: 'whole' });
-    expect(renderToStaticMarkup(<ProgressionTable rows={rows} config={whole}/>)).not.toContain('data-loss-begins');
+    expect(renderToStaticMarkup(<ProgressionTable rows={rows} config={whole}/>)).not.toMatch(/data-loss-begins|open-time-loss-row/);
     expect(renderToStaticMarkup(<ProgressionTable rows={rows} config={whole}/>)).toContain('whole throughout');
     const plain = renderToStaticMarkup(<ProgressionTable rows={rows.slice(0, 2)} config={{ ...whole, promptVersion: 'reservoir-journal-v8' }}/>);
     expect(plain).not.toContain('each turn brings back'); expect(plain).not.toContain('<button');
