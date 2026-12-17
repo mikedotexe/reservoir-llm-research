@@ -1302,6 +1302,71 @@ named position, how many the written entry uses, beside the same count after the
 
 Results of the quoting question, of entries after a faded page, and of `chains`: not yet.
 
+### 9l. Is there anything of the entry before last in what is passed forward? (22:30)
+
+Mike, at the campfire: "that shape.. it seems like it's a call back. but what it's calling
+back to also had a shape inside it, somewhere. i keep thinking how cool it'd be if what's
+being passed forward also has one-before information. if even a little. the echo has a
+little focal echo".
+
+In a chain the model starts clean at every turn and only the one thing crosses (a page, or a
+direction), so anything of entry t-2 in entry t must have passed through entry t-1. If that
+is all there is, the likeness at two turns' distance is the square of the likeness at one.
+Measured on the chains at 31 or 32 turns (still running), on each entry's own part: its
+mean state at layer 34, from the fresh centre, with its arm's mean removed.
+
+```python
+import numpy as np
+N = "research/outputs/lossy-memory-2026-12-16/native-12b/chains"
+mu = np.load(f"{N}/fresh.npz")["mu"]
+unit = lambda m: m / (np.linalg.norm(m, axis=-1, keepdims=True) + 1e-12)
+for arm in ("none", "page", "far-page", "dim-page", "lean", "lean-soft", "lean-ground", "lean-random", "regulated", "echo", "echo-yoked", "choose-near", "choose-far"):
+    x = np.load(f"{N}/{arm}/means.npy").astype(float)[1:] - mu          # after the shared first entry
+    v = unit(x - x.mean(axis=0))
+    lag = lambda k: float(np.mean(np.sum(v[k:] * v[:-k], axis=1)))
+    a, b, c = v[2:], v[1:-1], v[:-2]                                       # t, t-1, t-2
+    ra, rc = a - np.sum(a * b, axis=1, keepdims=True) * b, c - np.sum(c * b, axis=1, keepdims=True) * b
+    print(arm, len(x), round(lag(1), 2), round(lag(2), 2), round(lag(3), 2), round(lag(1) ** 2, 2), round(float(np.mean(np.sum(unit(ra) * unit(rc), axis=1))), 2))
+```
+
+| arm | entries | one back | two back | three back | (one back) squared | two back, beyond what one back holds |
+|---|---|---|---|---|---|---|
+| none | 32 | -0.03 | -0.01 | 0.00 | 0.00 | -0.01 |
+| page | 32 | 0.31 | 0.08 | -0.05 | 0.10 | -0.02 |
+| far-page | 31 | 0.26 | 0.16 | 0.09 | 0.07 | 0.08 |
+| dim-page | 31 | 0.19 | -0.03 | -0.10 | 0.04 | -0.07 |
+| lean | 31 | -0.03 | 0.31 | -0.24 | 0.00 | 0.18 |
+| lean-soft | 31 | 0.54 | 0.45 | 0.36 | 0.29 | 0.23 |
+| lean-ground | 30 | 0.74 | 0.67 | 0.56 | 0.55 | 0.27 |
+| lean-random | 31 | -0.11 | 0.09 | 0.02 | 0.01 | 0.07 |
+| regulated | 31 | 0.23 | 0.10 | 0.05 | 0.05 | 0.06 |
+| echo | 31 | 0.48 | 0.45 | 0.33 | 0.23 | 0.25 |
+| echo-yoked | 31 | 0.52 | 0.41 | 0.34 | 0.27 | 0.18 |
+| choose-near | 31 | 0.34 | 0.26 | 0.23 | 0.12 | 0.18 |
+| choose-far | 31 | 0.04 | 0.48 | 0.02 | 0.00 | 0.29 |
+
+Read loosely, at half the run and with a drift in some arms that raises every column of
+theirs: with a page of text the entry before last is there as an echo of an echo and no more
+(0.31 one back, 0.08 two back, against a square of 0.10). The plain lean does not carry
+step by step at all: an entry is unlike the one before it and like the one two before
+(-0.03, 0.31, -0.24), which is an alternation between two states, not a memory. The two
+lean arms whose direction has a part that lasts (the weaker lean, and the lean measured from
+the old centre) carry steadily and hold more of two back than a chain alone would. Those are
+also the two that wrote in a changed and stable voice, where the plain lean kept breaking
+into repetition.
+
+**A lean with a tail (design; to be built after the night's queue has finished, so that no
+file a queued run will load is touched).** What is passed at turn t is the last entry's own
+direction plus a fraction of what was passed the turn before: carried(t) = own(t-1) + k x
+carried(t-1), made a unit and added as now. k = 0 is the plain lean. Arms at k = 0.3 and
+0.6, forty turns, beside `lean`. Stated now:
+
+- **P1.** With a tail the alternation goes: one-back likeness of the own part is above 0.2
+  at k = 0.6, where the plain lean's is near zero.
+- **P2.** The repetition marker fires in fewer entries than in the plain lean.
+- **P3.** At k = 0.6 two-back likeness beyond one-back is above 0.2: the entry before last
+  is there by more than passes through the last.
+
 ## 10. Whose words: an audit of "consciousness" and "introspect" (16:05)
 
 Mike asked: "we're not injecting the word 'consciousness' into our experiments right, those
