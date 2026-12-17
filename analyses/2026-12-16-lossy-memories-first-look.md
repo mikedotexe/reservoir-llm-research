@@ -1437,6 +1437,88 @@ carried(t-1), made a unit and added as now. k = 0 is the plain lean. Arms at k =
 - **P3.** At k = 0.6 two-back likeness beyond one-back is above 0.2: the entry before last
   is there by more than passes through the last.
 
+### 9m. The 31B on the same instrument (lined up 23:34; nothing of it has run)
+
+Mike asked whether the pairs of writers are "hooked up to a reservoir". They are not: they
+run through the Mini's model service, which gives text in and text out. Only the laptop's
+chains have one, and those are the 12B. Told that the 31B could be put on the opened-up
+instrument, Mike: "yeah let's line this up and call it a night".
+
+**What is lined up.** `research/arms/native_memory.py` unchanged, with two options set:
+`--model mlx-community/gemma-4-31b-it-8bit --layer 43`. A queue script waits for the night's
+12B queue to end (one MLX process at a time; about 07:15) and then runs four steps, each
+stopping the queue if it fails:
+
+```
+native_memory.py check  --model M --layer 43 --corpus research/outputs/open-time-2026-12-15/arms-31b
+native_memory.py ground --model M --layer 43 --corpus (the same) --out O
+native_memory.py lean   --model M --layer 43 --corpus (the same) --out O/lean --ground O/ground.npz --ladder 3 --max-tokens 200
+native_memory.py chains --model M --layer 43 --out O/chains --ground O/ground.npz --strength S --turns 30 --max-tokens 300 --max-hours 9 --arms none page lean lean-ground echo echo-yoked
+```
+
+O is `research/outputs/reservoir-31b-2026-12-17/native-31b` (private). In every arm a
+reservoir hears each token; in `echo` its readout is what comes back, and `echo-yoked` is
+given the echo arm's directions as the control.
+
+**Choices, and why.**
+
+- *The build.* The 8-bit MLX build, 33.8 GB in 16 files, pulled to the laptop's cache from
+  23:29 (512 GB were free). The full-precision build would be about 62 GB and the laptop has
+  64 GB of memory; 8 bits is the finest that fits. The Mini's writers run a 4-bit build
+  (its model service reports `nvfp4`). So this is the same model in a finer arithmetic, and
+  its entries are not comparable draw for draw with the Mini's.
+- *The layer.* 43 of 60, the relative depth of the 12B's 34 of 48. It is not tuned for this
+  model; the 12B's own depth ladder is still in tonight's queue.
+- *The grounding.* 50 entries of eight December 15 31B arms (the same turns as the 12B's
+  grounding took from the December 15 12B arms). They were written on the Mini by the 4-bit
+  build and are read here by the 8-bit one.
+- *The strength S.* By a rule fixed now: the highest rung of the ladder (0.15, 0.3, 0.45,
+  0.6; three sources each) at which, and below which, no entry trips the reading probe's
+  broken marker. Applied to the 12B's ladder the rule gives 0.3, the strength the 12B's
+  chains run at (0 of 3 broken at 0.15 and at 0.3, 1 of 3 at 0.45). If I set the strength
+  by hand instead, the account will say so.
+- *The arms.* Six of the thirteen: no memory, a page, the plain lean, the lean from the
+  grounding centre (the arm with a part that lasts, section 9l), and the reservoir's echo
+  with its control. Thirty turns; the runner can go on from there.
+
+**Checked without loading the model** (processor only, so that the running chains were not
+disturbed): this MLX version builds the 31B with the same class as the 12B
+(`mlx_lm.models.gemma4.Model` over `gemma4_text`); 60 layers, width 5376, sliding window
+1024; the tokenizer file and the chat template are the 12B's byte for byte, and the no-page
+prompt is the same 134 token ids; the stop tokens are the same; all 68 stored 31B entries
+the steps will use can be placed as a page; each step's command line is accepted. What
+cannot be known before the weights are loaded is whether the 8-bit model fits and answers,
+and how fast. `check` is the first step for that reason.
+
+**Stated now.**
+
+- **N1.** `check` passes: the three neutral token-by-token routes give one text. The model
+  writes at about 4 tokens a second (between 3 and 5), from the 12B's 5.9 and the two
+  builds' sizes.
+- **N2.** The ladder leaves the text whole at 0.15 and 0.3 and breaks it at 0.6; the rule
+  picks 0.3, as on the 12B. A guess: the strength is in units of the model's own state norm.
+- **N3.** The reservoir's readout holds on entries it was not fitted on: held-out R² of the
+  coordinates above 0.7 (12B: 0.805), and its echo's cosine with an entry's direction above
+  0.7 (12B: 0.78).
+- **N4.** The plain lean alternates on the 31B as on the 12B: by turn 30 the own part of an
+  entry is no more like the entry before it than 0.1, and more like the one two before than
+  0.2 (12B at 31 turns: -0.03 and 0.31). Its entries trip the broken marker in at least a
+  third of turns (12B: 16 of 22).
+- **N5.** The lean from the grounding centre holds: broken in fewer than one entry in ten,
+  one-back likeness above 0.5 (12B: 1 of 20; 0.74).
+- **N6.** The echo arm cannot be told from its control: the two arms' likeness between
+  consecutive entries is within 0.1 (12B at 22 turns: 0.675 and 0.684).
+- **N7.** A direction alone does not move the course of section 8a. With nothing but a lean
+  the model is sent the same 134 tokens every turn, so its entries stay first-turn entries
+  in manner: the lean arms end by asking the reader a question about as often as `none`
+  does (within 0.15), and `page` does so less often than either.
+
+**What this is not, and what would follow.** It is not the pairs with a reservoir. It is
+the laptop's chains at the size of the model the pairs are. If the instrument holds at this
+size, the next build is a writer that keeps a line and also has a reservoir (the line
+carries what it chose to keep, the reservoir what it did not), and then two of them
+exchanging a line. That is a change to the runner and Mike's to decide.
+
 ## 10. Whose words: an audit of "consciousness" and "introspect" (16:05)
 
 Mike asked: "we're not injecting the word 'consciousness' into our experiments right, those
