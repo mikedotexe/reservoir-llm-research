@@ -62,6 +62,12 @@ class Candidates(unittest.TestCase):
             self.assertGreater(abs(before - 0.2), 0.1, scale)
             self.assertLess(abs(after - 0.2), 0.06, scale)
 
+    def test_a_tokens_level_is_its_arms_mean_or_its_own_entrys(self):
+        h = np.array([1.0, 1.0, 3.0, 3.0, 3.0, 5.0])
+        self.assertTrue(np.allclose(rr.levels(h, [2, 5], within=False), [h.mean()] * 6))
+        self.assertTrue(np.allclose(rr.levels(h, [2, 5], within=True), [1.0, 1.0, 3.0, 3.0, 3.0, h.mean()]))
+        self.assertTrue(np.allclose(rr.levels(h, [2, 9], within=True), [1.0, 1.0, 3.5, 3.5, 3.5, 3.5]))   # an end past the stream stops at it
+
     def test_states_are_taken_at_entry_ends(self):
         stream = np.arange(40, dtype=float).reshape(10, 4)
         at_ends, sampled = rr.run(rr.Ema([1.0], n_in=4), stream, [3, 7, 10], every=5)

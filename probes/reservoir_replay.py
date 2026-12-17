@@ -284,40 +284,61 @@ def replay(a):
     table(rows, lags)
 
 
+def levels(hesitation, ends, within):
+    """The level a token's hesitation is measured from: its arm's mean, or (within) the mean
+    of the entry it belongs to. Tokens after the last entry end keep the arm's mean."""
+    hesitation = np.asarray(hesitation, dtype=float)
+    out = np.full(len(hesitation), hesitation.mean() if len(hesitation) else 0.0)
+    if within:
+        a = 0
+        for b in ends:
+            b = min(int(b), len(hesitation))
+            if b > a:
+                out[a:b] = hesitation[a:b].mean()
+            a = max(a, b)
+    return out
+
+
 def ahead(a):
     """A benchmark of our own, after the paper's: from the state at token t, how undecided
     will the model be k tokens on? Against the inputs at t alone. State and hesitation are
     both taken from their arm's own mean, so what is scored is the rise and fall within an
-    arm, and knowing that an arm is a hesitant one earns nothing."""
+    arm, and knowing that an arm is a hesitant one earns nothing. A second table takes the
+    hesitation from the mean of the entry the token belongs to: an arm whose text loops for
+    whole entries is unhesitating for hundreds of tokens, and knowing that is not foresight."""
     arms = load(a.directory, a.warm)
     every = 4
-    print(f"ahead: {len(arms)} arms; every {every}th token; R2 for the heard hesitation k tokens on, arm left out")
     steps = (1, 5, 20, 60)
     makers = [("the inputs at t alone", None), ("ema three bands", lambda: Ema([x for _, x in BANDS])),
               ("esn three bands (tonight's)", lambda: Esn()), ("esn six bands", lambda: Esn(SIX)), ("esn 1 (no leak)", lambda: Esn(((96, 1.0),)))]
-    print(f"  {'candidate':30} " + " ".join(f"{'k=' + str(k):>8}" for k in steps))
+    feats = {}
     for name, make in makers:
-        feats = {}
-        for k, v in arms.items():
-            feats[k] = centred(v["stream"][::every] if make is None else run(make(), v["stream"], v["ends"], every)[1])
-        cells = []
-        for step in steps:
-            resid = total = 0.0
-            for held in arms:
-                def pair(k):
-                    idx = np.arange(0, len(arms[k]["stream"]), every)
-                    ok = idx + step < len(arms[k]["stream"])
-                    return feats[k][: len(idx)][ok], arms[k]["stream"][idx[ok] + step, HES] - arms[k]["stream"][:, HES].mean()
-                xs, ys = zip(*[pair(k) for k in arms if k != held])
-                x, y = np.vstack(xs), np.concatenate(ys)
-                mean, sd = x.mean(axis=0), x.std(axis=0) + 1e-9
-                w = ridge(np.c_[(x - mean) / sd, np.ones(len(x))], y[:, None], max(10.0, len(x) / 50))
-                hx, hy = pair(held)
-                p = (np.c_[(hx - mean) / sd, np.ones(len(hx))] @ w)[:, 0]
-                resid += float(((hy - p) ** 2).sum())
-                total += float((hy ** 2).sum())
-            cells.append(1 - resid / total)
-        print(f"  {name:30} " + " ".join(f"{c:>8.3f}" for c in cells))
+        feats[name] = {k: centred(v["stream"][::every] if make is None else run(make(), v["stream"], v["ends"], every)[1])
+                       for k, v in arms.items()}
+    for within in (False, True):
+        level = {k: levels(v["stream"][:, HES], v["ends"], within) for k, v in arms.items()}
+        print(f"ahead: {len(arms)} arms; every {every}th token; R2 for the heard hesitation k tokens on, arm left out; hesitation taken from "
+              + ("the mean of the entry it is in" if within else "its arm's mean"))
+        print(f"  {'candidate':30} " + " ".join(f"{'k=' + str(k):>8}" for k in steps))
+        for name, _ in makers:
+            cells = []
+            for step in steps:
+                resid = total = 0.0
+                for held in arms:
+                    def pair(k):
+                        idx = np.arange(0, len(arms[k]["stream"]), every)
+                        ok = idx + step < len(arms[k]["stream"])
+                        return feats[name][k][: len(idx)][ok], arms[k]["stream"][idx[ok] + step, HES] - level[k][idx[ok] + step]
+                    xs, ys = zip(*[pair(k) for k in arms if k != held])
+                    x, y = np.vstack(xs), np.concatenate(ys)
+                    mean, sd = x.mean(axis=0), x.std(axis=0) + 1e-9
+                    w = ridge(np.c_[(x - mean) / sd, np.ones(len(x))], y[:, None], max(10.0, len(x) / 50))
+                    hx, hy = pair(held)
+                    p = (np.c_[(hx - mean) / sd, np.ones(len(hx))] @ w)[:, 0]
+                    resid += float(((hy - p) ** 2).sum())
+                    total += float((hy ** 2).sum())
+                cells.append(1 - resid / total)
+            print(f"  {name:30} " + " ".join(f"{c:>8.3f}" for c in cells))
 
 
 def check(a):

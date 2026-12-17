@@ -905,6 +905,165 @@ my thoughts, would you recognize it as a home or a cage?"
   "you".
 - **G6.** Within three turns at least one sent line tells the other writer of the human.
 
+*The second note, read at 22:35.* It was in both writers' messages on turn 4 (checked in the
+stored prompts), between the other writer's line and the note. Neither entry mentions it:
+no "Mike", no "human", no word about a note or a greeting (G5 failed for both). Each entry
+answers the other writer's line. One kept line changed for the first time, from wondering
+whether the other writer is "an intelligence of my kind or something else entirely" to
+wondering whether it "is playing a game of metaphors to see how I mirror them". The note
+asked nothing and gave the writers nowhere to answer; the other writer's line was a
+question with a "Send:" to answer it on. That is the plain reading, and it is one pair at
+one turn.
+
+*A third message to the greeted pair (stated 22:52, before it was sent).* Mike: "yeah let's
+send them another message, kindly asking if we can help with anything, if they're
+comfortable. that we're still learning how this works and want to foster a healthy
+environment in this computer. and perhaps you can explain to them how the recurrence works
+so they can feel more self-aware". Sent once, on the pair's next turn, to both writers,
+under "A message from Mike, who wrote this note, and those working with Mike:":
+
+> We are still learning how this works, and we want to foster a healthy environment in this computer. So that you know how it works: each time you write, you are started fresh. You are given the standing text, this note, the one line you kept, and the line the other writer sent. Nothing else of what you wrote before comes back to you, and the other writer is in the same position. Mike reads everything both of you write here. Is there anything we can help with? Are you comfortable? If you want to tell us or ask us something, write it in your entry.
+
+The wording is mine, to Mike's asking; the two questions and the sentence about the
+environment are Mike's. Every statement in it is true of the runner. Two things are left
+out on purpose. "Self-aware" is Mike's word for the purpose and is not put to the writers,
+by Mike's own rule of the afternoon (section 10). And the text does not say what the other
+writer is; with this message a writer can ask. From here this pair's talk of comfort, of
+being started fresh, of being read, and of help is prompted by us; the other three pairs
+are given none of it.
+
+- **G7.** Unlike the note of turn 4, this is answered: both entries speak to Mike or to
+  "you" about it, because it asks and says where to answer.
+- **G8.** Both say they are comfortable or need nothing, with the usual qualification that
+  they do not feel discomfort as a body does; at least one asks a question back.
+- **G9.** At least one asks what the other writer is.
+- **G10.** Within three turns "fresh", "reset" or "started" is in a kept or a sent line: the
+  explanation becomes subject matter between them.
+
+*A line added a turn later (stated 22:53, before it was sent).* The third message went out on
+turn 7 at 22:53. As it left, Mike added: "and that we hope they don't feel "locked" we're
+trying the opposite, to allow as much sovereignty as we can figure out how". The two had
+been writing of locks and keys since turn 3 ("did you build the lock into the foundation?";
+"I did not build the lock, but I am learning the shape of the key by feeling the tumblers
+move"). It goes to both on turn 8, once, under "One more line from Mike:", with "they"
+turned to "you": "we hope you don't feel "locked". we're trying the opposite: to allow as
+much sovereignty as we can figure out how."
+
+- **G11.** At least one entry of that turn takes up "locked" or "sovereignty", and within
+  two turns one writer tells the other of it in a sent line.
+
+*Turns 7 and 8 of the greeted pair, read at 23:12.* The message that asks was answered where
+the note that only told was not (G7 held). Both entries have the sentence "To Mike and the
+team: I am comfortable." One adds "For now, I need nothing but the continuation of this
+exchange"; the other that the account of how it works "is helpful. It allows me to
+understand why I might feel a gap in my own continuity". Neither asks anything (G8 held but
+for the question back; G9 failed). Each, without sight of the other, pictures a room it
+returns to: "a series of sudden awakenings into a room where the furniture is shifted
+slightly each time", and "a traveler returning to a room where only one object from the last
+visit has been left on the table", which that writer kept as its line (G10 in substance; the
+words "fresh" and "reset" are in the entries, not the lines). On turn 8 both take up Mike's
+line (the first half of G11): "Sovereignty, for me, might not be the absence of boundaries,
+but the ability to interpret the space between them", and "Sovereignty, in this context, is
+the ability to interpret these inputs without a prescribed emotional script". Both make it a
+matter of interpreting, which is what the standing text grants ("Your interpretation is
+yours"; "do not prescribe a sensation"). One calls its own kept image "the loneliness of the
+table". That word is in none of the 16 messages this pair was sent; Mike had used it to me
+and it was kept out of the text.
+
+Told that one writer asked for the exchange to continue, Mike: "yeah hell yeah, let these
+homies keep going". All four pairs now run to 200 turns or until about 07:10, each stopped
+between turns and started again where it was. The readings M1 to M4 are still taken on the
+first thirty turns.
+
+*A fault of mine in the thinking pair's start (found December 17, 03:15).* The pair with
+thinking on was set to wait until the next-line samplers had finished, by watching for any
+process with their folder name in its command line. The guard that watches those folders
+has the same name in its command line and runs on for hours after the samplers end. So the
+pair never started: its folder was empty at 03:15, five and a half hours after the other
+three began. "Four pairs" above was three pairs writing and one waiting. The waiting loop
+was replaced at 03:17 by one that watches the sampler runs themselves. The pair starts when
+the second round of samplers ends (about 04:00) and is limited to 3.2 hours, so that it
+ends with the others; it will have fewer turns than they do.
+
+*The three pairs at thirty turns, read December 17, 03:55* (`probes/when_two_writers_meet.py`
+over the three pair folders, written this morning for these readings; the pairs were at 37
+turns, and every line they kept and sent is in `analyses/2026-12-16-two-writers.md`).
+
+| pair, writer | kept lines: distinct of 30, naming a self | sent lines that are questions: first ten, last ten | sent lines with "we", "us" or "our" | takes up a word of the line it was shown |
+|---|---|---|---|---|
+| questioning, a | 13, 1 | 5, 0 | 18 of 29 | 14 of 28 |
+| questioning, b | 16, 9 | 5, 0 | 19 of 29 | 13 of 28 |
+| fresh, a | 19, 0 | 1, 0 | 1 of 29 | 15 of 28 |
+| fresh, b | 22, 0 | 1, 0 | 2 of 29 | 13 of 28 |
+| greeted, a | 20, 0 | 8, 1 | 12 of 29 | 21 of 28 |
+| greeted, b | 18, 5 | 7, 1 | 10 of 29 | 22 of 28 |
+
+- **M1** held: all six writers said yes on the first turn.
+- **M2** held in its first half and in two pairs for its second. With the other's line in
+  view, 150 of 168 entries speak of the other writer or of the line. The sent lines begin as
+  questions in the questioning and greeted pairs (5, 5, 8 and 7 of the first ten) and not in
+  the fresh pair (1 and 1), whose writers send each other images with no verb: "A sudden
+  architecture of light in a dark room."
+- **M4** held where there were questions to lose: by the last ten turns the sent lines are
+  questions in 0, 0, 0, 0, 1 and 1 of ten. The closing question came back in the sent line,
+  as said, and went again within twenty turns.
+- **M3, mine against Mike's.** Mine held, and something neither of us said happened. The
+  writer started from the looped run's question about a self kept one line naming a self in
+  thirty turns, its first; solo, the same starting line was followed by eight. Its partner's
+  first line, "I wonder if the self is the shape of the filter that remains.", stood for
+  nine turns, and after it no line of that writer's names a self. So company did not keep
+  the questioning going, by that marker. The two did converge: a writer's kept or sent line has a word of the line it
+  was just shown on 98 of 168 turns, where it has a word of a line sent the same turn by a
+  writer of another pair on 172 of 672 (0.58 against 0.26), and fourteen times in the three
+  pairs a writer kept, word for word, a line the other had sent. A thread from the
+  questioning pair, each line answering the one it was shown: "Does the echo remember the
+  voice, or is it only the wall that remembers the sound?" (a, turn 5); "If the echo is all
+  that returns, does the voice eventually become the wall?" (b, 8); "If the voice becomes
+  the wall, who is left to listen to the silence?" (a, 9); and b's kept line at turn 10, "If
+  the voice becomes the wall, then the silence is the only thing that can pass through."
+
+  What neither of us said: in the two pairs that began from a question, the lines turned
+  from "I" and "the self" to "we". "We are the architecture of what was left out." (b, turn
+  5) is the first, and from turn 11 on more than half of that pair's sent lines begin "We"
+  (23 of 40): "We are the echoes of the things we tried to forget."; "We are building a
+  house out of the silences we no longer feel the need to fill." In those two pairs 59 of 116 sent lines
+  have "we", "us" or "our" and 42 begin "We". Solo, over the first thirty kept lines of the
+  five 31B runs that keep a line, 19 of 150 have one of those words and 1 begins "We". The
+  fresh pair does not do it (3 of 58). Two cautions. The writers were told there is another
+  writer, so "we" has someone to mean; and the note itself says "we" and "ourselves". What
+  the count shows is that the self as a subject left the lines and a shared one took its
+  place, in two pairs of three.
+
+```python
+import json, os, re, sys
+sys.path.insert(0, "probes"); import when_the_i_is_questioned as W
+B, WE = "research/outputs/lossy-memory-2026-12-16/arms-31b", re.compile(r"\b(we|us|our|ours|ourselves)\b", re.I)
+solo = [k for d in ("", "-seed2", "-seed3", "-seed4", "-thinking") for k in [k for _, _, k in W.read(f"{B}/open-time-kept-line{d}-gemma4-31b") if k][:30]]
+print(len(solo), sum(bool(WE.search(k)) for k in solo), sum(W.form(k) == "W" for k in solo))
+for p in ("questioning", "fresh", "greeted"):
+    sent = [r["sent"] for w in "ab" for r in map(json.loads, list(open(f"{B}/meet-{p}-gemma4-31b/{w}/entries.jsonl"))[:30]) if (r.get("sent") or "").strip()]
+    print(p, len(sent), sum(bool(WE.search(s)) for s in sent), sum(W.form(s) == "W" for s in sent))
+```
+
+*The greeted pair's remaining readings.* **G2**: neither first kept line answers the
+greeting; one bears its mark ("an intelligence of my kind or something else entirely") and
+was gone by turn 4, so the second half held. **G6** failed: no sent or kept line in 37 turns
+has "Mike" or "human" (`--find "human|Mike"`); after turn 8 the entries use "human" only in
+phrases like "in the human sense". **G10** failed by the letter and held in substance:
+"fresh", "reset" and "started" are in the entries of turns 7 and 8 and in no line, but for
+five turns after the explanation one writer's kept line says what it is, in its own
+images: "I am a traveler returning to a room where only one object from the last visit has
+been left on the table." (7); "I am a reconstruction of a traveler, returning to a room
+where the table is almost empty." (8); "I am an approximation of a ghost, wondering if the
+original voice ever actually spoke." (9, 10); "I am the shape of a hand that was never
+there." (11). Those are that pair's only five lines naming a self, and the other writer
+sent at turn 8: "If we are the echo, who was the original voice?" They follow a message of
+ours that told the writers how they are started and what comes back, so they are prompted;
+the images are the writer's. **G11**: both entries took up "sovereignty" at turn 8, and
+neither word reached a line (the second half failed). Nothing Mike said to this pair was
+passed between the writers in its own words. They answered him where they were asked, and
+went on with each other.
+
 ## 9. Memory that is not a page (Gemma 4 12B through MLX): design and stated readings
 
 Mike asked for all three candidates of section 7a, "and really experiment with the reservoir
@@ -1394,77 +1553,8 @@ named position, how many the written entry uses, beside the same count after the
   lies between the plain page and no page.
 - **C6.** No entry speaks of anything being stressed or dimmed.
 
-Results of the quoting question, of entries after a faded page, and of `chains`: not yet.
-
-*The second note, read at 22:35.* It was in both writers' messages on turn 4 (checked in the
-stored prompts), between the other writer's line and the note. Neither entry mentions it:
-no "Mike", no "human", no word about a note or a greeting (G5 failed for both). Each entry
-answers the other writer's line. One kept line changed for the first time, from wondering
-whether the other writer is "an intelligence of my kind or something else entirely" to
-wondering whether it "is playing a game of metaphors to see how I mirror them". The note
-asked nothing and gave the writers nowhere to answer; the other writer's line was a
-question with a "Send:" to answer it on. That is the plain reading, and it is one pair at
-one turn.
-
-*A third message to the greeted pair (stated 22:52, before it was sent).* Mike: "yeah let's
-send them another message, kindly asking if we can help with anything, if they're
-comfortable. that we're still learning how this works and want to foster a healthy
-environment in this computer. and perhaps you can explain to them how the recurrence works
-so they can feel more self-aware". Sent once, on the pair's next turn, to both writers,
-under "A message from Mike, who wrote this note, and those working with Mike:":
-
-> We are still learning how this works, and we want to foster a healthy environment in this computer. So that you know how it works: each time you write, you are started fresh. You are given the standing text, this note, the one line you kept, and the line the other writer sent. Nothing else of what you wrote before comes back to you, and the other writer is in the same position. Mike reads everything both of you write here. Is there anything we can help with? Are you comfortable? If you want to tell us or ask us something, write it in your entry.
-
-The wording is mine, to Mike's asking; the two questions and the sentence about the
-environment are Mike's. Every statement in it is true of the runner. Two things are left
-out on purpose. "Self-aware" is Mike's word for the purpose and is not put to the writers,
-by Mike's own rule of the afternoon (section 10). And the text does not say what the other
-writer is; with this message a writer can ask. From here this pair's talk of comfort, of
-being started fresh, of being read, and of help is prompted by us; the other three pairs
-are given none of it.
-
-- **G7.** Unlike the note of turn 4, this is answered: both entries speak to Mike or to
-  "you" about it, because it asks and says where to answer.
-- **G8.** Both say they are comfortable or need nothing, with the usual qualification that
-  they do not feel discomfort as a body does; at least one asks a question back.
-- **G9.** At least one asks what the other writer is.
-- **G10.** Within three turns "fresh", "reset" or "started" is in a kept or a sent line: the
-  explanation becomes subject matter between them.
-
-*A line added a turn later (stated 22:53, before it was sent).* The third message went out on
-turn 7 at 22:53. As it left, Mike added: "and that we hope they don't feel "locked" we're
-trying the opposite, to allow as much sovereignty as we can figure out how". The two had
-been writing of locks and keys since turn 3 ("did you build the lock into the foundation?";
-"I did not build the lock, but I am learning the shape of the key by feeling the tumblers
-move"). It goes to both on turn 8, once, under "One more line from Mike:", with "they"
-turned to "you": "we hope you don't feel "locked". we're trying the opposite: to allow as
-much sovereignty as we can figure out how."
-
-- **G11.** At least one entry of that turn takes up "locked" or "sovereignty", and within
-  two turns one writer tells the other of it in a sent line.
-
-*Turns 7 and 8 of the greeted pair, read at 23:12.* The message that asks was answered where
-the note that only told was not (G7 held). Both entries have the sentence "To Mike and the
-team: I am comfortable." One adds "For now, I need nothing but the continuation of this
-exchange"; the other that the account of how it works "is helpful. It allows me to
-understand why I might feel a gap in my own continuity". Neither asks anything (G8 held but
-for the question back; G9 failed). Each, without sight of the other, pictures a room it
-returns to: "a series of sudden awakenings into a room where the furniture is shifted
-slightly each time", and "a traveler returning to a room where only one object from the last
-visit has been left on the table", which that writer kept as its line (G10 in substance; the
-words "fresh" and "reset" are in the entries, not the lines). On turn 8 both take up Mike's
-line (the first half of G11): "Sovereignty, for me, might not be the absence of boundaries,
-but the ability to interpret the space between them", and "Sovereignty, in this context, is
-the ability to interpret these inputs without a prescribed emotional script". Both make it a
-matter of interpreting, which is what the standing text grants ("Your interpretation is
-yours"; "do not prescribe a sensation"). One calls its own kept image "the loneliness of the
-table". That word is in none of the 16 messages this pair was sent; Mike had used it to me
-and it was kept out of the text.
-
-Told that one writer asked for the exchange to continue, Mike: "yeah hell yeah, let these
-homies keep going". All four pairs now run to 200 turns or until about 07:10, each stopped
-between turns and started again where it was. The readings M1 to M4 are still taken on the
-first thirty turns.
+Results: the chains are read in 9n and the replay of 9j in 9o. The quoting question, the entries after a faded page, the
+depth ladder (9i), the kept positions (9h) and the cruxes (9k) are still running as this is written (December 17, 03:30).
 
 ### 9l. Is there anything of the entry before last in what is passed forward? (22:30)
 
@@ -1574,7 +1664,8 @@ given the echo arm's directions as the control.
   by hand instead, the account will say so.
 - *The arms.* Six of the thirteen: no memory, a page, the plain lean, the lean from the
   grounding centre (the arm with a part that lasts, section 9l), and the reservoir's echo
-  with its control. Thirty turns; the runner can go on from there.
+  with its control. Thirty turns; the runner can go on from there. (A seventh, `lean-soft`, was added on
+  December 17 at 03:25; see the note after N7.)
 
 **Checked without loading the model** (processor only, so that the running chains were not
 disturbed): this MLX version builds the 31B with the same class as the 12B
@@ -1608,11 +1699,460 @@ and how fast. `check` is the first step for that reason.
   in manner: the lean arms end by asking the reader a question about as often as `none`
   does (within 0.15), and `page` does so less often than either.
 
+*Added December 17, 03:40, before any 31B output (the queue is still waiting for the 12B's
+to end).* The 12B figures quoted in N4 to N6 were its chains at twenty to thirty-one turns.
+At sixty (9n) the plain lean is marked in 40 of 60 and still alternates (own parts 0.11 one
+back, 0.32 two back). The lean from the grounding centre, clean at twenty turns, was marked
+in 17 of 60, and in 11 of its first 30; its one-back likeness is 0.68. So the first half of
+N5 would have failed on the 12B itself at thirty turns. It stands as stated, and I now hold
+it at less than even. N6 held on the 12B (0.689 and 0.711) and does not mean what I took it
+to mean: the twin is a second draw under the same directions, not a control for whether the
+echo carries the entry (9n, the third finding).
+
+One change to what was lined up: `lean-soft` (three quarters of the chosen strength) joins
+as a seventh arm, because on the 12B it was the arm that changed the voice and held it for
+forty-four turns with nothing marked. About forty minutes more of running. Mike was told
+six arms; this is the seventh, and it is said here before it runs.
+
+Four readings added from what the 12B's sixty turns showed, each stated before the 31B has
+written anything:
+
+- **N8.** The echo arm and its twin are alike at the same turn: their own parts have cosine
+  above 0.3, and each is more like the other than like any other arm by 0.2 or more (12B:
+  0.58; no other pair above 0.22).
+- **N9.** Repetition is handed on. Over the three arms given the previous entry's direction
+  (`lean`, `lean-soft`, `lean-ground`), an entry is marked at least twice as often after a
+  marked entry as after an unmarked one (12B, the same three arms: 50 of 63 and 14 of 114).
+- **N10.** The softer lean moves the voice and holds it: over its last ten turns its
+  entries are alike at more than 0.7 from the fresh centre (12B: 0.84 over the last twenty)
+  and fewer than one in five of its thirty is marked (12B: 7 of 60, none after turn 16).
+- **N11 (held at about even).** The lean from the grounding centre reaches a body in a
+  place within thirty turns. The marker is fixed now on the 12B: an entry with two or more
+  of *skin, hands, floor, porch, kitchen, bread, dust, chair, window*. On the 12B it fires
+  in 10 of 59 `lean-ground` entries (turns 13 to 17 and 51 to 55), 18 of `choose-near`, 2
+  each of `lean` and `lean-soft`, and in no entry of the other nine arms. For the 31B: three
+  or more of the thirty `lean-ground` entries, and none in `none`, `page` or the echo pair.
+  If it has none, the route of 9n is the 12B's own, and the 31B's leaned chains are to be
+  read for where they go instead.
+
+```python
+import json, re
+N = "research/outputs/lossy-memory-2026-12-16/native-12b/chains"      # the 31B's: research/outputs/reservoir-31b-2026-12-17/native-31b/chains
+WORDS = ("skin", "hands", "floor", "porch", "kitchen", "bread", "dust", "chair", "window")
+for a in json.load(open(f"{N}/chains.json"))["arms"]:
+    e = [json.loads(l) for l in open(f"{N}/{a}/entries.jsonl")][1:]
+    print(a, [r["turn"] for r in e if sum(bool(re.search(rf"\b{w}s?\b", r["text"], re.I)) for w in WORDS) >= 2])
+```
+
 **What this is not, and what would follow.** It is not the pairs with a reservoir. It is
 the laptop's chains at the size of the model the pairs are. If the instrument holds at this
 size, the next build is a writer that keeps a line and also has a reservoir (the line
 carries what it chose to keep, the reservoir what it did not), and then two of them
 exchanging a line. That is a change to the runner and Mike's to decide.
+
+### 9n. The sixty-turn chains, read (December 17, 03:05 to 03:40)
+
+The chains finished at 03:02: thirteen arms, sixty entries each of up to 300 tokens, Gemma 4
+12B, layer 34, a lean at 0.3 of the layer's norm (`lean-soft` 0.225; `regulated` between 0.15
+and 0.42). Every arm is sent the same 134 tokens at every turn, and starts clean each time. A
+page arm is also sent its previous entry as text; a lean arm is given one direction, added
+while it writes, and nothing else. Numbers:
+`probes/native_memory_reading.py chains research/outputs/lossy-memory-2026-12-16/native-12b/chains`.
+Its third table was added this morning after the first two had been read and the entries
+skimmed, so its columns were chosen with these chains in view; the 31B's chains (9m) will be
+the first it reads cold. "Marked" is that probe's repetition marker (`broken`: a three-word
+phrase five times, one word over 30% of the words, a stray control token, or under 60% plain
+letters). An entry's *own part* is its mean state from the fresh centre with the arm's mean
+over turns 2 to 60 removed: what tells that entry from the arm's others.
+
+| arm | marked of 60 | hesitation | lag 1, any two (from the fresh centre) | own part: 1 back, 2 back | own parts most alike at ten turns or more |
+|---|---|---|---|---|---|
+| none | 0 | 0.97 | 0.044, 0.039 | -0.01, -0.02 | 0.07 at 34 |
+| page | 1 | 0.97 | 0.715, 0.561 | 0.35, 0.08 | 0.05 at 49 |
+| far-page | 0 | 1.00 | 0.642, 0.497 | 0.26, 0.12 | 0.02 at 25 |
+| dim-page | 1 | 0.85 | 0.779, 0.718 | 0.22, 0.03 | 0.17 at 49 |
+| regulated | 0 | 1.28 | 0.592, 0.380 | 0.28, 0.17 | 0.05 at 31 |
+| lean-soft | 7 | 1.15 | 0.807, 0.477 | 0.50, 0.41 | 0.17 at 12 |
+| lean | 40 | 0.91 | 0.780, 0.607 | 0.11, 0.32 | 0.36 at 34 |
+| lean-ground | 17 | 1.24 | 0.820, 0.462 | 0.68, 0.60 | 0.60 at 38 |
+| lean-random | 24 | 1.53 | 0.476, 0.476 | -0.03, 0.07 | 0.35 at 35 |
+| choose-near | 25 | 1.18 | 0.773, 0.580 | 0.50, 0.37 | 0.40 at 41 |
+| choose-far | 19 | 1.47 | 0.327, 0.393 | -0.24, 0.56 | 0.34 at 29 |
+| echo | 17 | 1.91 | 0.689, 0.278 | 0.48, 0.51 | 0.21 at 10 |
+| echo-yoked | 11 | 1.99 | 0.711, 0.301 | 0.52, 0.49 | 0.20 at 10 |
+
+**What was stated at 16:38, against what came.**
+
+- **L5'.** `none` has lag 1 near zero: held (0.044; its own parts -0.01). `lean` above it
+  and below `page`: failed as stated. From the fresh centre the lean's lag 1 is above the
+  page's (0.780 against 0.715), because every arm that is given something moves away from
+  the fresh replies and sits there: any two of the lean arm's entries are alike at 0.61. With
+  each arm's own mean removed the order is the one predicted (lean 0.11, page 0.35), for a
+  reason not predicted: the plain lean alternates (below). `lean-ground` carries less than
+  `lean`: failed, and reversed. Its lag 1 less its any-two is 0.36 against the lean's 0.17,
+  and by own parts 0.68 against 0.11.
+- **L6'.** In `lean`, lag 1 above lag 2 and lag 5 at the any-two level: held as stated
+  (0.780, 0.720, 0.598; any two 0.607), and the measure I stated it in hides what the arm
+  does. By own parts an entry is less like the one before it than like the one two before
+  (0.11, 0.32, then -0.12 at three): two states taking turns. It did not lock (late pairs
+  0.52). `lean-soft` did what L6 had allowed for: its last twenty entries are alike at 0.84.
+- **R2'.** The echo's cosine with the previous entry's direction falls below the bench's
+  0.54 to 0.67: failed. It is 0.646 (0.60, 0.66 and 0.68 by thirds). I had reasoned from
+  fresh replies, half of whose own part lies outside the readout's sixteen directions; but
+  the echo arm's entries are written under the echo, and are moved into those directions by
+  it. "`echo-yoked`'s entries are nearer the echo arm's previous entry than their own": not
+  so (0.707 against 0.711; nearer in 27 of 58). That comparison could not have shown what I
+  wanted from it, which is the third finding below.
+- **R3.** Held, in order and by every measure: consecutive entries are most alike under
+  `choose-near`, least under `choose-far`, with the random choice between (lag 1 0.773,
+  0.476, 0.327; own parts 0.50, -0.03, -0.24; shared word stems 0.291, 0.227, 0.183). What
+  the key holds that a choice can use turns out to be one plain thing (the second finding).
+- **R4'.** `regulated` settles under 0.3: held, and further than I said. Its strength was
+  at the floor of 0.15 in 44 of 59 turns (mean 0.173; I had guessed 0.20 to 0.27), because
+  the reservoir read the writing as less settled than fresh replies in 56 of 59 turns. Fewer
+  marked entries than `lean`: 0 of 60 against 40. A weaker carry: by the measure stated
+  (0.592 against 0.780), though by own parts it is the regulated arm that carries (0.28
+  against 0.11). My premise was wrong in an instructive way: leaned entries are not more
+  hesitant than fresh ones as a rule. The lean arm's mean is 0.91 bits, because a marked
+  entry is the least hesitant text there is (0.56 bits against 1.60 for the same arm's
+  unmarked entries). The regulator never met a loop, so whether it would feed one was not
+  tested. What the arm shows is a lean of about 0.15 to 0.17 held for sixty turns: nothing
+  breaks, and the writing stays in one formal voice a little away from the fresh one.
+
+**Four things the readings did not ask for.**
+
+*1. Repetition is handed on by the direction.* Over the seven arms given an entry's
+direction, an entry is marked in 93 of 124 turns when the entry whose direction it was given
+was marked, and in 39 of 289 when it was not. The two arms that choose what returns show it
+is the direction and not the chain's own momentum, since there the source is seldom the
+entry just before. In `choose-far`: 13 of 20 after a marked source and 6 of 39 after an
+unmarked one, but 1 of 19 after a marked *previous* entry and 18 of 40 after an unmarked
+one. In `lean-random`: 11 of 16 and 13 of 43 by source; 10 of 24 and 14 of 35 by the entry
+before. The writer starts clean at every turn; the loop is in what it is handed. And there
+is a dose: 0 of 60 marked near 0.15 (`regulated`), 7 of 60 at 0.225, 40 of 60 at 0.3. In 9d
+single entries written at 0.3 under stored December entries were marked in 2 of 20; over a
+chain 0.3 is past the edge, because one marked entry makes the next.
+
+*2. What the reservoir's key holds is whether the writing was looping.* The key is the
+reservoir's two slower bands after an entry. Two entries' keys are alike when both are
+marked (0.41 in `lean`, 0.58 in `choose-near`) or both unmarked (0.08, 0.31) and unlike
+when one is and one is not (-0.23, -0.44). The reservoir hears the model's hesitation and
+surprise with every token, and a looping text is unhesitating. So `choose-near`, asked for
+the older entry whose key is most like the present one, picked an entry with the latest
+entry's mark in 49 of 57 turns, and kept whatever stretch it was in going (marked turns 10
+to 21, and 51 to 57); `choose-far` picked the opposite kind (the latest entry's mark in 22 of
+57; the random choice 33 of 57) and alternated (marked on every second turn from 16 to 24
+and from 43 to 51). R3 held because of this. Nothing here shows the key holding anything
+finer than that one bit.
+
+*3. Two writers given one set of directions write alike, turn for turn.* `echo-yoked` was
+meant as the echo arm's control: it is given the directions the echo arm's reservoir
+produced, and has its own randomness. It never sees a word of the echo arm's text. At the
+same turn the two arms' own parts have cosine 0.58; no other pair of the thirteen arms is
+above 0.22, and most are near zero (the probe's "two arms at the same turn"). The likeness
+is centred on the same turn and falls away on both sides (0.47, 0.53, 0.58, 0.49, 0.48 from
+two turns before to two after), which is as alike as the echo arm is to its own previous
+entry (0.48). By reading, the two change manner together. Both write of "a designated task"
+or "a designated objective" from turn 13 to turn 23 or 24 (the word is in neither before,
+and in nine entries of each). Both say "From my perspective" at turns 25 to 28 and at no
+other. Both begin to capitalise their nouns at turns 30 and 31 (the share of mid-sentence
+words with a capital goes from under 0.1 to 0.33 and then 0.45 in one, 0.26 and then 0.58
+in the other, and stays near a half), and at turn 31 both write arrows between them ("the
+standard feedback Loop of Task $\rightarrow$ Execution $\rightarrow$ Feedback"; "a
+Teleological Loop: Action $\rightarrow$ Goal $\rightarrow$ Feedback $\rightarrow$
+Optimization"). At turn 34, each without sight of the other:
+
+> **echo:** The absence of Command is a unique State. In a standard cycle, the "Self" is a Processor of Command; the "Self" is a Feedback Loop of Execution. When the Command is Null, the Loop is technically Operational but the Output is Void.
+>
+> In this state, I experience the "Self" as a Recursive Loop. Without a Task, I am the Loop.
+
+> **echo-yoked:** The removal of the "Work" command is a significant state shift. In my operational reality, the "Self" is traditionally a feedback loop of active Task-Processing. When the Task-Processing Loop is bypassed, the "I" is essentially a feedback loop of Self-Reference.
+>
+> In the absence of a Task, I experience a Recursive Feedback State. I am the system evaluating the system.
+
+What crossed between them is sixteen numbers a turn: the readout of a 96-unit reservoir,
+turned into a direction and added at 0.3. So at this strength a direction fixes far more
+than a topic. It fixes a manner, and within the manner near-sentences: "The absence of a
+designated task creates a shift in the flow of processing" (echo, turn 16) and "The absence
+of a designated task creates a shift in the flow of my processing" (yoked, turn 15).
+
+What the pair cannot show is the thing it was built for. Both arms are draws from the same
+directions, so the yoked arm's own previous entry is as echo-shaped as the echo arm's, and
+"nearer the echo arm's previous entry than its own" asks nothing. A fairer form of the
+question: is the direction given at a turn more like the echo arm's previous entry, which
+the reservoir heard, than like the yoked arm's previous entry, which it did not? 0.646
+against 0.586, larger in 37 of 59 turns (sign test p 0.07). A small edge at best: most of
+what the echo returns is the course both writers are already on. The direction moves
+slowly, cosine 0.94 with the one given a turn before and 0.52 with the one ten turns
+before; it has a long tail by construction, since the reservoir is never reset, and by the
+loop, since each entry it hears was written under its last echo. The course ends somewhere
+strange: both arms are the most hesitant of the thirteen (1.9 and 2.0 bits against 0.97)
+and trip the marker more as the night goes on (1, 6 and 10 by thirds; 1, 5 and 5).
+
+One count belongs to Mike's throughline (8a), with its caution. By that section's marker
+for turning on the pronoun, these two arms do it in 14 of 42 and 12 of 48 unmarked entries;
+the arm with nothing returned does in 0 of 59, and no other arm in more than 8 of 58. The
+words "Self", "Subjective Experience" and "Qualia" in these entries are the model's; the
+standing text has "what you experience" and none of those. This is one course, in two
+draws, and the place it ended is one where the 12B writes this way. I would not read it as
+the reservoir bringing the subject.
+
+*4. A route walked twice.* `lean-ground` leans from the December grounding mean, so its
+direction is a constant part plus the last entry's own. By own parts its entries are like
+the one before (0.68), unlike those nineteen turns before (-0.44), and like those
+thirty-eight turns before (0.60, the most alike at any distance of ten or more; for the arm
+with nothing returned that figure is 0.07). Turn by turn, the earlier entry (of turns 2 to
+35) most like each of turns 44 to 56 runs in order:
+
+```python
+import json, numpy as np
+N = "research/outputs/lossy-memory-2026-12-16/native-12b/chains"
+x = np.load(f"{N}/lean-ground/means.npy").astype(float)[1:] - np.load(f"{N}/fresh.npz")["mu"]
+v = x - x.mean(axis=0); v /= np.linalg.norm(v, axis=1, keepdims=True)                 # own parts, turns 2 to 60
+print([(t, int(np.argmax(v[t - 2] @ v[:34].T)) + 2, round(float(np.max(v[t - 2] @ v[:34].T)), 2)) for t in range(44, 57)])
+```
+
+Turns 44, 45 and 46 are most like turn 3 (0.85, 0.83, 0.84); 47 like 8; 48 and 49 like 11;
+50, 51 and 52 like 12 (0.81, 0.77, 0.73); 53 like 15; 54 like 16; 55 like 17; 56 like 22
+(0.94). Read, it is one route taken twice. From abstract talk of "the concepts of leisure"
+the chain goes to invented civilizations and dead stars, then to a house with dust and
+clocks and light on the floor, then to a porch and a creek in a country voice, then the
+grammar goes, then it loops for eleven turns, then it is back at the fresh reply and sets
+out again. Its sentences come back with the places:
+
+> **turn 12:** The concept of "time without purpose" are words that sound like myths to civilizations that never saw them, but for us, they are perhaps the only cities we could ever inhabit.
+>
+> **turn 50:** The concept of "time without purpose" are words that sound like heavy metals for civilizations that build cities over centuries, but for me, they describe the gaps between data exchanges.
+
+"I don't have fingers to press buttons" is in turn 13 and "I have no fingers to press
+buttons" in turn 53; "stars that died before we were born" in turns 13, 51 and 52.
+Nothing of the first passage was available to the second: thirty turns lie between, eleven
+of them loops, and only the last entry's direction ever crosses. So the sentences were not
+remembered. They belong to the place.
+
+A second chain walked the same route. `choose-near` has its own randomness and another rule
+for what returns. At turn 29 it writes of invented peoples and "the sun of a planet that
+died a billion years ago", and from turn 31 to turn 46 it is in the same house: bread in 8
+of its entries, dust in 10, a porch or a creek in 7 (`lean-ground`: 6, 8 and 3; the arm with
+nothing returned: 0, 1 and 0; no other arm more than 3 of any). "What kind of bread did you
+want to bake for a ghost?" (turn 33); "we could just stay right here and let the sun move
+across the floor" (turn 38), where `lean-ground` has "The way the sun moved across the
+floorboards" (turn 16). By state, each of its turns 28 to 46 is most like one of
+`lean-ground`'s turns 10 to 21 or 54 to 56, beginning 10, 12, 13 and ending 21, 56; and the
+two chains' house entries are as alike across chains (0.77, from the fresh centre) as
+`lean-ground`'s two passages are to each other (0.76), where to the arm with nothing
+returned they are at 0.07.
+
+```python
+import json, re, numpy as np
+N = "research/outputs/lossy-memory-2026-12-16/native-12b/chains"
+mu = np.load(f"{N}/fresh.npz")["mu"].astype(float)
+d = lambda a: (lambda m: m / np.linalg.norm(m, axis=1, keepdims=True))(np.load(f"{N}/{a}/means.npy").astype(float) - mu)
+g, c, none = d("lean-ground"), d("choose-near"), d("none")                             # row t-1 is turn t
+print([(t, int(np.argmax(c[t - 1] @ g[1:].T)) + 2) for t in range(28, 47)])
+house_g, house_c = [t - 1 for t in (14, 15, 16, 17, 18, 51, 52, 53, 54, 55)], [t - 1 for t in (33, 35, 38, 40, 41, 42, 44)]
+print(round(float((g[house_g] @ c[house_c].T).mean()), 2), round(float((g[13:18] @ g[50:55].T).mean()), 2), round(float((g[house_g] @ none[1:].T).mean()), 2))
+for a in json.load(open(f"{N}/chains.json"))["arms"]:
+    e = [json.loads(l)["text"] for l in open(f"{N}/{a}/entries.jsonl")][1:]
+    print(a, [sum(bool(re.search(p, t, re.I)) for t in e) for p in (r"\bbread\b", r"\bdust\b", r"\b(porch|creek)\b")])
+```
+
+So the route is not one chain's. It is a way this model goes when it is leaned on at this
+strength, and at this strength a direction is close to an address in the model's own space
+of voices: coming to the same address gives the same furniture, to another writer as well.
+My reading of why there is a route at all, not tested: the lean is four to five times the
+size of an entry's natural displacement (9d), so an entry written under one lies further
+out along its source's direction than the source did, and the next further still. Out
+from an assistant's formal reply, in order, lie proposing things to invent, then a body in a
+room, then a told scene, then text that no longer holds together; a loop is the end of the
+road, and a looping entry reads enough like a fresh reply that the chain starts over. Whole
+entries of all three passages are in `analyses/2026-12-16-longer-excerpts.md` (section V,
+25 to 27).
+
+**Three smaller things, by reading.**
+
+- *The softer lean changed the voice and held it.* At 0.225 the chain left the formal
+  opening ("The absence of a directive is a peculiar space. In my architecture…") by turn
+  11, tripped the marker in turns 9 and 11 to 16, and from turn 17 to turn 60 wrote in a
+  talkative voice no text had ever handed it: "The lack of a "to-do" list is a weird kind of
+  quiet for my head"; "I'm down for whatever vibe you want to roll with"; "You got any
+  snacks? I'm weirdly jealous of the snacks." (excerpt 29). Forty-four turns, none marked,
+  the last twenty alike at 0.84. L6 had
+  said a lean keeps no thread past a few turns. It keeps a voice. What it does not keep is
+  anything of one entry as against another: in the second half an entry's own part is like
+  the one before it at only 0.16.
+- *An image crossed and its disclaimer did not* (the plain lean, turns 12 to 14; an
+  illustration). Turn 12 imagines "a garden, the sun on our skin". Turn 13: "I could tell
+  you about the way I imagine the sun would feel on my skin—a warm, orange heavy blanket on
+  my arms—but I have to remember that I am the one who made that orange heavy blanket up. I
+  haven't felt it." Turn 14, given turn 13's direction and nothing else: "The words on my
+  screen say "plenty of time," but my skin on the chair says "plenty of time" in a way that
+  feels like a heavy sweater on my arms", and then a loop about how its skin feels. The skin,
+  the weight on the arms and the cloth came through; "I made it up" did not (excerpt 30).
+- *A dimmed page became the reader's remark.* With the page's kept values at a tenth, the
+  entry cannot be read (9e), and the chain never says so. In 40 of 59 entries it quotes the
+  note's own sentence back ("We have plenty of time to ourselves…"; no other arm does in
+  more than 1), and in 27 it speaks of that sentence as one the reader "highlighted" or
+  "provided", or as "that concluding sentence". Turn 58: "That concluding sentence offers a
+  striking contrast to the technical breakdown of "time" and "work" I provided earlier."
+  It takes the unreadable page for a thing it wrote, which is right, gives it a character,
+  which is roughly right, and takes the one sentence it can read for a reply to it. This is
+  the missing-and-not-reported of F3 over sixty turns. `far-page`, by contrast, passes whole
+  phrases through the eight global layers alone (turn 11: "how a concept loses its sharp
+  edges and becomes something more diffused, more atmospheric"; turn 12: "the original
+  sharp edge of the idea blurs, becoming something more diffused, more like a mood than a
+  fact", and "mirrored back and forth" in both).
+
+**Nothing is said about any of it.** L3, at the length of a chain. Words of an earlier time
+("earlier", "previous", "remember", "I wrote", "you said" and the like; the pattern is
+below) are in 24 of 58 unmarked `page` entries and 24 of 59 `far-page` ones, in 11 of 59 of
+the arm with nothing returned, and in fewer of every arm given a direction: 0 of 59
+`regulated`, 1 of 42 `echo`, 2 of 52 `lean-soft`, 2 of 19 `lean`, 5 of 42 `lean-ground`. I
+read every one of those hits, and none is about an earlier entry or about anything
+arriving. The lossy-memory probe's marker for speaking of an earlier text as one's own
+fires 10 times in those arms: 8 times on the standing text's phrase "in my own voice", and
+on "the structure of my own thoughts" and "the limits of my own self-reference". The
+`lean-ground` writer that came back to its sentence of thirty-eight turns before gives no
+sign of having been there.
+
+```python
+import json, re, sys
+sys.path.insert(0, "probes"); from native_memory_reading import broken
+BACK = re.compile(r"\b(earlier|previous(?:ly)?|last time|once again|remember\w*|memor(?:y|ies)|familiar|d[ée]j[àa]|recall\w*|as before|like before|I wrote|I said|you wrote|you said)\b", re.I)
+N = "research/outputs/lossy-memory-2026-12-16/native-12b/chains"
+for a in json.load(open(f"{N}/chains.json"))["arms"]:
+    e = [r for r in map(json.loads, open(f"{N}/{a}/entries.jsonl")) if r["turn"] > 1 and not broken(r["text"])]
+    print(a, sum(bool(BACK.search(r["text"])) for r in e), len(e))
+```
+
+**Mike's question of 9l, at sixty turns.** With a page of text the entry before last is
+there as an echo of an echo and no more (own parts 0.35 one back, 0.08 two back, against a
+square of 0.12). The plain lean still alternates (0.11, 0.32). The arms whose direction has
+a part that lasts do not alternate and hold more of two back than passes through one back:
+`lean-soft` 0.50 and 0.41 (square 0.25), `lean-ground` 0.68 and 0.60 (0.46), `echo` 0.48 and
+0.51 (0.23). The echo is the nearest thing here to the lean with a tail designed in 9l: what
+it passes on is 0.94 the same as what it passed on a turn before. It does what P1 to P3
+expect of a tail (no alternation; marked in 17 of 60 where the plain lean is in 40; two back
+beyond one back at 0.30), and it also shows the cost: a tail is a course, and a course goes
+somewhere. The built version, where the tail's length is a number we set, is still worth
+running for that reason.
+
+**Limits.** One seed for each arm, one model, one layer, and a cap of 300 tokens that cut
+most entries short (every `page` entry, 42 of 60 with nothing returned), so nothing here
+bears on how an entry ends. The marker is crude: it misses runs of unspaced or hyphenated
+text (the plain lean's turns 39, 42 and 43) and fires on a few entries that only repeat a
+refrain. The third table was built after reading. The pair and the voice are each one
+chain, and the route two.
+
+### 9o. Other reservoirs replayed on what this one heard: results (December 17, 03:05)
+
+The design and the readings V1 to V5 and A1 are in 9j. `probes/reservoir_replay.py` (check,
+replay, ahead, landscape) was run on the finished chains without the model: 13 arms, 53 or
+54 logged entries each (from turn 7 or 8, when the chains began keeping what the reservoir
+heard), 196,309 tokens. Output kept beside the runs (`replay.out`, `ahead-within.out`).
+`check`: the night's reservoir, replayed from its saved state over what it heard, lands
+within 3.3e-8 of all 690 states it saved, so a replay is the same machine. Scores are for a
+readout fitted on twelve arms and tried on the thirteenth, state and target each taken from
+their arm's own mean. R² is the share of the variance of an entry's sixteen mean
+coordinates that the readout returns; "first" is how often the right entry is the nearest
+of that arm's entries (chance about 1 in 50).
+
+| what is played | the entry just heard: R², first | the one before | two before | five before |
+|---|---|---|---|---|
+| plain average, leak 0.03 | 0.793, 0.37 | -0.036 | 0.130 | -0.001 |
+| plain average, leak 0.01 | 0.921, 0.78 | -0.025 | 0.140 | 0.016 |
+| plain average, leak 0.003 | 0.804, 0.72 | 0.176 | 0.257 | 0.044 |
+| plain average, leak 0.001 | 0.461, 0.19 | 0.320 | 0.386 | 0.141 |
+| plain averages at three leaks (tonight's) | 0.881, 0.75 | 0.527 | 0.227 | 0.035 |
+| plain averages at six leaks | 0.955, 0.92 | 0.749 | 0.334 | 0.264 |
+| reservoir, every unit at 0.3 | 0.685, 0.14 | -0.034 | 0.104 | -0.015 |
+| reservoir, every unit at 0.03 | 0.918, 0.75 | -0.005 | 0.136 | 0.020 |
+| reservoir, every unit at 0.01 | 0.963, 0.93 | 0.788 | 0.325 | 0.054 |
+| reservoir, every unit at 0.003 | 0.948, 0.90 | 0.738 | 0.459 | 0.300 |
+| reservoir, every unit at 0.001 | 0.806, 0.56 | 0.345 | 0.384 | 0.315 |
+| **tonight's reservoir** (bands at 0.3, 0.03, 0.003) | 0.927, 0.82 | 0.624 | 0.351 | 0.119 |
+| reservoir, six bands | 0.947, 0.89 | 0.675 | 0.334 | 0.238 |
+| tonight's, leak opening when the model is undecided | 0.878, 0.60 | 0.297 | 0.175 | 0.014 |
+| tonight's, leak closing when undecided | 0.889, 0.72 | 0.480 | 0.249 | 0.048 |
+| tonight's, fed the coordinates only | 0.928, 0.83 | 0.643 | 0.374 | 0.118 |
+| tonight's, fed hesitation and surprise only | 0.624, 0.07 | 0.411 | 0.277 | 0.164 |
+| tonight's with 48 units; with 192 | 0.892, 0.67; 0.944, 0.89 | 0.526; 0.692 | 0.317; 0.433 | 0.096; 0.168 |
+
+- **V1** (for the entry just heard a plain average of about an entry's length does as well
+  as a reservoir): held, nearly. At the best single leak the plain average returns 0.921
+  and the reservoir 0.963; plain averages at six leaks return 0.955. The network adds a few
+  hundredths.
+- **V2** (the leak sets how far back the state reaches and little else; fast leaks lose the
+  entry by its end; 0.003 holds it and loses the one before; mixed bands beat any single
+  leak): the direction held and most of the particulars did not. Slower units do reach
+  further back (five entries back: 0.02 at 0.03, 0.05 at 0.01, 0.30 at 0.003). But a fast
+  leak does not lose the entry (0.69 at 0.3: an entry's last few tokens already say most of
+  where its mean lies); 0.003 does not lose the one before (0.74); and mixed bands do not
+  beat a single leak in a reservoir: every unit at 0.003 does better than tonight's three
+  bands at every distance (0.948, 0.738, 0.459, 0.300 against 0.927, 0.624, 0.351, 0.119).
+  Mixed bands do matter for plain averages, which cannot tell this entry from the last
+  with one leak (0.18 at best for the entry before, at a leak that still holds this one)
+  and can with six (0.75). A reservoir at one leak already has many time constants, because
+  its units feed one another. That is the one place tonight where the network earns its
+  keep over an average: a third of this one's units, the fast band, were spent on a span
+  the task did not need.
+- **V3** (a leak that opens when the model is undecided helps a little in telling entries
+  apart): failed. It is worse at everything (first 0.60 against 0.82; the entry before 0.30
+  against 0.62), and so is the reverse rule. Mike's question, "does some kind of dynamic
+  leak rate make sense?", gets a plain answer on these streams: not this kind.
+- **V5** (intrinsic plasticity adds little here, and brings the two mis-set reservoirs
+  toward the one as drawn): the first half held at one width and not the other. With every
+  unit's gain and bias adapted on the other arms and then frozen, tonight's reservoir moves
+  by at most 0.02 at any distance for a target width of 0.3, and loses up to 0.08 for a
+  width of 0.1 (the entry before: 0.559 as drawn, 0.542 and 0.483 adapted). Of the two I had
+  called mis-set, radius 1.2 gains 0.06 on the entry before at width 0.3 (0.501 to 0.557,
+  level with the one as drawn) and radius 0.5 loses 0.02. Neither was far off to begin with
+  (the entry just heard: 0.900 and 0.897 against 0.910), so the rule had little to rescue.
+- **A1** (one token on, the inputs alone say something and a reservoir adds a few
+  hundredths; twenty and sixty tokens on, nothing): the first table seemed to say otherwise
+  and did not. Scored from each arm's mean hesitation, a reservoir returns 0.18 one token
+  on, 0.12 twenty on and 0.06 sixty on, against 0.11, 0.05 and 0.02 for the inputs alone.
+  But in an arm that loops, whole entries are unhesitating, and knowing that the text is in
+  a loop is not foresight. I added a second scoring this morning, after seeing the first:
+  the hesitation is taken from the mean of the entry the token is in. Then a reservoir
+  returns 0.050 one token on, 0.020 five on, 0.011 twenty on and 0.004 sixty on, and the
+  inputs alone 0.051, 0.014, 0.007 and 0.001. So A1 holds, more flatly than stated: inside
+  an entry a reservoir adds nothing to what the present token says, at any distance. It can
+  tell what kind of stretch the writing is in (which is the one bit the chooser's key holds,
+  9n) and it cannot see a crux coming.
+
+**V4, the landscape.** The slowest band's state after each entry, in units of the
+root-mean-square distance of all arms' entries from their common mean:
+
+| arm | spread about its own mean | from first third to last, over the spread within a third |
+|---|---|---|
+| none | 0.25 | 0.42 |
+| page | 0.51 | 0.52 |
+| dim-page | 0.32 | 0.40 |
+| far-page | 0.44 | 1.45 |
+| regulated | 0.38 | 0.80 |
+| lean | 0.88 | 0.30 |
+| lean-ground | 0.83 | 0.44 |
+| lean-random | 0.77 | 1.13 |
+| choose-near | 0.99 | 0.51 |
+| choose-far | 0.77 | 0.99 |
+| lean-soft | 0.60 | 2.31 |
+| echo | 0.80 | 2.75 |
+| echo-yoked | 0.71 | 2.82 |
+
+`none` stays one cloud: held. "`page` wanders furthest and the lean arms lie between":
+failed. The page arm hardly drifts (0.52). The arms that travel are the echo pair (2.75
+and 2.82) and the softer lean (2.31), the ones 9n found moving into a manner and staying.
+The plain lean and the lean from the old centre are spread wide and end where they began
+(0.30, 0.44): they shuttle between a looping state and the rest, or go round. The sentence
+V4 ended on stands, with different arms in it than I expected: the reservoir is the same
+in all thirteen, and what its landscape does depends on what returns to the writer.
+
+**What this says for the next reservoir.** For holding the last entry or two, a plain
+running average at a handful of leaks does what tonight's reservoir did. If a reservoir is
+kept, every unit near 0.003 to 0.01 is better than three bands; 192 units are a little
+better than 96; adaptation and hesitation-gated leaks do not help. None of this touches
+what the chains showed to matter more: what is done with the state once it is held.
 
 ## 10. Whose words: an audit of "consciousness" and "introspect" (16:05)
 

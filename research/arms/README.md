@@ -493,11 +493,15 @@ streams to other reservoirs without the model: other leaks, a leak that follows 
 units that adapt (9j). The runner never samples the
 vocabulary's placeholder tokens and records what the model put on them (`sink`). Only one
 MLX process at a time on a 64 GB machine: the `queue-*.sh` files beside the records show the
-order things ran in. Probe: `probes/native_memory_reading.py` (its second chains table needs
-NumPy). Tests: `tests/test_native_memory_arm.py`, which run the chains' bookkeeping with a
+order things ran in. Probe: `probes/native_memory_reading.py` (its second and third chains
+tables need NumPy; the third, added December 17, reads a whole chain: the repetition marker
+turn by turn and what it follows, each entry's own part one, two and three turns back and
+where it comes back, two arms at the same turn, and the reservoir's key). Tests: `tests/test_native_memory_arm.py`, which run the chains' bookkeeping with a
 stand-in for the model. `research/arms/left_off_look.py` is the one-entry look that preceded
 it (the saved attention record of one page; hesitation before each token). Account sections
-7a and 9. Records: `research/outputs/lossy-memory-2026-12-16/native-12b/` (private).
+7a and 9; the sixty-turn chains are read in 9n and the replay in 9o, and whole entries from
+them are in `analyses/2026-12-16-longer-excerpts.md` (section V). Records:
+`research/outputs/lossy-memory-2026-12-16/native-12b/` (private).
 
 **Named features (prepared, not yet run).** `research/arms/feature_dictionary.py` reads a
 Gemma Scope 2 sparse dictionary from its published files with NumPy alone and describes a
@@ -532,14 +536,19 @@ open-time row format with `sent`, `meet`, `shown_other` and `channel` added, and
 are the pair's. A STOP file ends a pair between turns and the same command resumes it.
 Configurations: `meet-questioning-gemma4-31b.json` (both start from lines of earlier runs),
 `meet-questioning-thinking-`, `meet-fresh-` and `meet-greeted-` (the last carries the three
-messages Mike sent that pair). Tests: `tests/test_meet_arm.py`. Account section 8c; every
+messages Mike sent that pair). Tests: `tests/test_meet_arm.py`. Probe:
+`probes/when_two_writers_meet.py <pair folder> ...` (what each writer keeps and sends, whether
+it takes up the line it was shown, against writers of other pairs; `--find` for a word's
+path into the lines; tests `tests/test_when_two_writers_meet.py`). Account section 8c; every
 sent line and entry is in `analyses/2026-12-16-two-writers.md`.
 
 **The 31B on the instrument (lined up December 16, run from December 17).**
 `native_memory.py` with `--model mlx-community/gemma-4-31b-it-8bit --layer 43`: `check`,
 `ground` on the December 15 31B arms, a three-source `lean --ladder` whose highest whole
-rung sets the strength, then `chains` in six arms for thirty turns. Account section 9m has
-the commands, the choices and the readings stated beforehand. Records:
+rung sets the strength, then `chains` for thirty turns in seven arms (`none`, `page`, `lean`,
+`lean-soft`, `lean-ground`, `echo`, `echo-yoked`; the fourth was added on December 17 after
+the 12B's sixty turns were read). Account section 9m has the commands, the choices and the
+readings stated beforehand. Records:
 `research/outputs/reservoir-31b-2026-12-17/native-31b/` (private).
 
 The files without a model in their name (`open-time-ours.json`, `-away`, `-unattended`,

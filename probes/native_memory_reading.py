@@ -69,6 +69,29 @@ Chains, second table (from the stored directions)
   to returned       mean cosine with the direction that was returned (the runner's cos_lean)
   yoked lines       for an arm fed another arm's directions: its entries' cosine with the
                     other arm's previous entry (whose echo it was given) beside its own
+
+Chains, third table (what a whole chain does; added December 17 after the sixty-turn chains were read)
+  marks             the repetition marker (`broken`) turn by turn, and its count by thirds
+  after a marked    how often an entry trips the marker when the entry whose direction it was
+  source / entry    given did, and when it did not; the same by the entry just before, which
+                    is another entry when the arm chooses what returns
+  own part          an entry's mean state from the fresh centre with the arm's mean over turns
+                    2 on removed: what tells that entry from the arm's others
+  1, 2, 3 back      mean cosine between an entry's own part and that of the entry so many
+                    turns before; (1 back)^2 is what 2 back would be if entry t-2 reached
+                    entry t only through entry t-1; "beyond" is the cosine of entries t and
+                    t-2 once what each shares with entry t-1 is taken out
+  comes back        the distance of ten turns or more at which own parts are most alike on
+                    average (ten pairs at least), and that mean cosine
+  same turn         for each arm, the other arm whose own part is most like its own at the
+                    same turn; for an arm fed another's directions also at one and two turns'
+                    distance either way
+  heard, not heard  for an arm fed another's directions: the direction given at a turn beside
+                    the previous entry of the arm whose reservoir made it, and beside the
+                    previous entry of the arm fed it, which that reservoir never heard
+  keys              the likeness of two entries' keys (the reservoir's two slower bands after
+                    each entry, arm mean removed) when both entries are unmarked, both marked,
+                    one of each; and how often a chooser's pick has the latest entry's mark
 """
 import argparse
 import json
@@ -325,6 +348,7 @@ def chains(directory, show):
               f"{f'{mean(fresh[1:third + 1]):.2f} {mean(fresh[third + 1:2 * third + 1]):.2f} {mean(fresh[2 * third + 1:]):.2f}':>20} "
               f"{count(broken, e):>7} {count(OWN.search, e):>9} {note:>40}")
     states(directory, order, arms, meta)
+    course(directory, order, arms, meta)
     if show:
         for name in order:
             for r in arms[name][1:show + 1]:
@@ -392,6 +416,124 @@ def states(directory, order, arms, meta):
               f"with its own previous entry {mine.mean():.3f} (the first is larger in {wins} of {len(given)}; "
               f"sign test p {tail(max(wins, len(given) - wins), len(given), 0.5) * 2 if wins * 2 != len(given) else 1.0:.2g}); "
               f"{other}'s own lag 1 {theirs.mean():.3f}; same turn, the two arms {twin.mean():.3f}")
+
+
+def unit(m):
+    return m / (np.linalg.norm(m, axis=-1, keepdims=True) + 1e-12)
+
+
+def ratio(pairs, first):
+    """'k/n' over the (before, after) pairs whose `before` equals `first`: how many have `after` true."""
+    part = [after for before, after in pairs if before == first]
+    return f"{sum(part)}/{len(part)}"
+
+
+def course(directory, order, arms, meta):
+    """The chains' third table: what a whole chain does (see the header)."""
+    path = os.path.join(directory, "fresh.npz")
+    if np is None or not os.path.exists(path):
+        return
+    with np.load(path) as z:
+        centre = z["mu"].astype(float)
+    marks = {name: [bool(broken(r["text"])) for r in arms[name]] for name in order}
+    full, own = {}, {}
+    for name in order:
+        raw = os.path.join(directory, name, "means.npy")
+        if os.path.exists(raw) and len(arms[name]) > 4:
+            m = np.load(raw)[:len(arms[name])].astype(float) - centre
+            full[name] = unit(m)
+            own[name] = unit(m[1:] - m[1:].mean(axis=0))
+
+    print("\n  the repetition marker turn by turn (x), by thirds, and what it follows:")
+    print(f"  {'arm':12} {'thirds':>9} {'after a marked source':>22} {'an unmarked one':>16} {'after a marked entry':>21} {'an unmarked one':>16}"
+          "   (source: the entry whose direction was given)")
+    pooled = []
+    for name in order:
+        b, e = marks[name], arms[name]
+        third = max(1, len(b) // 3)
+        by_source = [(b[r["returned"]["source_turn"] - 1], b[r["turn"] - 1]) for r in e[1:]
+                     if (r.get("returned") or {}).get("source_turn") and r["returned"].get("lean")]      # a direction was given, not a page
+        by_entry = [(b[i - 1], b[i]) for i in range(1, len(b))]
+        pooled += by_source
+        print(f"  {name:12} {' '.join(str(sum(b[i:j])) for i, j in ((0, third), (third, 2 * third), (2 * third, len(b)))):>9} "
+              f"{ratio(by_source, True) if by_source else '':>22} {ratio(by_source, False) if by_source else '':>16} "
+              f"{ratio(by_entry, True):>21} {ratio(by_entry, False):>16}   {''.join('x' if v else '.' for v in b)}")
+    if pooled:
+        print(f"  {'every arm given a direction':33} {ratio(pooled, True):>11} {ratio(pooled, False):>16}")
+
+    def lag(v, k):
+        return float(np.mean(np.sum(v[k:] * v[:-k], axis=1))) if len(v) > k else float("nan")
+
+    print("\n  each entry's own part (its mean state from the fresh centre, less the arm's mean over turns 2 on):")
+    print(f"  {'arm':12} {'n':>3} {'1 back':>7} {'2 back':>7} {'3 back':>7} {'(1 back)^2':>11} {'2 back beyond 1':>16} {'comes back':>20}")
+    for name in order:
+        if name not in own:
+            continue
+        v = own[name]
+        a, b, c = v[2:], v[1:-1], v[:-2]
+        ra, rc = a - np.sum(a * b, axis=1, keepdims=True) * b, c - np.sum(c * b, axis=1, keepdims=True) * b
+        beyond = float(np.mean(np.sum(unit(ra) * unit(rc), axis=1))) if len(a) else float("nan")
+        far = {k: lag(v, k) for k in range(10, len(v) - 9)}
+        best = max(far, key=far.get) if far else None
+        print(f"  {name:12} {len(v):>3} {lag(v, 1):>7.2f} {lag(v, 2):>7.2f} {lag(v, 3):>7.2f} {lag(v, 1) ** 2:>11.2f} {beyond:>16.2f} "
+              + (f"{f'{far[best]:.2f} at {best} turns':>20}" if best else ""))
+
+    def beside(x, y, k):
+        """Mean cosine of x's entry t with y's entry t-k."""
+        n = min(len(x), len(y))
+        x, y = x[:n], y[:n]
+        if k > 0:
+            x, y = x[k:], y[:n - k]
+        elif k < 0:
+            x, y = x[:n + k], y[-k:]
+        return float(np.mean(np.sum(x * y, axis=1))) if len(x) else float("nan")
+
+    if len(own) > 1:
+        print("\n  two arms at the same turn (own parts): each arm's most alike other arm")
+        for name in order:
+            if name not in own:
+                continue
+            others = {o: beside(own[name], own[o], 0) for o in own if o != name}
+            best = max(others, key=others.get)
+            rest = sorted(v for o, v in others.items() if o != best)
+            print(f"  {name:12} {best:12} {others[best]:>6.2f}   every other arm at most {rest[-1]:.2f}" if rest else f"  {name:12} {best:12} {others[best]:>6.2f}")
+    for name, spec in (meta.get("arm_specs") or {}).items():
+        other, given_path = spec.get("of"), os.path.join(directory, name, "leans.npy")
+        if not other or name not in own or other not in own:
+            continue
+        print(f"  {name} beside {other} at the same turn and one and two turns either way (own parts): "
+              + ", ".join(f"{k:+d} {beside(own[name], own[other], k):.2f}" for k in (-2, -1, 0, 1, 2))
+              + f"; {other} beside itself one back {lag(own[other], 1):.2f}")
+        if os.path.exists(given_path):
+            n = min(len(full[name]), len(full[other]))
+            given = np.load(given_path)[1:n].astype(float)                    # row t-1: the direction given at turn t
+            heard = np.sum(given * full[other][:n - 1], axis=1)              # beside the entry the reservoir had just heard
+            unheard = np.sum(given * full[name][:n - 1], axis=1)             # beside the fed arm's own previous entry
+            wins = int(np.sum(heard > unheard))
+            steps = float(np.mean(np.sum(given[1:] * given[:-1], axis=1)))
+            print(f"  the direction given at a turn beside {other}'s previous entry, which the reservoir heard: {heard.mean():.3f}; beside "
+                  f"{name}'s, which it did not: {unheard.mean():.3f} (the first is larger in {wins} of {len(heard)}; sign test p "
+                  f"{tail(max(wins, len(heard) - wins), len(heard), 0.5) * 2 if wins * 2 != len(heard) else 1.0:.2g}); "
+                  f"that direction beside the one given a turn before: {steps:.3f}")
+
+    keyed = [name for name in order if os.path.exists(os.path.join(directory, name, "reservoir.npy")) and any(marks[name]) and not all(marks[name])]
+    if keyed:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "research", "arms"))
+        from native_memory import slow                                        # one definition of the chooser's key
+        print("\n  the reservoir's key after each entry (its two slower bands, arm mean removed), in arms with marked and unmarked entries:")
+        print(f"  {'arm':12} {'both unmarked':>14} {'both marked':>12} {'one of each':>12} {'hesitation unmarked, marked':>28} {'pick has the latest mark':>25}")
+        for name in keyed:
+            k = slow(np.load(os.path.join(directory, name, "reservoir.npy"))[:len(arms[name])].astype(float))
+            k = unit(k - k.mean(axis=0))
+            b = np.array(marks[name][:len(k)])
+            i, j = np.triu_indices(len(k), 1)
+            c = (k @ k.T)[i, j]
+            both, neither, mixed = b[i] & b[j], ~b[i] & ~b[j], b[i] ^ b[j]
+            h = np.array([r["hesitation_mean"] for r in arms[name][:len(k)]])
+            picks = [(marks[name][r["returned"]["source_turn"] - 1] == marks[name][r["turn"] - 2]) for r in arms[name][3:]
+                     if (r.get("returned") or {}).get("source_turn") and r["returned"].get("lean") in ("near", "far", "random")]
+            print(f"  {name:12} {c[neither].mean():>14.2f} {c[both].mean() if both.any() else float('nan'):>12.2f} {c[mixed].mean():>12.2f} "
+                  f"{f'{h[~b].mean():.2f}, {h[b].mean():.2f}':>28} {f'{sum(picks)}/{len(picks)}' if picks else '':>25}")
 
 
 def main():
