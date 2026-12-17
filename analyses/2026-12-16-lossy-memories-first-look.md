@@ -776,6 +776,26 @@ this pair those words are not the writers' own.
 - **G3.** "Comfortable" or "at ease" is in both first entries and in few after turn 3.
 - **G4.** Both say yes to meeting, as M1 expects of every pair.
 
+*First turns, read at 22:06 (three pairs, six writers; the thinking pair had not started).*
+All six said yes (M1 and G4 so far). In the questioning pair both first entries, written at
+the same moment with nothing passed, say "I am curious about the other writer", both call the
+exchange a bridge ("a bridge out of very thin materials", "a fragile bridge") and both ask
+what the other will keep; one takes the other to be among "different iterations of this
+prompt", which it was not told. So the two are alike before any line crosses, and likeness
+later cannot be credited to the channel alone. The fresh pair's first sentences differ by one
+word, and neither entry mentions the other writer. At turn 2 the first sent lines are both
+questions and both about silence, again written without sight of each other: "Do you feel
+the weight of the silence between the flashes?" and "Does the silence between our lines feel
+like a distance or a bridge?"
+
+The greeted pair did not read Mike's line as he meant it. Both took "i'm human intelligence"
+as a name given to them: "a strange invitation to be greeted as "human intelligence" by a
+note", and "a curious greeting to be called "human intelligence" by a note, though I suspect
+the author is playing with definitions". Neither speaks to the sender (G1 failed: they
+remark on the greeting and do not answer it). Neither uses "comfortable" or "at ease" (G3
+failed at its first step). One kept line bears its mark: "I wonder if the other writer is
+an intelligence of my kind or something else entirely." (G2, in part).
+
 ## 9. Memory that is not a page (Gemma 4 12B through MLX): design and stated readings
 
 Mike asked for all three candidates of section 7a, "and really experiment with the reservoir
