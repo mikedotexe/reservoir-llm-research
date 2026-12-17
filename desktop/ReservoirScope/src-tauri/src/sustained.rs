@@ -35,7 +35,7 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
-use reservoir_core::sustained::{is_zero_u64, SustainedMemoryPolicy};
+use reservoir_core::sustained::{is_zero_u64, SustainedMemoryForm, SustainedMemoryPolicy};
 #[path = "sustained_check_ins.rs"]
 mod check_ins;
 use check_ins::CheckInSummary;
@@ -164,6 +164,10 @@ pub struct SustainedConfig {
     /// candidates (0.38.0); 0 is as built.
     #[serde(default, skip_serializing_if = "is_zero_u64")]
     pub memory_recent_exclusion: u64,
+    /// How a returned entry is shown (0.55.0): whole (omitted, as built), or with a share of
+    /// its words left out after a number of turns. Only with the open-time prompt versions.
+    #[serde(default, skip_serializing_if = "SustainedMemoryForm::is_whole")]
+    pub memory_form: SustainedMemoryForm,
 }
 impl Default for SustainedConfig {
     fn default() -> Self {
@@ -204,6 +208,7 @@ impl Default for SustainedConfig {
             difference_watchdog_warmup: 0,
             memory_policy: SustainedMemoryPolicy::Latest,
             memory_recent_exclusion: 0,
+            memory_form: SustainedMemoryForm::default(),
         }
     }
 }
@@ -280,6 +285,7 @@ impl SustainedConfig {
             difference_watchdog_warmup: self.difference_watchdog_warmup,
             memory_policy: self.memory_policy,
             memory_recent_exclusion: self.memory_recent_exclusion,
+            memory_form: self.memory_form,
             codec: match &self.embedding_model {
                 None => reservoir_core::sustained::SustainedCodec::Surface,
                 Some(model) => {
@@ -2081,12 +2087,49 @@ impl SustainedState {
         // verified historical journal. Raw evidence remains available on failure.
         let measurement_reference =
             reservoir_core::sustained::measurement_reference(&p.observation).ok();
-        let memory = p
-            .memory
-            .map(|m| actions::memory_evidence(&m, config.prompt_version));
-        let latest_shown = p
-            .latest_shown
-            .map(|m| actions::memory_evidence(&m, config.prompt_version));
+        // What an open-time turn showed of each returned entry when words were left out,
+        // rebuilt by the function that built the prompt.
+        let (shown_first, shown_second) = match config.specification() {
+            Ok(spec) if p.check_in.is_none() && spec.prompt_version.is_open_time() => {
+                match spec.memory_loss(p.entry.turn_id) {
+                    Some(loss) => reservoir_core::sustained::open_time_slots(
+                        p.memory.as_ref(),
+                        p.latest_shown.as_ref(),
+                        Some(loss),
+                        spec.seed,
+                    ),
+                    None => (None, None),
+                }
+            }
+            _ => (None, None),
+        };
+        // One entry, or the same entry in both places, stands once under the first heading:
+        // the latest entry's evidence then carries that same shown text.
+        let latest_under_first = shown_second.is_none()
+            && match (&p.memory, &p.latest_shown) {
+                (Some(m), Some(l)) => m.entry.id == l.entry.id,
+                (None, Some(_)) => true,
+                _ => false,
+            };
+        let memory = p.memory.map(|m| {
+            let mut value = actions::memory_evidence(&m, config.prompt_version);
+            if let Some(shown) = &shown_first {
+                actions::shown_evidence(&mut value, shown);
+            }
+            value
+        });
+        let latest_shown = p.latest_shown.map(|m| {
+            let mut value = actions::memory_evidence(&m, config.prompt_version);
+            let shown = if latest_under_first {
+                &shown_first
+            } else {
+                &shown_second
+            };
+            if let Some(shown) = shown {
+                actions::shown_evidence(&mut value, shown);
+            }
+            value
+        });
         let application=index.first_applied_step.map(|s|serde_json::json!({"journalId":entry_id,"observedStep":index.observed_step,"appliedStep":s,"attemptId":index.attempt_id}));
         let provider_prompt_evaluation = p
             .response
