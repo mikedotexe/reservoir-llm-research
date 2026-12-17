@@ -401,7 +401,7 @@ below ("ends asking you") and in point 6 above.
 | asks a question of no one, 31B | 17 of 18 | 5 | 11 | 5 |
 | asks a question of no one, 12B | 16 of 16 | 4 | 3 | 12 |
 | says "I feel", 31B | 18 of 18 | 3 | 9 | 9 |
-| says "I feel", 12B | 16 of 16 | 4.5 | 2 | 11 |
+| says "I feel", 12B | 16 of 16 | 4.5 | 2 | 10 |
 | turns on the "I", 31B | 13 of 18 | 19 | 7 | 6 |
 | turns on the "I", 12B | 15 of 16 | 6 | 6 | 6 |
 
@@ -412,12 +412,10 @@ As printed by the probe:
      asks no one first comes after the first question about what to do in 8 runs, before it in 7, the same turn in 0; before the first "I" marker in 10 runs, after it in 1, the same turn in 1
      ends asking you: last third against first, higher in 4 runs and lower in 12. Pooled over the runs: of 320 entries that turn on the "I" or ask no one, 151 end asking you (0.47); of the other 1252, 474 (0.38). Run by run (at least five entries of each kind): lower among the first kind in 4, higher in 9.
      first turn, median over the runs that have the marker: asks what to do 5.0 (15 runs), turns on the "I" 19.0 (13), says "I feel" 3.0 (18), asks no one 5.0 (17)
-     kept lines of open-time-kept-line-fresh-gemma4-31b (2), in order of turn: form, then names a self, then a word of experience
-12B  runs of 59 entries or more: 16. Last third against first third: asks what to do, higher in 2 and lower in 13; turns on the "I", higher in 6 and lower in 6; says "I feel", higher in 2 and lower in 11; asks no one, higher in 3 and lower in 12.
+12B  runs of 59 entries or more: 16. Last third against first third: asks what to do, higher in 2 and lower in 13; turns on the "I", higher in 6 and lower in 6; says "I feel", higher in 2 and lower in 10; asks no one, higher in 3 and lower in 12.
      asks no one first comes after the first question about what to do in 14 runs, before it in 0, the same turn in 1; before the first "I" marker in 9 runs, after it in 1, the same turn in 5
-     ends asking you: last third against first, higher in 8 runs and lower in 8. Pooled over the runs: of 713 entries that turn on the "I" or ask no one, 385 end asking you (0.54); of the other 1296, 394 (0.30). Run by run (at least five entries of each kind): lower among the first kind in 1, higher in 13.
+     ends asking you: last third against first, higher in 8 runs and lower in 8. Pooled over the runs: of 713 entries that turn on the "I" or ask no one, 385 end asking you (0.54); of the other 1297, 394 (0.30). Run by run (at least five entries of each kind): lower among the first kind in 1, higher in 13.
      first turn, median over the runs that have the marker: asks what to do 1.0 (15 runs), turns on the "I" 6.0 (15), says "I feel" 4.5 (16), asks no one 4.0 (16)
-     kept lines of open-time-kept-line-gemma4-12b (101), in order of turn: form, then names a self, then a word of experience
 ```
 
 ## Entries in this manner from the runs still going (a first pick, for Mike to mark)
