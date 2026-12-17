@@ -47,7 +47,7 @@ export default function OpenTimeSetup({ disabled, blocked, onStart, modelsApi }:
           : <label>Model · exact name<input value={choices.model} placeholder="gemma4:12b" spellCheck={false} autoComplete="off" onChange={event => patch({ model: event.target.value })}/></label>}
       </div>
       {inventoryError && <p role="alert" className="my-reservoir-error">{inventoryError}</p>}
-      <p className="my-reservoir-small">Finding models reads the local server’s list. It starts nothing, downloads nothing and generates no text.</p>
+      <p className="my-reservoir-small">Finding models reads the local server’s list. It starts nothing, downloads nothing and generates no text. Pick a model that writes; an embedding model in the list cannot.</p>
     </fieldset>
     <fieldset disabled={disabled}>
       <legend>2 · The note it is given, every turn</legend>

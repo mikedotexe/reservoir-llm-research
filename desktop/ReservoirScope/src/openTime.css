@@ -7,7 +7,8 @@
 .open-time-model { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: end; }
 .open-time-model label { display: grid; gap: 6px; font-size: 12px; }
 .open-time-setup :is(input[type="text"], input:not([type]), input[type="number"], select) { background: #0c1720; color: #dcebef; border: 1px solid var(--line, #2b3a52); padding: 9px; min-width: 0; font-size: 13px; }
-.open-time-model :is(input, select) { width: 100%; box-sizing: border-box; }
+.open-time-model :is(input, select) { width: 100%; box-sizing: border-box; min-height: 38px; }
+.open-time-model select { appearance: none; -webkit-appearance: none; border-radius: 0; }
 .open-time-option { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 12px; margin-bottom: 6px; border: 1px solid var(--line, #2b3a52); cursor: pointer; }
 .open-time-option:has(input:checked) { border-color: var(--accent, #91baff); background: #14243c; }
 .open-time-option input { width: auto; margin-top: 3px; }

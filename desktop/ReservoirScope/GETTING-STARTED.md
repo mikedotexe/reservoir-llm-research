@@ -5,8 +5,47 @@ then read it with some curiosity. You do not need to understand the reservoir's
 math to begin. Plan for **up to 30 minutes of running time**, after installation
 and model setup, plus a few minutes to read.
 
-These instructions describe **0.48.0 source**. If you received the older 0.27.0
+**Since 0.55.0 the shortest way in is the Open time card**, described first below. The
+numbered sections after it describe the longer route through **All settings**, written
+for 0.48.0 and still accurate once that form is opened. If you received the older 0.27.0
 candidate 04 package, follow its [install guide](PREVIEW-START.md).
+
+## Open time: a model, a note, and what comes back
+
+Build and open the app as in section 1, and have Ollama running with a model installed
+as in section 2. Then, on the **Open time** card that the app opens on:
+
+1. Choose **Find installed models** and pick one. This reads your local server's list;
+   it starts nothing, downloads nothing and generates no text.
+2. Choose **the note** the model is given every turn. There are three: the open note,
+   the same note under a standing text, and a note that says the reader has stepped
+   away. Their exact words are on the card.
+3. Choose **what comes back each turn**: the last entry, an older entry the reservoir
+   recalls, or both.
+4. Choose **what happens to it**: it stays whole, or after a turn you name about 3 or
+   about 6 words in 10 go missing, a different draw each turn. Nothing tells the model
+   that words are missing.
+5. Choose **how many entries**, then **Create and start**.
+
+An entry is due every 30 reservoir steps, one step a second, plus the time your model
+takes to write: forty entries are twenty minutes of reservoir time and as much again, or
+more, of writing.
+
+**Exactly what the model is sent** on the card shows the system message (none, unless
+you chose the standing text), the first turn and every later turn. No measurement,
+number or description of the reservoir is sent. The reservoir still hears every entry:
+it is drawn beside the journal, and when you let it recall, it chooses which older entry
+comes back.
+
+Under the journal, **Progression** lists one row per entry: five markers of its wording
+(a question about what to do, a question put to no one, the "I" or the self taken as a
+word, "I feel" and its kin, an entry that ends by asking you), a line to read it by, and
+what had come back to the writer on that turn. The row where words start going missing
+is set off. Click a line to open that entry. Each entry's **Evidence** shows the exact
+prompt, and under a lossy form both the entry as written and the text that was shown.
+
+The markers count wording and nothing more; read the entries. [What 0.55.0 added, its
+checks and its limits](RELEASE-0.55.0.md).
 
 ## 1. Open the app
 
@@ -28,8 +67,8 @@ Use your Python 3.12+ command if `python3` is older, and set `PYTHON` for the Ta
 build as described in [Building](BUILDING.md#choosing-python). The first compile
 takes longer than later launches. Keep the development terminal open.
 
-The app opens on **Study**, a walkthrough of a completed experiment. Select
-**My reservoir** to start your own journal. For a quick look without any model,
+The app opens on **My reservoir**. **Study**, one tab away, is a walkthrough of a
+completed experiment. For a quick look without any model, open **All settings**,
 leave **Offline example writing** selected, choose **Create my reservoir**, then
 **Start**. Those entries are scripted examples.
 
@@ -52,7 +91,7 @@ writing. The same model tag can also change over time, so the tag alone does not
 guarantee an exact research reproduction.
 [Ollama CLI reference](https://docs.ollama.com/cli) · [model page](https://ollama.com/library/gemma4:12b).
 
-In **My reservoir**:
+In **My reservoir**, under **All settings**:
 
 1. Under **Writing source**, choose **My local Ollama model**.
 2. Enter your **Local server address**, usually `http://127.0.0.1:11434`, and the

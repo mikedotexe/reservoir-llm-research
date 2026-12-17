@@ -1,5 +1,12 @@
 # Reservoir Scope · current candidates
 
+**December 17 open time:** local 0.55.0 on the branch `scope-open-time` puts the
+December open-time notes, words going missing and the reservoir's recall of an older
+entry on the app's first screen, with a Progression panel. It is a development version:
+not merged, not packaged, not a candidate. The frozen instrument (0.39.0), the sharing
+candidate (0.27.0 candidate 04) and the 0.54.0 integration package below are unchanged.
+[Release record](../desktop/ReservoirScope/RELEASE-0.55.0.md).
+
 **November 16 API finalization:** macOS cold/warm deep-link dispatch passed for
 the extracted 0.54.0 integration app; Mike authorized publishing merged `main`.
 Notarization still needs a Developer ID identity and Apple credentials. Ongoing

@@ -92,7 +92,9 @@ If Mike gave you a packaged build instead of this checkout, follow its
    ([BUILDING.md](desktop/ReservoirScope/BUILDING.md)). The first compile takes a few
    minutes. Keep the terminal open.
 
-3. The app opens on **Study**, a walkthrough of one experiment. Click **My reservoir**.
+3. The app opens on **My reservoir**. Its first card, **Open time**, is the shortest way
+   to a run ([guide](desktop/ReservoirScope/GETTING-STARTED.md)). For the recipe below,
+   open **All settings** under it.
 
 ![Setting up a session](docs/images/readme-setup.png)
 

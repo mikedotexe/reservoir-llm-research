@@ -38,9 +38,11 @@ Use Python 3.12+ for both staging and the build's resource checks. Staging downl
 the pinned runtime assets required by the app bundle, but no model. The first
 compile may take a while. Keep the terminal running during development.
 
-The app opens on **Study**. Select **My reservoir** for your journal, or **Guided
-tour** to explore without a model. Offline example writing is also available in
-My reservoir; its entries are scripted and labelled as such.
+The app opens on **My reservoir**, whose first card is **Open time** (0.55.0): pick an
+installed Ollama model, a note, what comes back and how long, then **Create and start**.
+Every other option is under **All settings**, including offline example writing, whose
+entries are scripted and labelled as such. **Study** and **Guided tour** are one tab away
+and need no model.
 
 ## What is in the app?
 

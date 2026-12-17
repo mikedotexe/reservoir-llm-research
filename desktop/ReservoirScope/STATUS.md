@@ -1,5 +1,15 @@
 # Reservoir Scope: current status and next work
 
+**December 17, 2026 · 0.55.0 open time (local, branch `scope-open-time`).** The app
+opens on My reservoir with an **Open time** card: an installed Ollama model, one of
+three notes, what comes back each turn (the last entry, an older entry the reservoir
+recalls, or both), words going missing after a chosen turn, and a length. A
+**Progression** panel reads the run as a sequence with five wording markers held to the
+research probe. Six frozen prompt versions and a `memoryForm` field; every earlier
+specification keeps its bytes. Not merged or packaged; the frozen instrument and the
+0.54.0 package are unchanged. [Release record](RELEASE-0.55.0.md) ·
+[First steps](GETTING-STARTED.md).
+
 **November 16 · URL dispatch verified; source publication authorized.** The
 extracted 0.54.0 integration app passed cold/warm macOS deep links through the
 registered handler, including exact-entry selection and rejection of mutation

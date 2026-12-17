@@ -3061,7 +3061,7 @@ dependencies = [
 
 [[package]]
 name = "reservoir-scope-desktop"
-version = "0.54.0"
+version = "0.55.0"
 dependencies = [
  "axum",
  "libc",
