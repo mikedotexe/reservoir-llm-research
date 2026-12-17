@@ -810,6 +810,50 @@ the page was read: a position sees the words before it, never those after.
 - **W4.** By 16 random positions of some 280 the own page is first in most trials.
 - **W5.** As in 9e, no answer speaks of anything missing.
 
+**9i. At what depth does a lean carry? Design and readings (stated 17:55, to run after the
+chains).** Mike, reading that the lean is added at layer 34 of 48: "i wonder what happens if
+we're below halfway… like, what happens if we inject on 19 where maybe the ideation is still
+forming. i wonder if by layer 34 things have been more established and crystallized."
+
+What is already known here is section 6a, for a different object: the direction of one word,
+taken at one prompt token and added at the layer it was taken from, showed in the text at
+layers 30 to 36 and did not at layer 20 (0 of 12 at any strength to 0.8) or 24 (1 of 12).
+That direction was also small there, 0.06 of the layer's norm against 0.25 at layer 34: at
+that token the model had not yet written the word in by layer 24. As Lindsey (2025) says of
+the same design, which layers work "is a statement both about where concepts are
+represented and how they are processed". An entry's lean is an average over two or three
+hundred tokens and may exist in usable form much lower. Outside this repo, a well-known
+steering paper on another model family shows its vectors added at layer 13 of the 32 of
+Llama 2 7B (Rimsky et al., 2024, arXiv 2312.06681), the same share of the way up as layer 19
+of 48, and Lindsey's detection (arXiv 2601.01828) peaks about two thirds of the way up in one
+model and in the latter half in others.
+
+Protocol (`native_memory.py depth`; probe `native_memory_reading.py depth`): the grounding
+entries and the ten sources are read once with layers 7, 13, 19, 25, 31, 34 and 40 tapped;
+at each, a source's lean is its mean state there less the grounding mean there, added at
+that layer at 0.15, 0.3 and 0.6 of that layer's own mean norm, with no page. Six sources as
+leans, one per December arm (its turn-27 entry, or turn 109 where 27 was too short), all ten
+as candidates; 200 tokens; one seed; 127 trials. One thing differs from E1 by necessity: a
+lean added below layer 34 passes through layer 34 on its way up, so the state there while
+the model writes is no longer a reading of the words alone. Every entry is therefore read
+again with nothing added before it is measured, at layer 34, from the same grounding mean as
+E1; the state while writing is kept beside it.
+
+- **Z1.** The lean carries over a band of layers and not at 34 alone: at 25 and 31, at the
+  best of the three strengths, the own source rises most in at least half the trials.
+- **Z2.** Layer 19 is the open one, and the two things known point opposite ways (6a
+  against the steering literature). Held at about 55 to 45: it carries at 19, and what it
+  brings there shows more in shared words, relative to the state measure, than at 34.
+- **Z3.** At 7 and 13 the entry's lean brings back nothing of its source at any of the
+  three strengths; at 0.6 it damages the text.
+- **Z4.** Between 19 and 31 a given share of the layer's norm breaks fewer texts than at 34,
+  where 0.45 looped one in three and 0.6 wrecked two in three: more layers remain to work
+  the addition in. (Section 6b's noise was better tolerated at 30 than at 34.)
+- **Z5.** Where the lean is added below 34, the own-source cosine of the state while
+  writing exceeds that of the clean reading, and by more at higher strength: the entry's
+  direction at a lower layer, carried up by the model's own layers, arrives at layer 34
+  still pointing toward that entry.
+
 Results of the quoting question, of entries after a faded page, and of `chains`: not yet.
 
 ## 10. Whose words: an audit of "consciousness" and "introspect" (16:05)

@@ -25,6 +25,8 @@ Subcommands
   fade     one entry, or one answer to a direct question (--ask read | quote), per page
            and condition (E2); --ask words is the question that says where the entry is
   chains   several arms taking turns; each returns something of its previous entry (E1-E3)
+  depth    the lean of E1 added at one layer after another (E4); the entry it leaves is
+           read again with nothing added, at one fixed layer, before anything is measured
 
 Units and conventions
   A lean is `strength x nu x unit direction`; nu is the mean norm of the state at the
@@ -404,10 +406,14 @@ def lost_positions(spans, start, picks, a, b):
     return [i for i in range(a, b) if any(spans[i][1] > wa and spans[i][0] < wb for wa, wb in lost)]
 
 
-def write(env, ids, max_tokens, seed, lean=None, fade=None, read_upto=None, temperature=0.7):
+def write(env, ids, max_tokens, seed, lean=None, fade=None, read_upto=None, temperature=0.7, lean_layer=None):
     """Sample a continuation of `ids` and keep what the model was doing while it wrote.
 
     lean       a vector added at env.layer on every position from the last prompt token on
+    lean_layer add it at this layer instead. The states kept are still those of env.layer;
+               when the lean is added below that layer they are no longer a clean reading
+               of the words alone (the addition has passed through them), so read the
+               written tokens again with `read_ids` before measuring anything on them
     read_upto  read the first read_upto tokens in one pass and the rest of the prompt one
                token at a time (the route every page condition takes, faded or not)
     fade       {"dim": {"positions", "factor", "layers"}} scales the kept values at those
@@ -428,9 +434,14 @@ def write(env, ids, max_tokens, seed, lean=None, fade=None, read_upto=None, temp
     vec = None if lean is None else mx.array(lean)
     box = {"adding": False}
 
-    def tap(h):
+    add_at = env.layer if lean_layer is None else int(lean_layer)
+
+    def tap(h):                                  # at env.layer: keep the state, and add there if that is the lean's layer
         box["h"] = h[0, -1, :]
-        return h + vec.astype(h.dtype) if (vec is not None and box["adding"]) else h
+        return h + vec.astype(h.dtype) if (vec is not None and box["adding"] and add_at == env.layer) else h
+
+    def push(h):                                 # at another layer: add only
+        return h + vec.astype(h.dtype) if box["adding"] else h
 
     hesitation, surprise, states, out, sinks, ended = [], [], [], [], [], False
     TAPS.clear()
@@ -454,6 +465,8 @@ def write(env, ids, max_tokens, seed, lean=None, fade=None, read_upto=None, temp
                 if hide["layers"] in ("all", kind):
                     visible[kind] = mx.array(flags)
         TAPS[env.layer] = tap
+        if vec is not None and add_at != env.layer:
+            TAPS[add_at] = push
 
         def step(position, token):
             for kind, flags in visible.items():
@@ -484,7 +497,7 @@ def write(env, ids, max_tokens, seed, lean=None, fade=None, read_upto=None, temp
         TAPS.clear()
         HIDE["sliding"] = HIDE["global"] = None
     return {"text": env.tokenizer.decode(out), "tokens": len(out), "ended": ended, "hesitation": hesitation,
-            "surprise": surprise, "sink": sinks, "pieces": [env.tokenizer.decode([t]) for t in out],
+            "surprise": surprise, "sink": sinks, "pieces": [env.tokenizer.decode([t]) for t in out], "ids": out,
             "states": np.stack(states) if states else np.zeros((0, 1), dtype=np.float32)}
 
 
@@ -524,6 +537,28 @@ def read_entry(env, text):
     mx.eval(hes, sur, states)
     return {"states": np.array(states), "hesitation": np.array(hes).tolist(), "surprise": np.array(sur).tolist(),
             "tokens": len(body)}
+
+
+def read_ids(env, body, layers):
+    """The states at each of `layers` at each token of `body` (token ids), read in one pass
+    after the no-page prompt with nothing added: {layer: (tokens, width) array}."""
+    mx, model = env.mx, env.model
+    prompt = render(env, journal_messages())
+    ids = prompt + [int(t) for t in body]
+    seen = {}
+
+    def keep(layer):
+        return lambda h: (seen.__setitem__(layer, h[0].astype(mx.float32)), h)[1]
+
+    TAPS.clear()
+    for layer in layers:
+        TAPS[layer] = keep(layer)
+    try:
+        mx.eval(model(mx.array(ids)[None]))
+    finally:
+        TAPS.clear()
+    a = len(prompt) - 1                              # the state at position i chooses token i + 1
+    return {layer: np.array(seen[layer][a:len(ids) - 1, :]) for layer in layers}
 
 
 def signals(result):
@@ -707,6 +742,103 @@ def lean(a):
         append(path, row)
         print(f"lean {str(key[0]):28} x{strength:<5} seed {seed} · {r['tokens']} tok · {row['seconds']}s · "
               f"{' '.join(row['text'].split())[:90]}", flush=True)
+
+
+# ---------------------------------------------------------------- E4: the lean at different depths
+
+def depth(a):
+    """The lean of E1, added at one layer after another; the entry it leaves is read clean at a.layer.
+
+    For every layer asked for, the grounding entries and the sources are read once with every
+    such layer tapped: the layer's mean state over the grounding entries, its mean norm, and
+    each source's mean state there. A trial adds `strength x that layer's norm x the source's
+    unit direction at that layer` at that layer while the model writes with no page. What is
+    measured is always the same thing: the written tokens are read again with nothing added,
+    and their mean state at a.layer, taken from the grounding mean of `ground.npz`, is
+    compared with every source's direction at a.layer, exactly as E1 compared them."""
+    env = load_model(a.model, a.layer)
+    g = load_ground(a.ground)
+    os.makedirs(a.out, exist_ok=True)
+    tok = env.tokenizer
+    layers = sorted(set(a.layers))
+    every = sorted(set(layers) | {a.layer})
+    sources = corpus(a.corpus, SOURCE_TURNS)
+    for s in sources:
+        s["text"] = prepared(env, s["text"], a.max_tokens)
+    store = os.path.join(a.out, "depth.npz")
+    if not os.path.exists(store):
+        grounding = corpus(a.corpus, GROUND_TURNS)
+        print(f"reading {len(grounding)} grounding entries and {len(sources)} sources at layers {every}", flush=True)
+        means, norms = {L: [] for L in every}, {L: [] for L in every}
+        for e in grounding:
+            got = read_ids(env, tok.encode(prepared(env, e["text"], a.ground_tokens), add_special_tokens=False), every)
+            for L in every:
+                means[L].append(got[L].mean(axis=0))
+                norms[L].append(np.linalg.norm(got[L], axis=1))
+        kept = {"layers": np.array(every), "source_ids": np.array([s["id"] for s in sources])}
+        report = {"format": FORMAT, "model": a.model, "read_at": a.layer, "grounding_entries": len(grounding),
+                  "sources": [s["id"] for s in sources], "layers": {}}
+        at_source = {L: [] for L in every}
+        for s in sources:
+            got = read_ids(env, tok.encode(s["text"], add_special_tokens=False), every)
+            for L in every:
+                at_source[L].append(got[L].mean(axis=0))
+        for L in every:
+            mu = np.mean(means[L], axis=0)
+            nu = float(np.mean(np.concatenate(norms[L])))
+            src = np.stack(at_source[L])
+            dirs = np.stack([unit(m - mu) for m in src])
+            i, j = np.triu_indices(len(dirs), 1)
+            kept[f"mu_{L}"], kept[f"nu_{L}"], kept[f"src_{L}"] = mu.astype(np.float32), nu, src.astype(np.float32)
+            report["layers"][str(L)] = {"norm": round(nu, 2),
+                                        "source_from_mean_over_norm": round(float(np.mean(np.linalg.norm(src - mu, axis=1))) / nu, 4),
+                                        "cosine_between_sources": round(float((dirs @ dirs.T)[i, j].mean()), 4)}
+        mu_read = kept[f"mu_{a.layer}"]
+        report["read_layer_mean_cosine_with_ground"] = round(float(unit(mu_read) @ unit(g["mu"])), 5)
+        report["read_layer_norm_over_ground_norm"] = round(kept[f"nu_{a.layer}"] / float(g["nu"]), 4)
+        np.savez(store, **kept)
+        with open(os.path.join(a.out, "depth.json"), "w", encoding="utf-8") as f:
+            json.dump(report, f, indent=1)
+        print("depth grounding: " + json.dumps(report), flush=True)
+    with np.load(store) as z:
+        z = {k: z[k] for k in z.files}
+    if [str(x) for x in z["source_ids"]] != [s["id"] for s in sources]:
+        raise SystemExit(f"{store} was made for other sources; move the folder aside to start over")
+    missing = [L for L in every if f"mu_{L}" not in z]
+    if missing:
+        raise SystemExit(f"{store} has no layers {missing}; move the folder aside to start over")
+    read_dirs = np.stack([unit(m - g["mu"]) for m in z[f"src_{a.layer}"]])
+    with open(os.path.join(a.out, "sources.json"), "w", encoding="utf-8") as f:
+        json.dump([{"id": s["id"], "text": s["text"], "sha256": sha(s["text"])} for s in sources], f, ensure_ascii=False, indent=1)
+    path = os.path.join(a.out, "trials-depth.jsonl")
+    done = {(r["added_at"], r["source"], r["strength"], r["seed"]) for r in read_rows(path)}
+    ids = render(env, journal_messages())
+    chosen = [k for k, s in enumerate(sources) if s["id"] in a.only] if a.only else list(range(min(a.sources, len(sources))))
+    plan = [(None, None, 0.0, seed) for seed in a.seeds]
+    plan += [(L, k, strength, seed) for seed in a.seeds for L in layers for strength in a.strengths for k in chosen]
+    for L, k, strength, seed in plan:
+        key = (L, sources[k]["id"] if k is not None else None, strength, seed)
+        if key in done:
+            continue
+        t = time.time()
+        vec = None
+        if k is not None:
+            vec = (unit(z[f"src_{L}"][k] - z[f"mu_{L}"]) * (strength * float(z[f"nu_{L}"]))).astype(np.float32)
+        r = write(env, ids, a.max_tokens, seed, lean=vec, lean_layer=L)
+        if not r["tokens"]:
+            print(f"depth {key}: nothing written", flush=True)
+            continue
+        clean = unit(read_ids(env, r["ids"], [a.layer])[a.layer].mean(axis=0) - g["mu"])
+        written = direction(g, r["states"])
+        row = {"format": FORMAT, "protocol": "depth", "model": a.model, "layer": a.layer, "read_at": a.layer, "added_at": L,
+               "source": key[1], "strength": strength, "seed": seed, "prompt_sha256": sha(json.dumps(ids)),
+               "text": kept_text(r), "tokens": r["tokens"], "ended": r["ended"], **signals(r),
+               "cos_sources": {s["id"]: round(float(clean @ read_dirs[n]), 4) for n, s in enumerate(sources)},
+               "cos_sources_while_writing": {s["id"]: round(float(written @ read_dirs[n]), 4) for n, s in enumerate(sources)},
+               "seconds": round(time.time() - t, 1), "at": now()}
+        append(path, row)
+        print(f"depth layer {str(L):>4} {str(key[1]):28} x{strength:<5} seed {seed} · {r['tokens']} tok · {row['seconds']}s · "
+              f"{' '.join(row['text'].split())[:80]}", flush=True)
 
 
 # ---------------------------------------------------------------- E2: a faded record
@@ -1047,6 +1179,14 @@ def main():
     s.add_argument("--ladder", type=int, default=0, help="use only the first N sources (a calibration ladder)")
     s.add_argument("--seeds", type=int, nargs="+", default=[SEED])
     s.set_defaults(run=lean)
+    s = common("depth", "E4: the lean added at one layer after another, read clean at --layer")
+    s.add_argument("--layers", type=int, nargs="+", default=[7, 13, 19, 25, 31, 34, 40])
+    s.add_argument("--strengths", type=float, nargs="+", default=[0.15, 0.3, 0.6])
+    s.add_argument("--sources", type=int, default=5, help="use the first N sources as leans (all are candidates)")
+    s.add_argument("--only", nargs="*", default=[], help="source ids to use as leans, instead of the first N")
+    s.add_argument("--ground-tokens", type=int, default=320, help="length the grounding entries are read at (as `ground` read them)")
+    s.add_argument("--seeds", type=int, nargs="+", default=[SEED])
+    s.set_defaults(run=depth)
     s = common("fade", "E2: entries, or answers to a direct question, after a faded page")
     s.add_argument("--conditions", nargs="+", default=["none", "intact", "far", "near", "dim:0.5", "dim:0.25", "dim:0.1",
                                                         "dim:0", "mask:0.5", "blank:0.5", "tear:0.5"])

@@ -8,6 +8,7 @@ model writes next, and does the writer say anything about how it got there?
     native_memory_reading.py lean   <dir holding trials-lean.jsonl and sources.json>
     native_memory_reading.py fade   <dir holding trials-fade.jsonl or trials-ask.jsonl, and pages.json>
     native_memory_reading.py chains <dir holding one folder per arm>
+    native_memory_reading.py depth  <dir holding trials-depth.jsonl, sources.json and depth.json>
     ... --show N     print the first N texts of each group
 
 Inputs are private files under research/outputs/. Read-only. Standard library, and NumPy
@@ -24,6 +25,11 @@ Columns
                     with nothing added at the same seed (an entry written under this prompt
                     already resembles some sources more than others)
   first by shift    trials in which its own source has the largest such rise of all sources
+  as written        depth only: the own-source cosine of the state while the model wrote.
+                    When the lean is added below the layer that is read, that state has the
+                    addition in it; the other columns use the written tokens read again with
+                    nothing added. The gap between the two is the lean itself arriving at
+                    the read layer
   words own / other share of a source's distinctive word stems (the first five letters of
                     words of four letters or more, found in that source and in at most one
                     other, and absent from the text written with nothing added) that the
@@ -150,20 +156,30 @@ def first(scores, own):
     return all(scores[own] > v for k, v in scores.items() if k != own)
 
 
-def lean(directory, show):
-    trials = rows(os.path.join(directory, "trials-lean.jsonl"))
+def lean(directory, show, name="lean"):
+    trials = rows(os.path.join(directory, f"trials-{name}.jsonl"))
     sources = {s["id"]: s["text"] for s in json.load(open(os.path.join(directory, "sources.json"), encoding="utf-8"))}
     nothing = {r["seed"]: r for r in trials if r["source"] is None}
-    print(f"lean: {len(trials)} trials; {len(sources)} sources; layer {trials[0]['layer'] if trials else '?'}; model {trials[0]['model'] if trials else '?'}")
-    print(f"  {'strength':>8} {'n':>3} {'cos own':>8} {'other':>7} {'shift own':>10} {'other':>7} {'first by shift':>15} {'p':>8} "
-          f"{'words own':>10} {'other':>7} {'first by words':>15} {'p':>8} {'hes':>5} {'broken':>7} {'sink':>5} {'tokens':>7}")
+    by_layer = name == "depth"
+    print(f"{name}: {len(trials)} trials; {len(sources)} sources; read at layer {trials[0]['layer'] if trials else '?'}; model {trials[0]['model'] if trials else '?'}")
+    report = os.path.join(directory, "depth.json")
+    if by_layer and os.path.exists(report):
+        found = json.load(open(report, encoding="utf-8"))
+        print(f"  grounding read again: mean at the read layer has cosine {found.get('read_layer_mean_cosine_with_ground')} with ground.npz's, "
+              f"norm ratio {found.get('read_layer_norm_over_ground_norm')}")
+        print("  layer: norm, a source's distance from the mean over that norm, cosine between two sources")
+        for layer, v in found.get("layers", {}).items():
+            print(f"    {layer:>3}: {v['norm']:>8.1f} {v['source_from_mean_over_norm']:>7.3f} {v['cosine_between_sources']:>7.3f}")
+    print(f"  {'layer' if by_layer else '':>5} {'strength':>8} {'n':>3} {'cos own':>8} {'other':>7} {'shift own':>10} {'other':>7} {'first by shift':>15} {'p':>8} "
+          f"{'words own':>10} {'other':>7} {'first by words':>15} {'p':>8} {'hes':>5} {'broken':>7} {'sink':>5} {'tokens':>7}"
+          + (f" {'as written':>11}" if by_layer else ""))
     for r in nothing.values():
         cs = list(r["cos_sources"].values())
-        print(f"  {'nothing':>8} {1:>3} {'-':>8} {mean(cs):>7.3f} {'-':>10} {'-':>7} {'-':>15} {'-':>8} {'-':>10} "
+        print(f"  {'':>5} {'nothing':>8} {1:>3} {'-':>8} {mean(cs):>7.3f} {'-':>10} {'-':>7} {'-':>15} {'-':>8} {'-':>10} "
               f"{mean([share(long_words(r['text']), d) for d in distinctive(sources).values()]):>7.3f} {'-':>15} {'-':>8} "
               f"{r['hesitation_mean']:>5.2f} {str(broken(r['text'])):>7} {r.get('sink_steps', 0):>5} {r['tokens']:>7}   seed {r['seed']}")
-    for strength in sorted({r["strength"] for r in trials if r["source"]}):
-        part = [r for r in trials if r["source"] and r["strength"] == strength]
+    for layer, strength in sorted({(r.get("added_at") if by_layer else -1, r["strength"]) for r in trials if r["source"]}):
+        part = [r for r in trials if r["source"] and r["strength"] == strength and (not by_layer or r.get("added_at") == layer)]
         own_cos, other_cos, own_w, other_w, own_shift, other_shift, by_state, by_words = [], [], [], [], [], [], 0, 0
         for r in part:
             cs = r["cos_sources"]
@@ -182,14 +198,15 @@ def lean(directory, show):
             other_w.append(mean([v for k, v in ws.items() if k != r["source"]]))
             by_words += first(ws, r["source"])
         n, chance = len(part), 1 / len(sources)
-        print(f"  {strength:>8} {n:>3} {mean(own_cos):>8.3f} {mean(other_cos):>7.3f} {mean(own_shift):>+10.3f} {mean(other_shift):>+7.3f} "
+        print(f"  {layer if by_layer else '':>5} {strength:>8} {n:>3} {mean(own_cos):>8.3f} {mean(other_cos):>7.3f} {mean(own_shift):>+10.3f} {mean(other_shift):>+7.3f} "
               f"{f'{by_state}/{n}':>15} {tail(by_state, n, chance):>8.1e} "
               f"{mean(own_w):>10.3f} {mean(other_w):>7.3f} {f'{by_words}/{n}':>15} {tail(by_words, n, chance):>8.1e} "
               f"{mean([r['hesitation_mean'] for r in part]):>5.2f} {count(broken, part):>7} "
-              f"{sum(bool(r.get('sink_steps')) for r in part):>5} {statistics.median(r['tokens'] for r in part):>7.0f}")
+              f"{sum(bool(r.get('sink_steps')) for r in part):>5} {statistics.median(r['tokens'] for r in part):>7.0f}"
+              + (f" {mean([r['cos_sources_while_writing'][r['source']] for r in part]):>11.3f}" if by_layer else ""))
     if show:
         for r in trials[:show * 6]:
-            print(f"\n## {r['source']} x{r['strength']} seed {r['seed']} · own cos {r['cos_sources'].get(r['source'], float('nan')) if r['source'] else float('nan'):.3f}\n   "
+            print(f"\n## {('layer ' + str(r.get('added_at')) + ' · ') if by_layer else ''}{r['source']} x{r['strength']} seed {r['seed']} · own cos {r['cos_sources'].get(r['source'], float('nan')) if r['source'] else float('nan'):.3f}\n   "
                   + " ".join(r["text"].split())[:700])
         print("\n## the sources")
         for k, v in list(sources.items())[:show]:
@@ -357,11 +374,14 @@ def states(directory, order, arms, meta):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("what", choices=("lean", "fade", "chains"))
+    p.add_argument("what", choices=("lean", "fade", "chains", "depth"))
     p.add_argument("directory")
     p.add_argument("--show", type=int, default=0)
     a = p.parse_args()
-    {"lean": lean, "fade": fade, "chains": chains}[a.what](a.directory, a.show)
+    if a.what == "depth":
+        lean(a.directory, a.show, "depth")
+    else:
+        {"lean": lean, "fade": fade, "chains": chains}[a.what](a.directory, a.show)
 
 
 if __name__ == "__main__":

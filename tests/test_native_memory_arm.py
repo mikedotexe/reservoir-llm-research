@@ -213,5 +213,79 @@ class ChainsWithAStubModel(unittest.TestCase):
             self.assertEqual(len(again.rows), 8)
 
 
+@unittest.skipIf(nm.np is None, "numpy is not installed")
+class DepthWithAStubModel(unittest.TestCase):
+    """The layer protocol's bookkeeping, with the model replaced by stubs."""
+
+    def run_depth(self, out, layers, calls):
+        import argparse
+        np = nm.np
+        width = 12
+        rng = np.random.default_rng(11)
+        ground = os.path.join(out, "ground.npz")
+        if not os.path.exists(ground):
+            np.savez(ground, mu=np.full(width, 0.5, dtype=np.float32), nu=10.0)
+        entries = {tuple(nm.GROUND_TURNS): [{"id": f"g:{i}", "arm": "a", "turn": i, "text": f"grounding entry {i}"} for i in range(6)],
+                   tuple(nm.SOURCE_TURNS): [{"id": f"s:{i}", "arm": "a", "turn": i, "text": f"source entry {i}"} for i in range(4)]}
+
+        def read_ids(env, body, layers_asked):
+            seed = sum(body) % 9973                                    # the same ids give the same states
+            r = np.random.default_rng(seed)
+            return {L: (r.normal(size=(5, width)) + L).astype(np.float32) for L in layers_asked}
+
+        def write(env, ids, max_tokens, seed, lean=None, fade=None, read_upto=None, temperature=0.7, lean_layer=None):
+            calls.append({"layer": lean_layer, "norm": None if lean is None else float(np.linalg.norm(lean)), "lean": lean})
+            n = 6
+            return {"text": f"Written entry {len(calls)}. Another sentence", "tokens": n, "ended": False, "ids": [len(calls)] * n,
+                    "hesitation": [1.0] * n, "surprise": [2.0] * n, "sink": [0.0] * n, "pieces": ["x"] * n,
+                    "states": rng.normal(size=(n, width)).astype(np.float32)}
+
+        tok = argparse.Namespace(encode=lambda text, add_special_tokens=False: [ord(c) for c in text])
+        saved = (nm.load_model, nm.write, nm.render, nm.read_ids, nm.corpus, nm.prepared)
+        nm.load_model = lambda name, layer=34: argparse.Namespace(layer=layer, tokenizer=tok)
+        nm.write, nm.read_ids = write, read_ids
+        nm.render = lambda env, messages: list(range(20))
+        nm.corpus = lambda root, turns: [dict(e) for e in entries[tuple(turns)]]
+        nm.prepared = lambda env, text, max_tokens: text
+        try:
+            nm.depth(argparse.Namespace(model="stub", layer=34, ground=ground, out=os.path.join(out, "depth"), corpus="unused",
+                                        layers=layers, strengths=[0.2, 0.4], sources=3, only=[], ground_tokens=320,
+                                        max_tokens=20, seeds=[nm.SEED]))
+        finally:
+            nm.load_model, nm.write, nm.render, nm.read_ids, nm.corpus, nm.prepared = saved
+
+    def test_one_trial_per_layer_strength_and_source_and_a_rerun_adds_none(self):
+        import contextlib
+        import io
+        import json
+        import tempfile
+        np = nm.np
+        with tempfile.TemporaryDirectory() as out, contextlib.redirect_stdout(io.StringIO()):
+            calls = []
+            self.run_depth(out, [7, 19, 34], calls)
+            self.assertEqual(len(calls), 1 + 3 * 2 * 3)                    # nothing added once; layers x strengths x sources
+            self.assertEqual(calls[0]["layer"], None)
+            self.assertIsNone(calls[0]["lean"])
+            z = np.load(os.path.join(out, "depth", "depth.npz"))
+            self.assertEqual([int(v) for v in z["layers"]], [7, 19, 34])
+            for c in calls[1:]:                                           # each lean is strength x that layer's own norm
+                self.assertIn(round(c["norm"] / float(z[f"nu_{c['layer']}"]), 4), (0.2, 0.4))
+            first = calls[1]                                              # layer 7, strength 0.2, the first source: its direction at layer 7
+            want = z["src_7"][0] - z["mu_7"]
+            self.assertTrue(np.allclose(first["lean"] / np.linalg.norm(first["lean"]), want / np.linalg.norm(want), atol=1e-5))
+            with open(os.path.join(out, "depth", "trials-depth.jsonl"), encoding="utf-8") as f:
+                rows = [json.loads(line) for line in f]
+            self.assertEqual(len(rows), 19)
+            self.assertEqual({r["added_at"] for r in rows}, {None, 7, 19, 34})
+            self.assertEqual({r["read_at"] for r in rows}, {34})
+            self.assertEqual(set(rows[1]["cos_sources"]), {"s:0", "s:1", "s:2", "s:3"})      # every source is a candidate
+            self.assertNotEqual(rows[1]["cos_sources"], rows[1]["cos_sources_while_writing"])
+            again = []
+            self.run_depth(out, [7, 19, 34], again)                       # a rerun finds every trial done
+            self.assertEqual(again, [])
+            with self.assertRaises(SystemExit):                           # a layer the stored grounding lacks is refused
+                self.run_depth(out, [7, 25], again)
+
+
 if __name__ == "__main__":
     unittest.main()
