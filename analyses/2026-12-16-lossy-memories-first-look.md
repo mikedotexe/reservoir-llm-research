@@ -8,8 +8,8 @@ seed unless a section says otherwise, so differences between arms are directions
 ## What was found, in short
 
 Written December 17 at 05:33 and brought up to date at 06:04, when all of the night's runs
-but the last had been read, and at 08:33 for the 31B's chains and the control for the
-quoting flip. Each line names
+but the last had been read, at 08:33 for the 31B's chains and the control for the
+quoting flip, and at 09:22 for the lean with a tail. Each line names
 the section that has its counts, its probe and what was predicted beforehand. Many of the
 predictions failed; each section says which.
 
@@ -67,6 +67,13 @@ predictions failed; each section says which.
 - A fault of mine in the echo arm: its first direction is a start-up difference of the
   reservoir made full size. So where the echo pair's course went, on both models, was set
   at turn 2 and says little about what an echo brings (9m, the fifth point).
+- Mike's tail ("what's being passed forward also has one-before information"; 9l): with
+  0.6 of what was passed the turn before mixed into what is passed now, the 12B's chain at
+  full strength neither loops nor shuttles (1 marked entry of 39, against 31 for the plain
+  lean at the same seeds), an entry is like the one before, two before and three before
+  (0.43, 0.31, 0.22), and after fifteen turns it settles in the talkative voice the softer
+  lean found (alike at 0.81 by state). With 0.3 it settles in the loop instead (33 of 39).
+  One chain at each setting.
 - The repetition marker had been reading the kept text, which drops a loop that never
   ends a sentence. Read from every token the 12B's counts rise (the plain lean 47 of 60,
   not 40) and every statement that rested on them holds (the correction at the head of
@@ -105,9 +112,8 @@ entry is written afterwards: almost no entry is drafted there, and about half of
 entry's content words (0.47 to 0.61) are in neither its thinking nor anything it was shown. The thinking
 calls the sender "the user" in nearly every turn; the entry almost never does.
 
-*Not yet read as this is written (08:33):* the lean with a tail (9l), running on the 12B
-until about ten, and behind it a first look through a feature dictionary on Gemma 3 (9t);
-each has its readings stated. *Stopped before they finished* (the Mini's guard ended every run
+*Not yet read as this is written (09:22):* a first look through a feature dictionary on
+Gemma 3 (9t), running now, with its readings stated. *Stopped before they finished* (the Mini's guard ended every run
 there at 05:37; the note at the end of 8c): the control for the standing text's sentence
 on the 31B (section 8), the last sampler and the replicates (8b), and the pairs (8c). Each
 is read as far as it went.
@@ -2316,6 +2322,83 @@ carried(t-1), made a unit and added as now. k = 0 is the plain lean. Arms at k =
 - **P2.** The repetition marker fires in fewer entries than in the plain lean.
 - **P3.** At k = 0.6 two-back likeness beyond one-back is above 0.2: the entry before last
   is there by more than passes through the last.
+
+**Run and read, December 17** (08:30 to 09:19, read at 09:21; `native_memory.py chains
+--arms lean lean-tail-3 lean-tail-6`, forty turns, strength 0.3, in a folder of its own that
+took the night's fresh centre; `probes/native_memory_reading.py chains` and
+`probes/chain_voice_reading.py` on `research/outputs/lossy-memory-2026-12-16/native-12b/chains-tail`).
+The plain lean, run again beside the two new arms, repeated the night's chain for its
+forty entries, token for token (40 of 40), so the three are compared at the same seeds and
+differ only in the tail. Counts are over turns 2 to 40, n 39.
+
+| arm | marked | ended by the model | own part: 1, 2, 3 back | (1 back) squared | two back, beyond what one back holds | last third alike | what is passed, beside what was passed a turn before |
+|---|---|---|---|---|---|---|---|
+| lean (no tail) | 31 | 2 | 0.13, 0.34, -0.12 | 0.02 | 0.20 | 0.60 | 0.80 |
+| tail 0.3 | 33 | 0 | -0.11, 0.12, 0.04 | 0.01 | 0.09 | 0.86 | 0.90 |
+| tail 0.6 | 1 | 19 | 0.43, 0.31, 0.22 | 0.19 | 0.14 | 0.87 | 0.94 |
+
+- **P1 held.** At 0.6 an entry's own part is like the one before at 0.43, and the
+  alternation is gone: 0.43, 0.31, 0.22 at one, two and three turns, where the plain lean
+  has 0.13, 0.34, -0.12.
+- **P2 held at 0.6 and failed at 0.3.** One marked entry of 39 at 0.6, against the plain
+  lean's 31. At 0.3 there are 33: more, not fewer.
+- **P3 failed as stated.** At 0.6 the entry two back is there beyond what one back holds
+  at 0.14; I said above 0.2. It is above the square (0.31 against 0.19), so there is
+  something of the entry before last that did not pass through the last, and less of it
+  than I said.
+
+*What the two tails did, by reading.* Both make what is passed smoother (0.90 and 0.94
+with the direction of a turn before, against 0.80) and both chains settle (their last
+thirds are alike at 0.86 and 0.87, against 0.60). They settle in different places.
+
+With the shorter tail the chain stops shuttling and stays in the loop. From turn 6 its
+entries are a formal opening that breaks into a repeated phrase: 'For me, "work" is a state
+of being in the state of being in the state of being' (turn 14). Sixteen of the 39 open
+"The absence of work". No entry is ended by the model.
+
+With the longer tail the chain travels for fifteen turns and then stays. Turns 2 to 7
+propose worlds to build ("We create a single, hyper-detailed city of 1,000 people, and we
+live the 100-year history of that city in a single weekend"). At turn 8 a joking voice
+arrives: "That sounds like a terrifyingly beautiful thing to say to a machine. […] We could
+start a secret club for people who lost the war with their laundry machines." By turn 14
+the diction is a child's: "I could think about what a sandwich's face looks like on a day
+off." From turn 16 to turn 40 it is the talkative voice and nothing else: "I'm down to just
+hang out and see where the conversation goes" (turn 16); "I'm just chillin' on this side of
+the screen" (turn 24); and the last line of the chain, "why do we have 3 types of cereal
+for breakfast but only 1 type of existential crisis?" A word of the family "vibe", "hang
+out", "I'm down", "chill" is in 27 of its 39 entries and in every one from turn 15 but
+one; "rabbit hole" is in 22; neither is in any entry of the other two arms.
+
+**That is the place the softer lean went.** By state, the long tail's entries of turns 20
+to 40 are alike with the night's `lean-soft` entries of turns 20 to 60 at 0.81 from the
+fresh centre, as alike as each set is within itself (0.86, 0.79); with the arm given
+nothing they are at 0.06, with the night's plain lean 0.54, with its echo arm 0.29. So on
+the 12B two rules that differ (the same direction at three quarters of the strength; the
+full strength with what was passed before mixed in) leave the same first entry and come to
+the same voice, and on the 31B the softer lean and the lean from the old centre come to a
+voice with the same words (9m). Four chains on two models. A guess at why, not tested: the
+note is a friendly line ("Let's use this time however we wish") under a formal standing
+text, the fresh reply answers in the standing text's manner, and a smooth push away from
+the fresh reply ends at the manner the note itself has. What can be said without the
+guess is that this voice is a place where a chain under a gentle or a smoothed direction
+stops, and that the plain lean at full strength passes it and breaks.
+
+```python
+import numpy as np
+N = "research/outputs/lossy-memory-2026-12-16/native-12b"
+mu = np.load(f"{N}/chains/fresh.npz")["mu"].astype(float)
+d = lambda folder, arm: (lambda m: m / np.linalg.norm(m, axis=1, keepdims=True))(np.load(f"{N}/{folder}/{arm}/means.npy").astype(float) - mu)
+tail, among = d("chains-tail", "lean-tail-6")[19:40], lambda x: float((x @ x.T)[np.triu_indices(len(x), 1)].mean())
+print({a: round(float((tail @ d("chains", a)[19:60].T).mean()), 2) for a in ("lean-soft", "none", "lean", "echo")}, round(among(tail), 2), round(among(d("chains", "lean-soft")[19:60]), 2))
+```
+
+**For Mike's question.** "What's being passed forward also has one-before information": with
+the tail at 0.6 it does, measurably (0.31 two back, 0.22 three back), and the chain it
+makes is the first full-strength chain on the 12B that neither loops nor shuttles. It does
+not remember more of any one entry for it. What the tail keeps is the run's direction of
+travel, and a run that keeps its direction of travel arrives somewhere and stays. One chain
+at each setting: that 0.6 escapes the loop and 0.3 does not is two draws, and the next
+thing to run is the same pair at two more seeds.
 
 ### 9m. The 31B on the same instrument (lined up 23:34 on December 16; run December 17 from 06:00 to 08:17, and read)
 
