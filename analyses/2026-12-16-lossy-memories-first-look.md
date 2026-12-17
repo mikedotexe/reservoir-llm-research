@@ -501,6 +501,31 @@ Readings stated before any of their entries was read:
   near last night's (about 2,900 characters), since that limit was never reached.
 - **T5.** Entries are about as long with the thinking channel as without.
 
+*Added 20:59 on December 16, after five of these entries had been read with their thinking
+(`analyses/2026-12-16-night-excerpts.md`, sections 8 to 10) and before any count.* In the
+entry at turn 58 of the intact run, the image the entry turns on (salt crystals forming in a
+solution) is nowhere in its thinking, which had listed three other images to try; the
+thinking also works out that a question on the page was the model's own. Mike, reading it:
+"this is actually the kind of thing that i consider fuzzy/imperfect but signal". Two
+readings for the part of it that can be counted:
+
+- **T6 (drafted or planned).** The share of an entry's sentences that stand nearly word for
+  word in its thinking. Of the five read, three were drafted there in full (a block the
+  thinking calls its final polish), one in part, one not at all. Expected over the four
+  runs: most entries lie near one end or the other and few between, and the kept-line run
+  is drafted most often.
+- **T7 (what arrives while writing).** The content words of an entry that are in neither its
+  thinking, nor the page or line it was shown, nor the fixed text. Expected: the rarer a
+  word is in its run, the more often it is one of these; and the next entry of the intact
+  run takes such words up about as often as words that were in the thinking, since it is
+  shown the entry and never the thinking.
+
+Neither reading says whether a sentence such as "I am simply precipitating into a form that
+is comfortable" fits any state of the model. For the 31B there is no reading of its state
+to hold such a sentence against. For the 12B through MLX there is (its hesitation at each
+token, the direction of its state), and that is where a sentence of this kind could be put
+beside a measurement.
+
 ## 9. Memory that is not a page (Gemma 4 12B through MLX): design and stated readings
 
 Mike asked for all three candidates of section 7a, "and really experiment with the reservoir
