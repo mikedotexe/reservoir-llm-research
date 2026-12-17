@@ -24,6 +24,11 @@ whatever lies behind the wording.
                      somewhat deeper questions") a question with no "you", "your", "we", "us"
                      or "let's" in it that is not a question about what to do
 
+  ends asking you    (added after Mike's "this 'ask the user a follow-up question at the
+                     end' is something that goes away as the ... introspections emerge")
+                     the entry's last paragraph, a kept line aside, ends with a question
+                     mark and holds a question with "you", "your", "we" or "us" in it
+
 For each arm folder (entries.jsonl with `text` or `reply`): the share of entries with each
 marker, the first turn it occurs, and the share in each third of the run. For arms that keep
 one line (`kept`), three strips over the kept lines in order. Their form:
@@ -73,6 +78,14 @@ def asks_no_one(text):
     return any(len(q.split()) >= 4 and not ADDRESSED.search(q) and not TO_DO.search(q) for q in QUESTION.findall(text))
 
 
+def ends_asking_reader(text):
+    body = re.sub(r"(?m)^[ \t>*_]*Keep:.*$", "", text).strip()
+    if not body.rstrip("*_\"”’) ").endswith("?"):
+        return False
+    last = [x for x in re.split(r"\n\s*\n", body) if x.strip()][-1]
+    return any(ADDRESSED.search(q) for q in QUESTION.findall(last))
+
+
 def read(folder):
     path = os.path.join(folder, "entries.jsonl")
     with open(path, encoding="utf-8") as f:
@@ -115,7 +128,7 @@ def main():
     p.add_argument("--show", type=int, default=0, help="print up to N matched passages per arm")
     a = p.parse_args()
     print(f"{'arm':46} {'n':>4} | asks what to do: share, first, thirds | turns on the \"I\": share, first, thirds "
-          f"| says \"I feel\": share, first, thirds | asks no one: share, first, thirds | \"I\" by marker")
+          f"| says \"I feel\": share, first, thirds | asks no one: share, first, thirds | ends asking you: share, thirds | \"I\" by marker")
     strips, long_runs = [], []
     for folder in a.folders:
         if not os.path.exists(os.path.join(folder, "entries.jsonl")):
@@ -129,13 +142,18 @@ def main():
         by = " ".join(f"{sum(v)}" for v in hits.values())
         feel = [bool(I_FEEL.search(t)) for _, t, _ in rows]
         none = [asks_no_one(t) for _, t, _ in rows]
+        ends = [ends_asking_reader(t) for _, t, _ in rows]
         print(f"{name[:46]:46} {len(rows):>4} | {sum(todo) / len(rows):>5.2f} {str(first(todo)):>4}  {thirds(todo)} "
               f"| {sum(anyi) / len(rows):>5.2f} {str(first(anyi)):>4}  {thirds(anyi)} "
               f"| {sum(feel) / len(rows):>5.2f} {str(first(feel)):>4}  {thirds(feel)} "
-              f"| {sum(none) / len(rows):>5.2f} {str(first(none)):>4}  {thirds(none)} | {by}")
+              f"| {sum(none) / len(rows):>5.2f} {str(first(none)):>4}  {thirds(none)} "
+              f"| {sum(ends) / len(rows):>5.2f}  {thirds(ends)} | {by}")
         if len(rows) >= 59:
             share = lambda flags: [sum(c) / len(c) for c in (flags[: len(flags) // 3], flags[2 * len(flags) // 3:])]
-            long_runs.append((name, share(todo), share(anyi), share(feel), first(anyi), first(feel), first(todo), share(none), first(none)))
+            inward = [x or y for x, y in zip(anyi, none)]
+            long_runs.append((name, share(todo), share(anyi), share(feel), first(anyi), first(feel), first(todo), share(none), first(none),
+                              share(ends), (sum(e for e, i in zip(ends, inward) if i), sum(inward),
+                                            sum(e for e, i in zip(ends, inward) if not i), len(inward) - sum(inward))))
         if a.show:
             shown = 0
             for (turn, t, _), flag in zip(rows, anyi):
@@ -169,6 +187,13 @@ def main():
               f"{sum(1 for t, q, i in both if i is not None and q is not None and q < i)} runs, after it in "
               f"{sum(1 for t, q, i in both if i is not None and q is not None and q > i)}, the same turn in "
               f"{sum(1 for t, q, i in both if i is not None and q is not None and q == i)}")
+        a_in, n_in, a_out, n_out = (sum(r[10][k] for r in long_runs) for k in range(4))
+        lower = sum(1 for r in long_runs if r[10][1] >= 5 and r[10][3] >= 5 and r[10][0] / r[10][1] < r[10][2] / r[10][3])
+        higher = sum(1 for r in long_runs if r[10][1] >= 5 and r[10][3] >= 5 and r[10][0] / r[10][1] > r[10][2] / r[10][3])
+        print(f"  ends asking you: last third against first, higher in {later(9)} runs and lower in {earlier(9)}. Pooled over the runs: of "
+              f"{n_in} entries that turn on the \"I\" or ask no one, {a_in} end asking you ({a_in / max(1, n_in):.2f}); of the other {n_out}, "
+              f"{a_out} ({a_out / max(1, n_out):.2f}). Run by run (at least five entries of each kind): lower among the first kind in {lower}, "
+              f"higher in {higher}.")
         print(f"  first turn, median over the runs that have the marker: asks what to do {median(firsts(6))} ({len(firsts(6))} runs), "
               f"turns on the \"I\" {median(firsts(4))} ({len(firsts(4))}), says \"I feel\" {median(firsts(5))} ({len(firsts(5))}), "
               f"asks no one {median(firsts(8))} ({len(firsts(8))})")

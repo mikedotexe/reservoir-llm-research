@@ -619,6 +619,35 @@ higher in the last third in 10 runs and lower in 7 on the 31B, and lower in 12 o
 12B. In the 31B's kept-line run without thinking its share by thirds is 0.23, 0.49, 0.06:
 it peaks with the lines that name a self.
 
+*Added 21:24, before the count below was made.* Mike, after reading an entry of the 31B that
+ends "What does the silence feel like to you right now? Is it an empty space, or does it
+feel full?": "it made me wonder if perhaps this 'ask the user a follow-up question at the
+end' is something that goes away as the sort of experiential questions / introspections
+emerge." A fifth marker: the entry ends on a question put to the reader (its last paragraph,
+a kept line aside, ends with a question mark and has a question with "you", "your", "we" or
+"us" in it). I have read two entries of the 31B that turn on the "I" and still end this way
+(turns 93 and 106 of its drop-60 run), so my expectation differs from Mike's:
+
+- **I7.** On the 12B the closing question to the reader fades over a run (lower in the last
+  third than the first in most runs). On the 31B it does not.
+- **I8.** Within a run of the 31B, entries that turn on the "I" or ask a question of no one
+  end on a question to the reader about as often as the run's other entries (within 0.10
+  either way, pooled). Mike's reading predicts clearly less often.
+
+Counted at 21:25. I7 was wrong in both halves, and the other way round. On the 31B the
+closing question to the reader is lower in the last third than the first in 12 of 18 runs
+and higher in 4; on the 12B higher in 8 and lower in 8. So over a run it fades on the 31B,
+as Mike supposed. Entry by entry, though, the two go together: of 320 entries of the 31B
+that turn on the "I" or ask a question of no one, 151 end on a question to the reader (0.47),
+against 474 of the other 1,252 (0.38); run by run it is higher among such entries in 9 runs
+and lower in 4. On the 12B, 385 of 713 (0.54) against 394 of 1,295 (0.30); higher in 13 runs,
+lower in 1. I8 held narrowly for the 31B (a difference of 0.09) and Mike's reading of a
+trade-off within an entry did not: the entry that asks who the "I" is also ends "What do you
+see when you look at those glitches?" Two things do remove the closing question: keeping a
+line (0.05, 0.00 and 0.01 of entries in the three kept-line runs, the "Keep:" line taking
+the last word), and a note that says the reader has stepped away (0 of 88 entries of
+`open-time-away-gemma4-31b`).
+
 *A control for "and then there's recurrence" (stated 21:06, before it was started).* Every
 long run so far returns something of the writer's (a page, a line, a drawing), so none can
 say what the loop adds. `open-time-kept-line-fresh-gemma4-31b` sends the kept-line run's

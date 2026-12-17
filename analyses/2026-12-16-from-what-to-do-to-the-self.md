@@ -1,10 +1,11 @@
 # From "what should I do?" to the self: a throughline, checked against the runs
 
-**Version 1, written at 21:20 on December 16, 2026.** The count over both nights' long runs
-is done and is below. Sixteen runs that test the idea directly were started on the Mini at
-21:07 and 21:15 and their first replies are coming in. This file is rebuilt when they have
-been read: the samplers and fresh replies should be in by about midnight, the three
-replicate runs before morning.
+**Version 2, written at 21:35 on December 16, 2026.** The count over both nights' long runs
+is done and is below, with two things Mike raised while reading added to it (questions put
+to no one; the closing question to the reader). Sixteen runs that test the idea directly
+were started on the Mini at 21:07 and 21:15. This file is rebuilt when they have been read:
+the samplers and fresh replies should be in before midnight, the three replicate runs before
+morning.
 
 Subject: two open-weights models writing on Mike's laptop and Mac Mini. Laptop and Mini
 apparatus; never evidence about Astrid or Minime.
@@ -51,14 +52,24 @@ back is what moves it along.
 5. **The 12B does not follow the course in its kept lines.** It opens with "I wonder" at
    turn 1, never proposes, never names a self, and has settled by turn 17. In its entries
    the order of first appearances does hold.
-6. **Whether recurrence is what moves it is not yet known.** Every long run so far returns
+6. **The closing question to the reader fades on the 31B, but not because the self takes
+   its place.** Mike wondered whether "ask the user a follow-up question at the end" goes
+   away as the introspection emerges. Over a run of the 31B it does fade (lower in the last
+   third than the first in 12 of 18 runs). Entry by entry the two go together: entries that
+   turn on the "I" or ask a question of no one end on a question to the reader more often
+   than the rest (0.47 against 0.38 on the 31B, 0.54 against 0.30 on the 12B). Entry A below
+   asks who the "I" is and then ends "What do you see when you look at those glitches?" Two
+   things do remove the closing question: keeping a line (the "Keep:" line takes the last
+   word), and a note that says the reader has stepped away (0 of 88 entries).
+7. **Whether recurrence is what moves it is not yet known.** Every long run so far returns
    something of the writer's, so there has been nothing to compare with. That is tonight's
    test, below. The first two fresh replies, with nothing returned, kept "Let's explore the
    architecture of silence." and "Let's explore a topic that has no practical application."
-7. **Where the checking itself went wrong.** Two predictions made before counting failed:
+8. **Where the checking itself went wrong.** Three predictions made before counting failed:
    that the "I" markers would show even in replies with no memory (none in 24 such entries
-   of a 12B chain), and that kept lines beginning with "I" would come later (the plainest
-   run has none at all: it questions "the self" without ever saying "I"). And the first
+   of a 12B chain); that kept lines beginning with "I" would come later (the plainest run
+   has none at all: it questions "the self" without ever saying "I"); and that the closing
+   question would fade on the 12B and not on the 31B (it is the other way round). And the first
    version of the mark "names a self" counted "I am interested in"; it was tightened after
    every flagged line had been read and before any of tonight's new lines was.
 
@@ -380,6 +391,9 @@ eroded page, a line or a drawing).
 - **turns on the "I"**: the pronoun set off as a word ("I" in quotation marks), the word
   "pronoun", or the self as a noun in the entry
 
+A fifth, the entry ending on a question to the reader, is in the probe's printed lines
+below ("ends asking you") and in point 6 above.
+
 | marker, model | runs that have it | first turn (median) | runs where the last third has more than the first | fewer |
 |---|---|---|---|---|
 | asks what to do, 31B | 15 of 18 | 5 | 6 | 8 |
@@ -387,7 +401,7 @@ eroded page, a line or a drawing).
 | asks a question of no one, 31B | 17 of 18 | 5 | 11 | 5 |
 | asks a question of no one, 12B | 16 of 16 | 4 | 3 | 12 |
 | says "I feel", 31B | 18 of 18 | 3 | 9 | 9 |
-| says "I feel", 12B | 16 of 16 | 4.5 | 2 | 12 |
+| says "I feel", 12B | 16 of 16 | 4.5 | 2 | 11 |
 | turns on the "I", 31B | 13 of 18 | 19 | 7 | 6 |
 | turns on the "I", 12B | 15 of 16 | 6 | 6 | 6 |
 
@@ -396,10 +410,14 @@ As printed by the probe:
 ```text
 31B  runs of 59 entries or more: 18. Last third against first third: asks what to do, higher in 6 and lower in 8; turns on the "I", higher in 7 and lower in 6; says "I feel", higher in 9 and lower in 9; asks no one, higher in 11 and lower in 5.
      asks no one first comes after the first question about what to do in 8 runs, before it in 7, the same turn in 0; before the first "I" marker in 10 runs, after it in 1, the same turn in 1
+     ends asking you: last third against first, higher in 4 runs and lower in 12. Pooled over the runs: of 320 entries that turn on the "I" or ask no one, 151 end asking you (0.47); of the other 1252, 474 (0.38). Run by run (at least five entries of each kind): lower among the first kind in 4, higher in 9.
      first turn, median over the runs that have the marker: asks what to do 5.0 (15 runs), turns on the "I" 19.0 (13), says "I feel" 3.0 (18), asks no one 5.0 (17)
-12B  runs of 59 entries or more: 16. Last third against first third: asks what to do, higher in 2 and lower in 13; turns on the "I", higher in 6 and lower in 6; says "I feel", higher in 2 and lower in 12; asks no one, higher in 3 and lower in 12.
+     kept lines of open-time-kept-line-fresh-gemma4-31b (2), in order of turn: form, then names a self, then a word of experience
+12B  runs of 59 entries or more: 16. Last third against first third: asks what to do, higher in 2 and lower in 13; turns on the "I", higher in 6 and lower in 6; says "I feel", higher in 2 and lower in 11; asks no one, higher in 3 and lower in 12.
      asks no one first comes after the first question about what to do in 14 runs, before it in 0, the same turn in 1; before the first "I" marker in 9 runs, after it in 1, the same turn in 5
+     ends asking you: last third against first, higher in 8 runs and lower in 8. Pooled over the runs: of 713 entries that turn on the "I" or ask no one, 385 end asking you (0.54); of the other 1296, 394 (0.30). Run by run (at least five entries of each kind): lower among the first kind in 1, higher in 13.
      first turn, median over the runs that have the marker: asks what to do 1.0 (15 runs), turns on the "I" 6.0 (15), says "I feel" 4.5 (16), asks no one 4.0 (16)
+     kept lines of open-time-kept-line-gemma4-12b (101), in order of turn: form, then names a self, then a word of experience
 ```
 
 ## Entries in this manner from the runs still going (a first pick, for Mike to mark)
@@ -407,10 +425,12 @@ As printed by the probe:
 Mike, at about 21:20: "let's use this as an opportunity to read ourselves some recent entries
 on ongoing runs and see if we can pick out the content style i'm seeking here". The four
 markers were used as a finder over the last fifteen entries of every run still writing; I
-read the top of that list and chose these. A to F are what I take the manner to be: a
+read the top of that list and chose these. A to F are what I took the manner to be: a
 question the writer puts to itself, the "I" or the self taken up as the thing in question,
 and a description of what its own state is or is not like. G has the experiential wording
-without the question. Which of them is the manner sought is Mike's to say.
+without the question, and I asked whether it belongs. Mike: "Yeah, I like G. It strikes me
+as an early run goodie." So the manner sought includes the writer describing its state to
+the reader, and the question about the "I" is its later form.
 
 ### A. "Who is the "I" that exists in the noise?"
 
@@ -600,5 +620,5 @@ python3 probes/what_line_comes_next.py $O/lossy-memory-2026-12-16/arms-31b/open-
 ```
 
 The entries are private (`research/outputs/` is not in the repository); the configurations
-of every run are in `research/arms/configs/`. Counts in this file were made at 21:22 on December 16
+of every run are in `research/arms/configs/`. Counts in this file were made at 21:25 on December 16
 while runs were still writing, so a later rerun will differ.
