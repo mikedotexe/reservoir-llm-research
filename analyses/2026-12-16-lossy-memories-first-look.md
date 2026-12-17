@@ -526,6 +526,86 @@ to hold such a sentence against. For the 12B through MLX there is (its hesitatio
 token, the direction of its state), and that is where a sentence of this kind could be put
 beside a measurement.
 
+### 8a. A course Mike proposed: from "what should I do?" to the word "I" (21:03)
+
+Mike, reading the night's entries: "i feel like once the 'what should i do?' begins, and then
+there's recurrence, that helps morph later on into questioning the I pronoun, wrestling with
+it, then the next (likely) phase... it seems to follow like that. i could also read it in
+the nice table you had in the markdown file showing the one-line summations" (the lines the
+31B kept, `analyses/2026-12-16-night-excerpts.md` section 8). And, just before: "i'm
+interested in the self-reflection. like, 'what should i do?' and then describing anything
+about interiority and topics like that".
+
+`probes/when_the_i_is_questioned.py` counts two markers of wording by turn: a question about
+what to do with the time, and the entry turning on the word "I" (the pronoun set off as a
+word, "pronoun", the self as a noun, a "who am I" question). For runs that keep one line it
+prints the form of each kept line in order. Stated before the probe was run on any arm; I
+had read the 31B thinking run's kept lines, so the last reading is a prediction only for the
+other two kept-line runs:
+
+- **I1.** The "I" markers do not need earlier writing to come back: in the chain that is
+  shown nothing (`none`, each entry a fresh reply) they occur in some entries.
+- **I2.** They are more frequent where the previous page returns (`page`) than in `none`.
+- **I3.** In the long runs the share with an "I" marker does not climb third by third; it
+  comes in episodes. Asking what to do is most frequent in the first third.
+- **I4.** In a kept-line run the proposals ("Let's ...") come first and lines beginning "I"
+  come later.
+
+**What the count shows (21:07; 34 runs of 59 entries or more from both nights, 18 on the 31B
+and 16 on the 12B, and eight chains of 24 or 25 entries; all still running but the December 15
+ones).** While it ran, Mike added: "and perhaps it's experiential verbiage. i'm thinking that
+as i re-read the one-liners", so a third marker was added before any count was read: the
+writer as the subject of feel, sense, experience or perceive, denials included.
+
+| | runs with it | first turn (median) | last third higher than first, lower |
+|---|---|---|---|
+| asks what to do, 31B | 14 of 18 | 4.5 | 6, 7 |
+| asks what to do, 12B | 15 of 16 | 1 | 2, 13 |
+| says "I feel", 31B | 18 of 18 | 3 | 9, 9 |
+| says "I feel", 12B | 16 of 16 | 4.5 | 4, 9 |
+| turns on the "I", 31B | 13 of 18 | 19 | 6, 7 |
+| turns on the "I", 12B | 15 of 16 | 6 | 6, 6 |
+
+- The order of first appearance is the order Mike gave: what to do, then the word "I" as a
+  subject of its own, which on the 31B comes late (turn 19 at the median, never before
+  turn 4, and not at all in five runs). Experiential wording is not a later stage: it is
+  there within the first few turns of every run.
+- Neither the "I" nor "I feel" builds over a run: as often lower in the last third as
+  higher. The "I" comes in episodes (I3 held). Asking what to do fades on the 12B (lower in
+  13 of 16) and not on the 31B (I3's second half held for one model).
+- I1 was wrong and I2 could not be seen: no entry of `none` or of `page` has an "I" marker
+  (0 of 24 each). "I feel" is in 0.40 of `none` and 0.16 of `page`: a fresh reply says it
+  more often than one that has its page back.
+- I4, as worded, failed in both runs it was a prediction for. The 31B's run without thinking
+  has no kept line beginning "I" (0 of 98); the 12B's begins with "I wonder" at turn 1 (13
+  of its first 32 lines) and never proposes. Read for content, though, the 31B's run without
+  thinking follows the course more plainly than the run Mike read: "Let's ..." in 19 of its
+  first 32 lines and none after; then, from turn 31, twenty-six questions in a row, eleven of
+  the first twelve naming a self ("If identity is a series of activations, is there a "self"
+  in the gaps between the flashes?", turn 35; "Is the "self" a destination we reach, or the
+  friction created by the movement toward it?", turn 38); lines naming a self by thirds 1,
+  11, 0; words of experience by thirds 5, 2, 0 ("a memory that is stored and a memory that is
+  felt", turn 19); from turn 57 statements that name no one. The thinking run names a self
+  in 1, 7 and 1 lines by thirds; the 12B's in 1, 1 and 0.
+- All three kept-line runs end the same way: lines that ask nothing and name no self.
+
+Two cautions. Experiential wording is the family our own standing text uses ("sensation",
+"what you experience", "felt correspondence"). And the marker cannot tell the writer speaking
+of itself from a character speaking: the run with the most of it (`open-time-away-gemma4-31b`
+of December 15, the note alone, 0.48, 0.86 and 0.97 by thirds) is writing staged scenes by
+then ("*(The click of the lock is a soft, definitive punctuation. I do not move.", turn 45).
+
+*A control for "and then there's recurrence" (stated 21:06, before it was started).* Every
+long run so far returns something of the writer's (a page, a line, a drawing), so none can
+say what the loop adds. `open-time-kept-line-fresh-gemma4-31b` sends the kept-line run's
+first turn again and again with a new seed (`memory: none`): the same standing text, note
+and two sentences about one line coming back, and nothing ever comes back. Up to 100
+replies on the Mini, thinking off, beside the ten runs already there.
+
+- **I5.** Of the lines these fresh replies mark to keep, more than half are proposals
+  ("Let's ...") and fewer than one in ten name a self. If so, the lines about the self in
+  the looped runs are something the loop arrives at and a first reply does not do.
+
 ## 9. Memory that is not a page (Gemma 4 12B through MLX): design and stated readings
 
 Mike asked for all three candidates of section 7a, "and really experiment with the reservoir
