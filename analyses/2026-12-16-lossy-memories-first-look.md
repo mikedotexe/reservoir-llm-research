@@ -1366,6 +1366,24 @@ its 20 replies and the three replicates at 60 of their 70 turns.
   to a self or a will, it turns to it at the point where the writer has in fact been
   given something to decide. (The words "self", "will" and "soul" are the model's; ours
   are "keep" and "comes back".)
+- *The same, looked for in whole entries (a wider pattern, written after reading; added
+  06:27).* An entry speaks of choosing or deciding what to keep or remember in 19 of the
+  602 entries of the six kept-line runs (2 of the 12B's 150; 3, 3, 2 and 1 in the four
+  31B runs without thinking; 8 of 122 with it), and in none of the 300 entries of the two
+  31B arms where words come back without the writer choosing them (ten words; six words in
+  ten removed). Rare, and only where there is a choice.
+
+```python
+import json, re
+O = "research/outputs/lossy-memory-2026-12-16"
+CH = re.compile(r"choosing what|choose what|chose what|what (I|we) (choose|chose) to (keep|remember|carry)|what to (keep|remember)"
+                r"|decid\w+ what (to )?(keep|remember|survives?|stays?|remains?)", re.I)
+for name in ("arms-12b/open-time-kept-line-gemma4-12b", "arms-31b/open-time-kept-line-gemma4-31b", "arms-31b/open-time-kept-line-seed2-gemma4-31b",
+             "arms-31b/open-time-kept-line-seed3-gemma4-31b", "arms-31b/open-time-kept-line-seed4-gemma4-31b", "arms-31b/open-time-kept-line-thinking-gemma4-31b",
+             "arms-31b/open-time-eroded-particular10-gemma4-31b", "arms-31b/open-time-eroded-drop60-gemma4-31b"):
+    rows = [json.loads(l) for l in open(f"{O}/{name}/entries.jsonl")]
+    print(name, sum(bool(CH.search(r["reply"])) for r in rows), len(rows))
+```
 
 ```python
 import glob, os, re, sys; sys.path.insert(0, "probes"); import when_the_i_is_questioned as W
