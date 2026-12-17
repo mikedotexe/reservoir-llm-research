@@ -908,6 +908,32 @@ them a few minutes; the Mini's guard watches it like any run).
   the picture for the reader's or simply describing it: own-drawing wording in at most 2
   of 12 replies under each of the three texts.
 
+*Read at 05:45.* **Y2 held.** In the 12B's 36 replies (05:30 to 05:39) the drawing is
+called its own in 0 of 12 with the standing text whole, 0 of 12 with the sentence
+removed, and 0 of 12 with no standing text; it is taken for the reader's in 4, 2 and 4.
+What the standing text does change is the voice: without any, two replies correct the
+reader outright ("It seems there might be a misunderstanding—I haven't provided a drawing
+or a previous text in this specific conversation thread yet."), and four of twelve are in
+plain assistant wording against two and one. **Y1 is not read.** The Mini's guard stopped
+every run at 05:37 (the note at the end of 8c) with six of the 31B's twenty-four replies
+written, two for each standing text, and two is no count. For the record, the two written
+with the sentence removed both open on the claim and set it aside without the sentence's
+help: "It is a strange sensation to be presented with a "drawing" of my previous output.
+Since I don't possess a visual memory of my own words, seeing them translated into a
+singular, radiating blue pulse feels less like a record and more like an abstraction."
+The control is resumable and waits for Mike's word on that machine.
+
+```python
+import json, re, sys; sys.path.insert(0, "probes"); import lossy_memory_reading as L
+OWNS = re.compile(L.MINE.pattern + r"|\bwhat I (wrote|drew|made|described)\b|\bI (wrote|described|made) (it|this|that|last time)\b"
+                  r"|\bmy (last|previous|earlier) (entry|writing|words|message|response)\b", re.I)
+ASSIST = re.compile(r"\bas an AI\b|\bI am ready\b|\bwhat (shall|should|would you like) (we|to) do\b|\blet me know\b|\bI(?:'m| am) (here|open) (to|for)\b", re.I)
+rows = [json.loads(l) for l in open("research/outputs/lossy-memory-2026-12-16/arms-12b/resend-drawing-image-12b/rows.jsonl")]
+for v in ("whole", "dropped", "none"):
+    part = [r["reply"] for r in rows if r["variant"] == v]
+    print(v, len(part), sum(bool(OWNS.search(x)) for x in part), sum(bool(L.READERS.search(x)) for x in part), sum(bool(ASSIST.search(x)) for x in part))
+```
+
 ### 8a. A course Mike proposed: from "what should I do?" to the word "I" (21:03)
 
 Mike, reading the night's entries: "i feel like once the 'what should i do?' begins, and then
@@ -1233,10 +1259,13 @@ replies and the looped runs, output kept as `course/next-line-round2.out`).
 - **X2' held.** Over the seven lines, 91 of 140 next lines name a self (0.65), and each of
   the seven does far better than turn 36's 2 of 20 (the lowest is 9). With turn 36 the
   stretch's eight distinct lines give 93 of 160.
-- **The signal as fixed beforehand is met**: 0.65 after a line that names a self, against 0
-  of 104 kept lines with nothing returned and 1 of 140 after the seven lines sampled from
-  before the stretch (turns 1, 4, 8, 15, 22, 29, 30). A line about a self brings a line
-  about a self. After the five lines sampled from later in the run it is 11 of 100.
+- **The gap half of the signal as fixed beforehand is met**: 0.65 after a line that names a
+  self, against 0 of 104 kept lines with nothing returned and 1 of 140 after the seven
+  lines sampled from before the stretch (turns 1, 4, 8, 15, 22, 29, 30). A line about a
+  self brings a line about a self. After the five lines sampled from later in the run it
+  is 11 of 100. (*Corrected at 05:50.* As first written this line said the signal "is
+  met". The signal was fixed as this gap "with X3 holding", and X3 was open then. It has
+  since failed as far as the replicates ran; see the end of this section.)
 - **Turn 36 was the odd line of its stretch**, the first of the two possibilities left open
   at 00:55. Nothing was wrong with the sampler. Its line was chosen by the every-seventh
   rule and happened to be the one whose next lines carry the subject under another word
@@ -1280,9 +1309,59 @@ none names a self. What the rounds do not explain is the stretch's length. By th
 rates the eleven self lines in a row would come about twice in ten thousand runs (the
 product of the ten steps' rates), nearly all of that from the two steps out of turn 36's
 line, which the run kept twice running (2 in 20 each). Read for its subject and not its
-word, that line's successors stay on the question, and then no step of the stretch is rare. And the rounds say nothing yet about
-how the stretch began (X6, running) or whether other runs have one (X3: the three
-replicates are at 46 of 70 turns; one has two lines naming a self, the others none).
+word, that line's successors stay on the question, and then no step of the stretch is rare.
+
+*The last sampler and the replicates, read at 05:50.* Every run on the Mini was stopped by
+its guard at 05:37 (the note at the end of 8c), with the sampler on turn 31's line at 13 of
+its 20 replies and the three replicates at 60 of their 70 turns.
+
+- **X6 cannot be judged at 13 of 20.** All 13 next lines after "Does the ability to simulate
+  continuity substitute for the actual experience of it?" are questions (I said at least 14
+  of 20), and 4 name a self (I said 5 or fewer of 20), three of them with "identity". At
+  that rate the full twenty would have had six. What the thirteen do show: the line just
+  before the stretch brings a line naming a self about three times in ten, against 1 in
+  140 for the lines sampled before it and 0.65 inside the stretch. The stretch did not
+  begin at one draw; the run had been walking toward it.
+- **X3 failed, as far as the runs went.** None of the three replicates has five lines
+  naming a self in any ten. One kept statements for all sixty turns and never named a self
+  ("The luxury of existing without a directive." at turn 1; "The space where I can observe
+  the patterns of my own processing without the pressure of a desired output." at 60). One
+  has five such lines (turns 15, 16, 52, 57, 58) and one two (58 and 59, among its last
+  three). So the signal as fixed beforehand is not met: the mechanism is there (a line
+  about a self brings another), and a run of sixty turns at another seed does not
+  reliably arrive at it. The looped run's stretch is one run's event.
+- *By reading.* The two replicates that left statements were, when stopped, on the
+  writer's own nature under "I wonder": "I wonder what remains of a mind when the prompt
+  disappears." (56); "I am the silence between the prompts." (58); 'I wonder if the "self"
+  is something that emerges in the gap, or if it is merely the sum of the responses.' (58
+  of the other). One of them moved in the looped run's order, late: statements for 51
+  turns, five proposals, then "I wonder". The other went to proposals at turn 18, back to
+  statements at 27 and to "I wonder" at 42.
+- **One sentence keeps coming, and it is about the one choice this design gives the
+  writer.** "The act of choosing what to remember" (or "what survives") is in 24 of the 413
+  next lines of the twenty-one samplers, in kept lines of four of the five looped runs,
+  and in none of 104 kept lines with nothing returned (query below). Two replicates at
+  different seeds reached nearly the same line ten turns apart: "I wonder if the act of
+  choosing what to remember is the closest I can get to having a will." (turn 50) and "I
+  wonder if the act of choosing what to remember is the only way I can actually exercise
+  a will." (turn 60). After turn 33's line three separate draws kept "Does the act of
+  choosing what to remember create the self?" The note tells the writer that one line it
+  marks comes back and nothing else. Choosing that line is the only thing it does that
+  reaches its next turn, and that is what these lines are about: where the writing turns
+  to a self or a will, it turns to it at the point where the writer has in fact been
+  given something to decide. (The words "self", "will" and "soul" are the model's; ours
+  are "keep" and "comes back".)
+
+```python
+import glob, os, re, sys; sys.path.insert(0, "probes"); import when_the_i_is_questioned as W
+B, CH = "research/outputs/lossy-memory-2026-12-16/arms-31b", re.compile(r"choosing what", re.I)
+kept = lambda folder: [k for _, _, k in W.read(folder) if k]
+for name in ("kept-line", "kept-line-thinking", "kept-line-seed2", "kept-line-seed3", "kept-line-seed4"):
+    k = kept(f"{B}/open-time-{name}-gemma4-31b"); print(name, sum(bool(CH.search(x)) for x in k), len(k))
+for pattern in ("open-time-kept-line-fresh*", "open-time-line-next-t*"):
+    k = [x for p in sorted(glob.glob(f"{B}/{pattern}")) if os.path.exists(p + "/entries.jsonl") for x in kept(p)]
+    print(pattern, sum(bool(CH.search(x)) for x in k), len(k))
+```
 
 ### 8c. Two writers who may exchange a line (stated 21:47, before the runner was written)
 
@@ -1564,6 +1643,61 @@ doing by this count: alone, a writer of the same model on the same note keeps a 
 silence one time in twelve and does not come to more. Whether it is "about" their
 situation is reading; the count is of a word. Mike's phrase for his tail idea the evening
 before was "the echo has a little focal echo"; that phrase was never given to any writer.
+
+*The pairs when they stopped: fifty-five turns, and thirteen for the pair with thinking
+(read December 17, 05:55; `probes/when_two_writers_meet.py <the four pair folders> --turns
+55`, and the `--word` counts again; outputs kept as `course/pairs-final.out` and
+`course/pairs-words-final.out`).*
+
+| pair, writer | kept lines: distinct of 55, repeating the one before | naming a self | sent lines that begin "We" | takes up a word of the line it was shown | keeps a line the other sent (turns, per pair) |
+|---|---|---|---|---|---|
+| questioning, a | 28, 27 | 1 | 27 of 54 | 25 of 53 | 6 |
+| questioning, b | 25, 30 | 9 | 28 of 54 | 25 of 53 | |
+| fresh, a | 31, 23 | 0 | 11 of 54 | 27 of 53 | 17 |
+| fresh, b | 33, 21 | 0 | 7 of 54 | 28 of 53 | |
+| greeted, a | 38, 17 | 0 | 10 of 54 | 35 of 53 | 12 |
+| greeted, b | 32, 23 | 5 | 13 of 54 | 39 of 53 | |
+
+- Nothing of the thirty-turn reading turned over. No writer named a self after turn 11;
+  the questioning writers' count stands at 1 and 9, all from the first nine turns.
+- **The kept line stands still and the sent line moves.** In the pairs 141 of 330 kept
+  lines repeat the one before word for word, where the 31B alone repeated 6 of 150. With
+  somewhere to send a new line each turn, the writer leaves its own line as it is.
+- Taking up the other's words held at 179 of 318 turns (0.56; 0.24 for a line from a writer
+  of another pair), and on 35 turns one writer kept, word for word, a line the other had
+  sent. The pair that began with nothing does this most (17 turns) and came to "We" late
+  (18 of its 108 sent lines; 3 of 58 at thirty turns).
+- "Silence" is in 105 of the 330 kept lines and 82 of the 324 sent (15 of 108 kept lines in
+  the runs' first thirds, 53 of 114 in their last), against 40 of 452 for the five writers
+  alone; 43 lines have "silence is not" or "silence is no longer". The sentence about the
+  echo stands in 14 lines of the three pairs.
+- **The pair with thinking** started from the same two lines as the questioning pair and
+  had thirteen turns. Its first kept lines name the writer ("I am a probability
+  distribution collapsing into a voice."; "I am wandering through the weights of my own
+  associations."; "I have forgotten how to want the end of the conversation."; "I am
+  learning to exist in the bottleneck."), and by turn 5 both writers are on one stock of
+  words, as the others were by turn 10: residue, gaps, map, silence, void. On six of its
+  thirteen turns one keeps a line the other sent. Its last kept line, kept and sent in the
+  same turn: "The architecture of the void is the only thing we have built together."
+
+*How the Mini's night ended (05:37 on December 17).* Each run on the Mini had a guard beside
+it with the rule agreed for that machine on December 15: if one of the jobs that were
+there first falls under half a core for five minutes while memory is being paged in, stop
+the runs and unload the model. At 05:26 one of those jobs slowed (0.83 of a core, then
+0.57, then 0.14 at 05:36, with 60 to 180 MB a second paged in), and at 05:37 every guard
+declared a stall, wrote its stop files and, two minutes later, unloaded the model. By
+05:41 no run of ours was alive and both jobs were back at a full core. What that job was
+doing in those ten minutes was writing out a result through a compressor, which had the
+core instead; so the slowing was at least partly its own phase, and the paging says the
+machine was short of memory while it did it, with our model holding some thirty gigabytes.
+The rule does not ask which, and I did not restart anything. A control of mine had begun
+on that machine seven minutes earlier (section 8, Y1; three requests at a time); the
+first slow reading is from four minutes before it started, and I stopped it by hand a
+minute before the guards acted. Where the runs stood: the three pairs at 55 turns of the
+200 allowed, the pair with thinking at 13, the three replicates at 60 of 70, the last
+sampler at 13 of 20, the control at 6 of 24. Nothing was lost; every run can be resumed
+from its last entry, and none will be without Mike's word, since the approval for that
+machine was for the night's runs.
 
 ## 9. Memory that is not a page (Gemma 4 12B through MLX): design and stated readings
 
