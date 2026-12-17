@@ -5,10 +5,16 @@ opens on My reservoir with an **Open time** card: an installed Ollama model, one
 three notes, what comes back each turn (the last entry, an older entry the reservoir
 recalls, or both), words going missing after a chosen turn, and a length. A
 **Progression** panel reads the run as a sequence with five wording markers held to the
-research probe. Six frozen prompt versions and a `memoryForm` field; every earlier
-specification keeps its bytes. Not merged or packaged; the frozen instrument and the
-0.54.0 package are unchanged. [Release record](RELEASE-0.55.0.md) ·
-[First steps](GETTING-STARTED.md).
+research probe, beside the reservoir's fill and choice at each turn. Six frozen prompt
+versions and a `memoryForm` field; every earlier specification keeps its bytes. The
+screen was trimmed: three workspaces in the header with the rest under **More**, and an
+open-time session shown as journal, progression and the live reservoir. Two runs on
+`gemma4:12b` (14 entries without the window, 6 through it): every prompt exactly the
+frozen text, the loss at the set share from the set turn, both sessions replayed exactly,
+one exported and verified, the panel equal to the probe row for row. Not merged or
+packaged; the Windows build was not run; the frozen instrument and the 0.54.0 package are
+unchanged. [Release record](RELEASE-0.55.0.md) · [First steps](GETTING-STARTED.md) ·
+[First runs](../../analyses/2026-12-17-app-open-time-first-runs.md).
 
 **November 16 · URL dispatch verified; source publication authorized.** The
 extracted 0.54.0 integration app passed cold/warm macOS deep links through the

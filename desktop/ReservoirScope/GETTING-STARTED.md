@@ -28,8 +28,9 @@ as in section 2. Then, on the **Open time** card that the app opens on:
 5. Choose **how many entries**, then **Create and start**.
 
 An entry is due every 30 reservoir steps, one step a second, plus the time your model
-takes to write: forty entries are twenty minutes of reservoir time and as much again, or
-more, of writing.
+takes to write. Measured once on an M1 Max with `gemma4:12b`: 14 entries in 11 minutes 21
+seconds, about 49 seconds an entry, of which 17 on average were the model writing. Forty
+entries at that rate are a little over half an hour.
 
 **Exactly what the model is sent** on the card shows the system message (none, unless
 you chose the standing text), the first turn and every later turn. No measurement,

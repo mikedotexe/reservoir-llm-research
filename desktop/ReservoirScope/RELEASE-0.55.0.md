@@ -139,14 +139,53 @@ open-time arms (147 arm folders; a private file, checked where it exists). Known
 difference: letters whose case pairs are language-specific (Turkish dotless ı, dotted İ)
 match "i" in Python and not in the port.
 
+## Two runs on a model (December 17)
+
+`gemma4:12b` (Q4_K_M) on the laptop's loopback Ollama service, one seed. The account, with
+the passages, is `analyses/2026-12-17-app-open-time-first-runs.md`.
+
+| | Run 1, without the window | Run 2, through the window |
+|---|---|---|
+| How | `run_arm_from_env` with `research/arms/configs/app-open-time-both-drop30-after4-gemma4-12b.json` | the card: model from **Find installed models**, the open note, both, about 3 words in 10 after turn 2, 6 entries, **Create and start** |
+| Entries | 14 of 14, none at the output ceiling | 6 of 6, none at the ceiling |
+| Time | 681 s: 241 s of the model writing (5.3 to 37.8 s an entry), 420 s of reservoir steps | 4 min 30 s by the status card; 82 s of writing |
+| Prompts that are exactly the frozen text around what returned | 14 of 14 | 6 of 6 |
+| Words left out of what returned | 2,036 of 6,797 (0.300; set 0.3), turns 5 to 14 | 634 of 2,153 (0.294), turns 3 to 6 |
+| Two entries back | 12 of 14 turns | 4 of 6 turns |
+| Replay and verification of the saved session | exact: 69 segments, step 421, no diagnostics | exact: 29 segments, step 181, no diagnostics |
+| Export | exported as the app's Export does; the copy verifies with the same manifest and checkpoint hashes and reads the same | not exported (the dialog was not driven) |
+| Progression against `probes/app_open_time_reading.py` | no window | the same marks, counts, first turns, words missing and divider on all 6 rows |
+
+Read with `probes/app_open_time_reading.py <session folder> [--show N]`; verified with
+`ARM_VERIFY=<session folder> cargo test --locked -p reservoir-scope-desktop
+verify_arm_session_from_env -- --ignored --nocapture`; exported with
+`ARM_STORE=<store> ARM_SESSION=<id> ARM_EXPORT=<folder> ... export_arm_session_from_env`.
+
+Two things the runs showed about the build itself:
+
+- **The reservoir's recall is the entry before the last until the window bites.** In run 1
+  the state-residual rule chose the entry before the last on every turn from 3 to 10
+  (cosines -0.08 to 0.11). With five recent returns kept out it reached back 8, 2, 7 and 3
+  entries on turns 11 to 14. A short run with "both" therefore returns the last two
+  entries; the choice begins to range after about ten turns.
+- **`think: false` is accepted for a model with no thinking phase.** One request to
+  `phi3:mini` with it set returned text and no error (n = 1).
+
+What the writer did with the loss is in the account. In both runs it spoke of the missing
+words without being asked (at the sixth lossy turn in run 1, at the first in run 2) and in
+neither did it turn them into a question about itself. Two runs, one seed.
+
 ## Checks
 
 | Check | Result |
 |---|---|
-| Rust workspace, `cargo test --workspace` | 757 passed, 3 ignored, 0 failed, 46 test binaries (December 17, 12:28 to 12:38) |
-| Frontend, `vitest run` | 664 passed, 1 skipped, 82 files |
+| Rust workspace, `cargo test --workspace --locked` | 757 passed, 4 ignored, 0 failed, 46 test binaries (December 17, 13:17 to 13:27) |
+| Frontend, `vitest run` | 670 passed, 1 skipped, 83 files |
 | Frontend build, `tsc --noEmit && vite build` | passed |
-| Python, `tests.test_progression_marker_fixture` | 4 passed |
+| Python, `unittest discover -s tests` with `-W error` | 788 tests, OK, 65 of them skipped (run before the screen was trimmed; no Python file changed after it) |
+
+Clippy was not run: the workspace and its CI configure none. The Windows build was not
+run with this version.
 
 New tests: 8 engine tests (`tests/sustained_open_time.rs`: exact prompt bytes for first,
 later and two-entry turns; the loss beginning only after the named turn; the same words
@@ -155,9 +194,11 @@ on every render; the share lost; replay and restore; the gates), 4 host tests
 19-entry session whose every dispatched prompt equals its recorded shown texts, with the
 manifest's form part of verification, exported and read again from a resumed state; the
 standing text and the gaps as dispatched; the card's six generated settings decoded,
-validated and created), 2 transport tests for the model list, and 31 frontend tests in
-four files. One frontend test holds each text the card shows to the Rust constant it
-copies.
+validated and created), 2 transport tests for the model list, and 36 frontend tests in
+five files (the card and its settings 19, the markers 5, the progression 7, the trimmed
+screen 5). One frontend test holds each text the card shows to the Rust constant it
+copies. Two entries of the headless runner, ignored by default, verify and export one
+saved session.
 
 ## Limits
 
@@ -170,6 +211,12 @@ copies.
 - The markers are five wording counts. They were chosen while reading the December runs;
   on a new run they describe that run's wording and are not a test of anything.
 - `think: false` is sent with every request, as 75 of the 81 December configurations did.
+  A model that thinks by default is therefore run without its thinking phase.
+- With "both", the recalled entry is the one before the last for about the first ten
+  turns (see the runs above). Whether the window should keep more out from the start is
+  an open choice.
 - An entry that reaches the 2,048-token ceiling is kept as an incomplete attempt and
   waits for a retry or a skip, as in earlier versions.
 - macOS only so far; the Windows build has not been run with this version.
+- A plain scroll over the 3D surface no longer zooms it anywhere in the app (see "The
+  screen, trimmed").
