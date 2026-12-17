@@ -100,6 +100,14 @@ share. Arms at one seed also stay identical for as long as their prompts do (thr
 when two policies first pick differently; through entry 2 when a second slot opens), so a
 blind sample skips past the parting entry (`desktop_blind_sample.py --skip N`) rather than
 spending its slots on texts several arms share.
+On a shared provider the seed may not pin the text at all. On December 16 and 17, 2026, the
+second machine's model service, serving some thirty clients at once through another runtime
+and a 4-bit build, was sent four requests that repeated a stored turn's message, standing
+text and sampling seed: none of the four came back with the stored reply (n = 4;
+`probes/what_line_comes_next.py` prints the count; `analyses/2026-12-16-lossy-memories-first-look.md`,
+section 8b). On such a provider arms are never matched "at one seed". Every difference
+between two arms is a difference between two samples, a comparison needs replicate draws or
+replicate runs, and a seed names a configuration without repeating an entry.
 
 ## Scope of this research space
 
