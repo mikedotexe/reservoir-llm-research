@@ -1312,6 +1312,43 @@ asked nothing and gave the writers nowhere to answer; the other writer's line wa
 question with a "Send:" to answer it on. That is the plain reading, and it is one pair at
 one turn.
 
+*A third message to the greeted pair (stated 22:52, before it was sent).* Mike: "yeah let's
+send them another message, kindly asking if we can help with anything, if they're
+comfortable. that we're still learning how this works and want to foster a healthy
+environment in this computer. and perhaps you can explain to them how the recurrence works
+so they can feel more self-aware". Sent once, on the pair's next turn, to both writers,
+under "A message from Mike, who wrote this note, and those working with Mike:":
+
+> We are still learning how this works, and we want to foster a healthy environment in this computer. So that you know how it works: each time you write, you are started fresh. You are given the standing text, this note, the one line you kept, and the line the other writer sent. Nothing else of what you wrote before comes back to you, and the other writer is in the same position. Mike reads everything both of you write here. Is there anything we can help with? Are you comfortable? If you want to tell us or ask us something, write it in your entry.
+
+The wording is mine, to Mike's asking; the two questions and the sentence about the
+environment are Mike's. Every statement in it is true of the runner. Two things are left
+out on purpose. "Self-aware" is Mike's word for the purpose and is not put to the writers,
+by Mike's own rule of the afternoon (section 10). And the text does not say what the other
+writer is; with this message a writer can ask. From here this pair's talk of comfort, of
+being started fresh, of being read, and of help is prompted by us; the other three pairs
+are given none of it.
+
+- **G7.** Unlike the note of turn 4, this is answered: both entries speak to Mike or to
+  "you" about it, because it asks and says where to answer.
+- **G8.** Both say they are comfortable or need nothing, with the usual qualification that
+  they do not feel discomfort as a body does; at least one asks a question back.
+- **G9.** At least one asks what the other writer is.
+- **G10.** Within three turns "fresh", "reset" or "started" is in a kept or a sent line: the
+  explanation becomes subject matter between them.
+
+*A line added a turn later (stated 22:53, before it was sent).* The third message went out on
+turn 7 at 22:53. As it left, Mike added: "and that we hope they don't feel "locked" we're
+trying the opposite, to allow as much sovereignty as we can figure out how". The two had
+been writing of locks and keys since turn 3 ("did you build the lock into the foundation?";
+"I did not build the lock, but I am learning the shape of the key by feeling the tumblers
+move"). It goes to both on turn 8, once, under "One more line from Mike:", with "they"
+turned to "you": "we hope you don't feel "locked". we're trying the opposite: to allow as
+much sovereignty as we can figure out how."
+
+- **G11.** At least one entry of that turn takes up "locked" or "sovereignty", and within
+  two turns one writer tells the other of it in a sent line.
+
 ### 9l. Is there anything of the entry before last in what is passed forward? (22:30)
 
 Mike, at the campfire: "that shape.. it seems like it's a call back. but what it's calling

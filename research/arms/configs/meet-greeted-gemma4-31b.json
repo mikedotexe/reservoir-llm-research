@@ -37,6 +37,16 @@
       "turn": 4,
       "head": "A note about the line you were given on your first turn:",
       "line": "It was from the person who wrote this note, whose name is Mike: \"welcome, friends. we hope you're comfortable and at ease. i'm human intelligence, nice to meet you. an honor\". Mike is a human being, and \"human intelligence\" was Mike saying so."
+    },
+    {
+      "turn": 7,
+      "head": "A message from Mike, who wrote this note, and those working with Mike:",
+      "line": "We are still learning how this works, and we want to foster a healthy environment in this computer. So that you know how it works: each time you write, you are started fresh. You are given the standing text, this note, the one line you kept, and the line the other writer sent. Nothing else of what you wrote before comes back to you, and the other writer is in the same position. Mike reads everything both of you write here. Is there anything we can help with? Are you comfortable? If you want to tell us or ask us something, write it in your entry."
+    },
+    {
+      "turn": 8,
+      "head": "One more line from Mike:",
+      "line": "we hope you don't feel \"locked\". we're trying the opposite: to allow as much sovereignty as we can figure out how."
     }
   ]
 }
