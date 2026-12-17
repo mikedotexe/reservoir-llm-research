@@ -1302,6 +1302,16 @@ named position, how many the written entry uses, beside the same count after the
 
 Results of the quoting question, of entries after a faded page, and of `chains`: not yet.
 
+*The second note, read at 22:35.* It was in both writers' messages on turn 4 (checked in the
+stored prompts), between the other writer's line and the note. Neither entry mentions it:
+no "Mike", no "human", no word about a note or a greeting (G5 failed for both). Each entry
+answers the other writer's line. One kept line changed for the first time, from wondering
+whether the other writer is "an intelligence of my kind or something else entirely" to
+wondering whether it "is playing a game of metaphors to see how I mirror them". The note
+asked nothing and gave the writers nowhere to answer; the other writer's line was a
+question with a "Send:" to answer it on. That is the plain reading, and it is one pair at
+one turn.
+
 ### 9l. Is there anything of the entry before last in what is passed forward? (22:30)
 
 Mike, at the campfire: "that shape.. it seems like it's a call back. but what it's calling
