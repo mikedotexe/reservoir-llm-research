@@ -454,6 +454,14 @@ Records: `research/outputs/lossy-memory-2026-12-16/{bench-12b,arms-12b,arms-31b}
 on the Mini, `/Users/v/.cache/reservoir-research/lossy-20261216/arms/` until copied back.
 Image-mode drawing arms render through macOS QuickLook and `sips`.
 
+**The entry as the model's own turn (December 17).** `open-time-own-turn-gemma4-12b.json` is
+`intact-again` with `placement: own-turn`: the turn is sent as the note, the previous entry
+as the assistant's turn, and the note again, with no heading and no entry in the user's
+message. It follows the third question of account 9p (asked to quote "an entry of yours"
+standing under "Earlier you wrote:" in the user's message, the 12B quotes it 0 times in 12;
+standing as its own earlier turn, 12 in 12). Sixty turns at the intact arm's seed; readings
+O1 to O5 are stated in 9p before the run.
+
 **A direction added under the words.** `research/arms/inject_thought.py` is not a loop arm:
 it loads an open-weights model through MLX (Gemma 4 12B, `mlx-community/gemma-4-12B-it-bf16`),
 records a direction for each of twelve concrete words, and adds a scaled direction to one
@@ -483,11 +491,12 @@ nothing returned and takes every direction from their mean (`fresh.npz` in the r
 replies to one note all point one way from the grounding mean, and a lean taken from that
 mean is mostly a constant (the `lean-ground` arm keeps that first design). `fade --ask read |
 quote | words` puts a direct question instead of the note; the first two wordings measured
-themselves and are kept for the record (account 9e, 9g). `depth` adds the lean at one
-layer after another and reads every written entry again, clean, at one fixed layer (9i).
+themselves and are kept for the record (account 9e, 9g); the third is read in 9p. `depth`
+adds the lean at one layer after another and reads every written entry again, clean, at one
+fixed layer (9i, read in 9q).
 A page's positions can be named by the model's own hesitation as it reads the page back
 (`crux`, `fork`, `calm`, `chosen`), and a `look:` condition tilts attention toward named
-positions instead of hiding the rest (9h, 9k). The chains keep what each arm's reservoir
+positions instead of hiding the rest (9h, 9k; the kept positions are read in 9r). The chains keep what each arm's reservoir
 heard, token by token (`heard.npy`), so that `probes/reservoir_replay.py` can play the same
 streams to other reservoirs without the model: other leaks, a leak that follows hesitation,
 units that adapt (9j). The runner never samples the
@@ -516,7 +525,8 @@ last kept line, so a run can be started again from any line of it. Ten configura
 twenty next lines from the line the looped 31B run held after turn NN; their prompt is that
 run's stored prompt of turn NN + 1, checked equal. A second round of ten (NN = 32 to 35 and
 38 to 40, the rest of that run's stretch of lines naming a self; 04, 30 and 56, the lines
-just before it changed form) was added on December 17 at a seed of its own. `open-time-kept-line-fresh*-gemma4-31b.json`
+just before it changed form) was added on December 17 at a seed of its own, and one more
+(NN = 31, the line just before the first that names a self) after that round was read. `open-time-kept-line-fresh*-gemma4-31b.json`
 are the same request with no line (memory `none`), and `open-time-kept-line-seed{2,3,4}-`
 `gemma4-31b.json` are 70-turn replicates of the looped run at other seeds. Probes:
 `probes/when_the_i_is_questioned.py` (what an entry does: asks what to do, asks no one, turns
@@ -539,7 +549,8 @@ Configurations: `meet-questioning-gemma4-31b.json` (both start from lines of ear
 messages Mike sent that pair). Tests: `tests/test_meet_arm.py`. Probe:
 `probes/when_two_writers_meet.py <pair folder> ...` (what each writer keeps and sends, whether
 it takes up the line it was shown, against writers of other pairs; `--find` for a word's
-path into the lines; tests `tests/test_when_two_writers_meet.py`). Account section 8c; every
+path into the lines; `--word REGEX --alone <kept-line runs>` for how often a word stands in
+the lines of pairs and of writers alone, over the run; tests `tests/test_when_two_writers_meet.py`). Account section 8c; every
 sent line and entry is in `analyses/2026-12-16-two-writers.md`.
 
 **The 31B on the instrument (lined up December 16, run from December 17).**
