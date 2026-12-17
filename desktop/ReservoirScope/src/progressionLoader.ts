@@ -1,0 +1,74 @@
+import { progressionLine, progressionMarkers, type MarkerKey, type ProgressionMarkers } from './progressionMarkers';
+import type { MyReservoirApi, SustainedJournal, SustainedSummary } from './myReservoirTypes';
+
+/** What a turn was given back, as the saved journal records it. */
+export interface ProgressionReturn {
+  /** The entry under "Earlier you wrote:", and the one under "More recently you wrote:" when two came back. */
+  firstEntryId: string | null; secondEntryId: string | null;
+  /** True when the first entry was the memory policy's older choice and not the latest applied entry. */
+  recalled: boolean;
+  /** Words of the returned entries and how many were left out; null when everything came back whole. */
+  words: number | null; wordsLeftOut: number | null;
+  /** The reservoir's recorded choice: how many entries it chose among, and the cosine between the chosen entry's recorded effect and the reservoir's state at this turn. */
+  candidates: number | null; score: number | null;
+}
+export interface ProgressionRow {
+  entryId: string; turnId: number; observedStep: number;
+  markers: ProgressionMarkers; marker: MarkerKey | null; line: string;
+  returned: ProgressionReturn;
+  /** The reservoir's sensory fill at this entry's writing step, as recorded; never sent to the model under an open-time invitation. */
+  fillPercent: number | null;
+}
+export function progressionReturn(journal: Pick<SustainedJournal, 'memory' | 'latestShown' | 'memoryChoice'>): ProgressionReturn {
+  const first = journal.memory ?? null, latest = journal.latestShown ?? null;
+  const second = first && latest && latest.entryId !== first.entryId ? latest : null;
+  const shown = [first, second].filter(m => m?.shownText !== undefined);
+  return {
+    firstEntryId: first?.entryId ?? null, secondEntryId: second?.entryId ?? null,
+    recalled: !!journal.memoryChoice && journal.memoryChoice.age > 0,
+    words: shown.length ? shown.reduce((n, m) => n + (m!.shownWords ?? 0), 0) : null,
+    wordsLeftOut: shown.length ? shown.reduce((n, m) => n + (m!.shownWordsLeftOut ?? 0), 0) : null,
+    candidates: journal.memoryChoice?.candidates ?? null, score: journal.memoryChoice?.score ?? null,
+  };
+}
+export function progressionRow(journal: SustainedJournal): ProgressionRow {
+  const text = journal.action?.body ?? journal.text, read = progressionLine(text);
+  const fill = journal.measurementReference?.rows?.find(row => row.key === 'fillPercent')?.current;
+  return { entryId: journal.entryId, turnId: journal.turnId, observedStep: journal.observedStep, markers: progressionMarkers(text), marker: read.marker, line: read.line, returned: progressionReturn(journal), fillPercent: typeof fill === 'number' && Number.isFinite(fill) ? fill : null };
+}
+
+let serial = 0;
+/**
+ * Reads every saved entry of one session through the journal reader's own two calls and
+ * keeps what the panel shows. An entry is read once: saved entries do not change. A newer
+ * load, or another session, supersedes one in flight (its result is then null).
+ */
+export class ProgressionLoader {
+  private rows = new Map<string, ProgressionRow>(); private identity = ''; private epoch = 0;
+  constructor(private api: Pick<MyReservoirApi, 'journals' | 'journal'>) {}
+  cancel() { this.epoch++; }
+  async load(summary: Pick<SustainedSummary, 'sessionId' | 'generation'>, onProgress?: (done: number, total: number) => void): Promise<ProgressionRow[] | null> {
+    const identity = `${summary.sessionId}:${summary.generation}`, epoch = ++this.epoch;
+    if (identity !== this.identity) { this.identity = identity; this.rows.clear(); }
+    const ids: string[] = [];
+    for (let offset = 0, more = true; more;) {
+      const requestId = `progression-page-${Date.now()}-${++serial}`;
+      const page = await this.api.journals(requestId, summary.sessionId, summary.generation, offset, 20);
+      if (epoch !== this.epoch) return null;
+      if (page.requestId !== requestId || page.sessionId !== summary.sessionId || page.generation !== summary.generation || !Array.isArray(page.entries)) throw new Error('The journal list does not match this session.');
+      for (const entry of page.entries) if (!ids.includes(entry.entryId)) ids.push(entry.entryId);
+      offset += page.entries.length; more = page.hasMore && page.entries.length > 0;
+    }
+    let done = ids.filter(id => this.rows.has(id)).length;
+    for (const entryId of ids) {
+      if (this.rows.has(entryId)) continue;
+      const requestId = `progression-entry-${Date.now()}-${++serial}`;
+      const result = await this.api.journal(requestId, summary.sessionId, summary.generation, entryId);
+      if (epoch !== this.epoch) return null;
+      if (result.requestId !== requestId || result.sessionId !== summary.sessionId || result.generation !== summary.generation || result.journal?.entryId !== entryId || typeof result.journal.text !== 'string') throw new Error('A journal entry does not match this session.');
+      this.rows.set(entryId, progressionRow(result.journal));
+      onProgress?.(++done, ids.length);
+    }
+    return ids.map(id => this.rows.get(id)!).sort((a, b) => a.turnId - b.turnId || a.observedStep - b.observedStep);
+  }
+}

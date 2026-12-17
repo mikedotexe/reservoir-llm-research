@@ -9,20 +9,28 @@ import JournalActionStrip from './JournalActionStrip';
 import RunIdentity from './RunIdentity';
 import type { JournalSession } from './journalActionResult';
 import type { MyReservoirController, MyReservoirState } from './myReservoirController';
-import { effectiveOutputTokens, effectiveRequestDeadline, type SustainedConfig, type SustainedJournal, type SustainedJournalRow } from './myReservoirTypes';
+import { effectiveOutputTokens, effectiveRequestDeadline, isOpenTimePrompt, type SustainedConfig, type SustainedJournal, type SustainedJournalRow, type SustainedMemoryEvidence } from './myReservoirTypes';
 
 const withheld = (journal: Pick<SustainedJournal, 'actionReceipt'>) => journal.actionReceipt?.reservoirInput !== undefined && journal.actionReceipt.reservoirInput.disposition !== 'send';
 const status = (journal: Pick<SustainedJournalRow, 'status' | 'actionReceipt'>) => journal.status === 'applied'
   ? withheld(journal) ? journal.actionReceipt?.reservoirInput?.disposition === 'rejected' ? 'Saved · input directive rejected; text input withheld' : 'Saved · text input withheld' : 'Saved · feedback applied'
   : journal.status === 'skipped' ? 'Saved · feedback skipped' : 'Saved · waiting for first application';
 const json = (value: unknown) => value == null ? 'Not retained.' : JSON.stringify(value, null, 2);
+/** 0.55.0: under a lossy memory form, the text above is the entry as written; this is what the prompt carried. */
+export function ShownWithWordsMissing({ memory, label }: { memory: SustainedMemoryEvidence; label: string }) {
+  if (memory.shownText === undefined) return null;
+  return <div className="my-reservoir-shown"><h5>{label} · {memory.shownWordsLeftOut ?? '?'} of {memory.shownWords ?? '?'} words left out</h5>
+    <pre tabIndex={0} role="region" aria-label={label}>{memory.shownText}</pre>
+    <p>The prompt carried this text, not the entry above. Nothing in the prompt said that words were missing.{memory.shownTextSha256 && <> <span className="my-reservoir-hash">Shown text SHA-256 {memory.shownTextSha256}</span></>}</p>
+  </div>;
+}
 export function MyReservoirJournalDetail({ journal, revision, config, session, onRefreshEvidence, refreshing = false }: { journal: SustainedJournal; revision: string | null; config?: SustainedConfig; session?: JournalSession; onRefreshEvidence?: () => void; refreshing?: boolean }) {
   const body = journal.action?.body ?? journal.text;
   return <article className="my-reservoir-journal-detail">
     <span className="eyebrow">{journal.checkIn ? `SCHEDULED CHECK-IN ${journal.checkIn.ordinal}` : 'SAVED ENTRY'}</span>
     <h3>Entry at step {journal.observedStep}</h3>
     <p className="my-reservoir-journal-status"><strong>{status(journal)}</strong>{journal.firstAppliedStep !== null ? ` · first applied at step ${journal.firstAppliedStep}` : ' · no first application recorded'}</p>
-    <JournalActionStrip key={journal.entryId} journal={journal} config={config} session={session}/>
+    {!isOpenTimePrompt(journal.promptVersion) && <JournalActionStrip key={journal.entryId} journal={journal} config={config} session={session}/>}
     <div className="my-reservoir-journal-prose" style={{ whiteSpace: 'pre-wrap' }}>{body.trim() ? body : <span className="my-reservoir-small">No journal text in this entry.</span>}</div>
     {journal.status !== 'applied' && <p className="my-reservoir-journal-return">
       {journal.status === 'savedPendingApplication' ? 'Saved and checked. This entry is waiting for its first application, so it is not yet eligible to return as memory in a later prompt.' : 'This journal remains readable. Its feedback and automatic prompt-memory exposure were explicitly skipped.'}
@@ -84,9 +92,10 @@ export function MyReservoirJournalDetail({ journal, revision, config, session, o
           <p className="my-reservoir-hash">Entry {journal.memory.entryId} · SHA-256 {journal.memory.sha256}</p>
           {journal.memory.suppliedTextSha256 && <p className="my-reservoir-hash">{journal.memory.suppliedTextTruncated ? 'Supplied prefix SHA-256' : 'Supplied body SHA-256'}: {journal.memory.suppliedTextSha256}</p>}
           <pre tabIndex={0} role="region" aria-label="Previous journal text">{journal.memory.suppliedText ?? journal.memory.text}</pre>
-          <p>{journal.memory.suppliedTextTruncated ? 'Only the bounded prefix above was supplied in this earlier-writing slot; the remaining body was not included in that slot. The entry identity and original SHA-256 refer to the complete saved response.' : journal.memory.suppliedText !== undefined ? 'The journal body above was supplied as earlier writing. The entry identity and original SHA-256 refer to the complete saved response.' : 'Exact memory text retained with this opportunity.'} This is distinct from the reduced vector applied to the numerical system.</p>
+          <p>{journal.memory.suppliedTextTruncated ? 'Only the bounded prefix above was supplied in this earlier-writing slot; the remaining body was not included in that slot. The entry identity and original SHA-256 refer to the complete saved response.' : journal.memory.suppliedText !== undefined ? 'The journal body above was supplied as earlier writing. The entry identity and original SHA-256 refer to the complete saved response.' : journal.memory.shownText !== undefined ? 'The entry as written, retained with this opportunity. The prompt carried the text below, with words left out.' : 'Exact memory text retained with this opportunity.'} This is distinct from the reduced vector applied to the numerical system.</p>
           {journal.memory.fullBodySha256 && <p className="my-reservoir-hash">Complete body · {journal.memory.fullBodyBytes} bytes · SHA-256 {journal.memory.fullBodySha256}{journal.memory.suppliedTextTruncated ? ' · supplied prefix limited to 2048 UTF-8 bytes' : ''}</p>}
           {journal.memory.suppliedText !== undefined && <details><summary>Original earlier journal · full response</summary><pre tabIndex={0} role="region" aria-label="Original earlier journal">{journal.memory.text}</pre></details>}
+          <ShownWithWordsMissing memory={journal.memory} label="Earlier entry as shown"/>
         </> : <p>No prior journal text was retained as memory for this opportunity.</p>}
       </section>
       {journal.latestShown && <section>
@@ -96,7 +105,8 @@ export function MyReservoirJournalDetail({ journal, revision, config, session, o
         <pre tabIndex={0} role="region" aria-label="Latest entry text">{journal.latestShown.suppliedText ?? journal.latestShown.text}</pre>
         {journal.latestShown.fullBodySha256 && <p className="my-reservoir-hash">Complete body · {journal.latestShown.fullBodyBytes} bytes · SHA-256 {journal.latestShown.fullBodySha256}{journal.latestShown.suppliedTextTruncated ? ' · only a prefix of at most 2048 UTF-8 bytes was supplied in this slot' : ''}</p>}
         {journal.latestShown.suppliedText !== undefined && <details><summary>Original latest journal · full response</summary><pre>{journal.latestShown.text}</pre></details>}
-        <p>Under the two-entry prompt version the latest applied entry was shown after the chosen older entry above, marked only by order.</p>
+        <ShownWithWordsMissing memory={journal.latestShown} label="Latest entry as shown"/>
+        <p>{isOpenTimePrompt(journal.promptVersion) ? 'Under this open-time invitation the latest applied entry was shown after the chosen older entry above, under the heading “More recently you wrote:”. When both are the same entry it stands once, under “Earlier you wrote:”.' : 'Under the two-entry prompt version the latest applied entry was shown after the chosen older entry above, marked only by order.'}</p>
       </section>}
       <section>
         <h4>Save and feedback provenance</h4>

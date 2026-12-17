@@ -1,0 +1,132 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_OPEN_TIME, OPEN_TIME_AWAY, OPEN_TIME_EARLIER, OPEN_TIME_INVITATIONS, OPEN_TIME_NOTE, OPEN_TIME_RECENT, OPEN_TIME_RETURNS, OPEN_TIME_STANDING_TEXT, openTimeConfig, openTimeError, openTimeForm, openTimePreview, openTimeSummary, openTimeVersion, type OpenTimeChoices } from './openTime';
+import { OPEN_TIME_PROMPT_VERSIONS, isOpenTimePrompt, isSustainedPromptVersion, returnsTwoEntries, validDifferenceControls, validFieldControls, validMemoryForm, validMemoryPolicy, validMemoryRecentExclusion, validWritingLimits, DEFAULT_SUSTAINED_CONFIG } from './myReservoirTypes';
+
+const rust = readFileSync(fileURLToPath(new URL('../crates/reservoir-core/src/sustained.rs', import.meta.url)), 'utf8');
+/** A frozen engine constant, read from the Rust source with its escapes resolved. */
+function engineText(name: string): string {
+  const match = new RegExp(`pub const ${name}: &str =\\s*"((?:[^"\\\\]|\\\\.)*)";`).exec(rust);
+  if (!match) throw new Error(`${name} is not in the engine source`);
+  return JSON.parse(`"${match[1]}"`) as string;
+}
+const chosen = (value: Partial<OpenTimeChoices> = {}): OpenTimeChoices => ({ ...DEFAULT_OPEN_TIME, model: 'gemma4:12b', ...value });
+/** The settings shared with the host's tests: Rust decodes and validates each of these. */
+const FIXTURE = fileURLToPath(new URL('./openTimeConfigs.fixture.json', import.meta.url));
+const FIXTURE_CHOICES: OpenTimeChoices[] = [
+  chosen(),
+  chosen({ returns: 'latest', loss: 'whole' }),
+  chosen({ invitation: 'contract', returns: 'recalled', loss: 'most', markGaps: true, lossAfterTurn: 4, entries: 14 }),
+  chosen({ invitation: 'away', returns: 'both', loss: 'some', markGaps: true, lossAfterTurn: 1, entries: 2 }),
+  chosen({ invitation: 'away', returns: 'latest', loss: 'most', entries: 360, lossAfterTurn: 359 }),
+  chosen({ invitation: 'contract', returns: 'both', loss: 'whole', entries: 60 }),
+];
+
+describe('open time: the texts shown to a person are the engine’s', () => {
+  it('holds each copied text to the Rust constant byte for byte', () => {
+    expect(OPEN_TIME_NOTE).toBe(engineText('OPEN_TIME_NOTE_V1'));
+    expect(OPEN_TIME_AWAY).toBe(engineText('OPEN_TIME_AWAY_V1'));
+    expect(OPEN_TIME_STANDING_TEXT).toBe(engineText('PLAIN_CONTRACT_V1'));
+    expect(OPEN_TIME_EARLIER).toBe(engineText('OPEN_TIME_EARLIER'));
+    expect(OPEN_TIME_RECENT).toBe(engineText('OPEN_TIME_RECENT'));
+  });
+  it('previews the first and later turns as the engine builds them', () => {
+    expect(openTimePreview({ invitation: 'note', returns: 'latest' })).toEqual({ system: null, first: OPEN_TIME_NOTE, later: `Earlier you wrote:\n\n[your last entry]\n\n${OPEN_TIME_NOTE}` });
+    expect(openTimePreview({ invitation: 'away', returns: 'recalled' }).later).toBe(`Earlier you wrote:\n\n[the entry the reservoir recalls]\n\n${OPEN_TIME_AWAY}`);
+    const both = openTimePreview({ invitation: 'contract', returns: 'both' });
+    expect(both.system).toBe(OPEN_TIME_STANDING_TEXT);
+    expect(both.later).toBe(`Earlier you wrote:\n\n[the entry the reservoir recalls]\n\nMore recently you wrote:\n\n[your last entry]\n\n${OPEN_TIME_NOTE}`);
+  });
+  it('sends nothing that names an inner life outside the standing text, which is labelled', () => {
+    const family = /conscious|introspect|sentien|\baware|qualia|\bsouls?\b|experienc|sensation|\bfe(el|lt)|nature/i;
+    for (const text of [OPEN_TIME_NOTE, OPEN_TIME_AWAY, OPEN_TIME_EARLIER, OPEN_TIME_RECENT]) expect(text).not.toMatch(family);
+    expect(OPEN_TIME_STANDING_TEXT).toMatch(family);
+    expect(OPEN_TIME_INVITATIONS.find(i => i.id === 'contract')!.about).toContain('not the writer’s alone');
+  });
+});
+
+describe('open time: a few choices become full session settings', () => {
+  it('names one engine version for each invitation and return', () => {
+    const seen = new Set<string>();
+    for (const invitation of OPEN_TIME_INVITATIONS) for (const returns of OPEN_TIME_RETURNS) {
+      const version = openTimeVersion({ invitation: invitation.id, returns: returns.id });
+      seen.add(version);
+      expect(isOpenTimePrompt(version)).toBe(true); expect(isSustainedPromptVersion(version)).toBe(true);
+      expect(returnsTwoEntries(version)).toBe(returns.id === 'both');
+      expect(rust).toContain(`#[serde(rename = "${version}")]`);
+    }
+    expect([...seen].sort()).toEqual([...OPEN_TIME_PROMPT_VERSIONS].sort());
+    expect(isOpenTimePrompt('reservoir-journal-v8')).toBe(false);
+  });
+  it('builds the default run: both return, three words in ten missing after turn 10, forty entries', () => {
+    const config = openTimeConfig(chosen());
+    expect(config).toEqual({
+      ...DEFAULT_SUSTAINED_CONFIG,
+      promptVersion: 'reservoir-journal-open-time-two-v1',
+      language: { backend: 'ollama', endpoint: 'http://127.0.0.1:11434', model: 'gemma4:12b', contextTokens: 8192, responseFormat: null, temperature: .7, thinking: false },
+      outputTokens: 2048, requestDeadlineSeconds: 600,
+      maximumSteps: 1201, maximumTurns: 50, maximumDurationSeconds: 86400,
+      memoryPolicy: 'state-residual', memoryRecentExclusion: 5,
+      memoryForm: { kind: 'drop', share: .3, afterTurns: 10 },
+    });
+    // The app's own numerical settings are untouched.
+    for (const key of ['seed', 'turnEvery', 'paceMs', 'leak', 'noiseAmplitude', 'initialRetention', 'regulationEnabled', 'sensoryNoiseAmplitude', 'feedbackScale', 'storageBudgetBytes'] as const) expect(config[key]).toEqual(DEFAULT_SUSTAINED_CONFIG[key]);
+  });
+  it('maps what comes back and what happens to it', () => {
+    expect(openTimeConfig(chosen({ returns: 'latest' }))).toMatchObject({ promptVersion: 'reservoir-journal-open-time-v1', memoryPolicy: 'latest', memoryRecentExclusion: 0 });
+    expect(openTimeConfig(chosen({ returns: 'recalled', invitation: 'away' }))).toMatchObject({ promptVersion: 'reservoir-journal-open-time-away-v1', memoryPolicy: 'state-residual', memoryRecentExclusion: 5 });
+    expect(openTimeConfig(chosen({ returns: 'both', invitation: 'contract' }))).toMatchObject({ promptVersion: 'reservoir-journal-open-time-contract-two-v1', memoryPolicy: 'state-residual' });
+    expect(openTimeConfig(chosen({ loss: 'whole' })).memoryForm).toBeUndefined();
+    expect('memoryForm' in openTimeConfig(chosen({ loss: 'whole' }))).toBe(false);
+    expect(openTimeForm({ loss: 'most', markGaps: true, lossAfterTurn: 4 })).toEqual({ kind: 'gaps', share: .6, afterTurns: 4 });
+    expect(openTimeForm({ loss: 'some', markGaps: false, lossAfterTurn: 0 })).toEqual({ kind: 'drop', share: .3 });
+    // A turn is due every 30 steps below the step limit, so n entries need 30n + 1 steps.
+    expect(openTimeConfig(chosen({ entries: 14 }))).toMatchObject({ maximumSteps: 421, maximumTurns: 19 });
+    expect(openTimeConfig(chosen({ entries: 360, lossAfterTurn: 10 }))).toMatchObject({ maximumSteps: 10801, maximumTurns: 450 });
+  });
+  it('passes every form check the long form applies, for every combination', () => {
+    for (const invitation of OPEN_TIME_INVITATIONS) for (const returns of OPEN_TIME_RETURNS) for (const loss of ['whole', 'some', 'most'] as const) for (const markGaps of [false, true]) {
+      const choices = chosen({ invitation: invitation.id, returns: returns.id, loss, markGaps });
+      expect(openTimeError(choices)).toBeNull();
+      const config = openTimeConfig(choices);
+      expect(validMemoryForm(config) && validMemoryPolicy(config) && validMemoryRecentExclusion(config) && validWritingLimits(config) && validFieldControls(config) && validDifferenceControls(config)).toBe(true);
+    }
+  });
+  it('says why a run cannot start', () => {
+    expect(openTimeError(DEFAULT_OPEN_TIME)).toContain('Choose an installed model');
+    expect(openTimeError(chosen({ endpoint: 'http://example.com:11434' }))).toContain('local Ollama address');
+    expect(openTimeError(chosen({ endpoint: 'https://127.0.0.1:11434' }))).toContain('local Ollama address');
+    expect(openTimeError(chosen({ model: ' gemma4:12b' }))).toContain('Choose an installed model');
+    expect(openTimeError(chosen({ entries: 1 }))).toContain('2 to 360');
+    expect(openTimeError(chosen({ entries: 400 }))).toContain('2 to 360');
+    expect(openTimeError(chosen({ entries: Number.NaN }))).toContain('2 to 360');
+    expect(openTimeError(chosen({ lossAfterTurn: 0 }))).toContain('after turn 1');
+    expect(openTimeError(chosen({ lossAfterTurn: 40 }))).toContain('before the last entry');
+    expect(openTimeError(chosen({ loss: 'whole', lossAfterTurn: 0 }))).toBeNull();
+    expect(openTimeError(chosen({ endpoint: 'http://localhost:11434/' }))).toBeNull();
+  });
+  it('lossy forms are refused outside open time, as the engine refuses them', () => {
+    const lossy = { kind: 'drop' as const, share: .3, afterTurns: 10 };
+    expect(validMemoryForm({ ...DEFAULT_SUSTAINED_CONFIG, memoryForm: lossy })).toBe(false);
+    expect(validMemoryForm({ ...DEFAULT_SUSTAINED_CONFIG })).toBe(true);
+    expect(validMemoryForm({ ...DEFAULT_SUSTAINED_CONFIG, memoryForm: { kind: 'whole' } })).toBe(true);
+    expect(validMemoryForm({ ...DEFAULT_SUSTAINED_CONFIG, memoryForm: { kind: 'whole', share: .3 } })).toBe(false);
+    const open = openTimeConfig(chosen());
+    for (const share of [0, .005, .96, Number.NaN]) expect(validMemoryForm({ ...open, memoryForm: { kind: 'gaps', share } })).toBe(false);
+    for (const afterTurns of [-1, 1.5, 100001]) expect(validMemoryForm({ ...open, memoryForm: { kind: 'drop', share: .3, afterTurns } })).toBe(false);
+    expect(validMemoryForm({ ...open, memoryForm: { kind: 'drop', share: .95, afterTurns: 0 } })).toBe(true);
+    expect(validMemoryForm({ ...open, actionMode: 'authored-v3' })).toBe(false);
+  });
+  it('describes a saved session’s settings in a reader’s words', () => {
+    expect(openTimeSummary(DEFAULT_SUSTAINED_CONFIG)).toBeNull();
+    expect(openTimeSummary(openTimeConfig(chosen()))).toEqual({ invitation: 'The open note', returns: 'the recalled older entry, then the last entry', loss: 'about 30 words in 100 missing', lossAfterTurn: 10 });
+    expect(openTimeSummary(openTimeConfig(chosen({ invitation: 'contract', returns: 'recalled', loss: 'most', markGaps: true, lossAfterTurn: 4 })))).toEqual({ invitation: 'The open note, with a standing text', returns: 'an older entry the reservoir recalls', loss: 'about 60 words in 100 missing, each marked ___', lossAfterTurn: 4 });
+    expect(openTimeSummary(openTimeConfig(chosen({ invitation: 'away', returns: 'latest', loss: 'whole' })))).toEqual({ invitation: 'Stepping away', returns: 'the last entry', loss: 'whole', lossAfterTurn: null });
+  });
+  it('keeps the settings the host’s tests decode in step with this function', () => {
+    const current = `${JSON.stringify(FIXTURE_CHOICES.map(choices => ({ choices, config: openTimeConfig(choices) })), null, 2)}\n`;
+    if (process.env.UPDATE_FIXTURES === '1' || !existsSync(FIXTURE)) writeFileSync(FIXTURE, current);
+    expect(readFileSync(FIXTURE, 'utf8')).toBe(current);
+  });
+});

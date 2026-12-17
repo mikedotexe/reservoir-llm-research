@@ -2,7 +2,7 @@ import { Children, isValidElement, type ReactElement, type ReactNode } from 'rea
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import MyReservoirConfig from './MyReservoirConfig';
-import { DEFAULT_SUSTAINED_CONFIG, FRAME_ARM_PROMPT_VERSIONS, type SustainedConfig } from './myReservoirTypes';
+import { DEFAULT_SUSTAINED_CONFIG, FRAME_ARM_PROMPT_VERSIONS, OPEN_TIME_PROMPT_VERSIONS, type SustainedConfig } from './myReservoirTypes';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(), isTauri: () => true }));
 
@@ -18,13 +18,17 @@ function elements(node: ReactNode): ReactElement<Record<string, unknown>>[] {
 }
 
 describe('writing invitation choice', () => {
-  it('offers the readout and plain journal in Advanced settings without changing the fresh default', () => {
+  it('offers the readout, the plain journal and the open-time invitations in Advanced settings without changing the fresh default', () => {
     const setConfig = vi.fn(), html = render(DEFAULT_SUSTAINED_CONFIG, false, setConfig);
     expect(html.indexOf('Writing invitation')).toBeGreaterThan(html.indexOf('<details class="my-reservoir-advanced">'));
     const options = invitationOptions(html);
     expect(options).toContain('<option value="reservoir-journal-v8" selected="">Current readout (as built)</option>');
     expect(options).toContain(`<option value="${plainJournal}">Plain journal · prior text, no numerical readout</option>`);
-    expect(options.match(/<option /g)).toHaveLength(2);
+    // 0.55.0: the six open-time invitations follow in a group of their own, none selected.
+    expect(options).toContain('<optgroup label="Open time · a note and what returns, nothing numeric">');
+    for (const version of OPEN_TIME_PROMPT_VERSIONS) expect(options).toMatch(new RegExp(`<option value="${version}">Open time · `));
+    expect(options.match(/<option /g)).toHaveLength(8);
+    expect(options.match(/selected=""/g)).toHaveLength(1);
     expect(DEFAULT_SUSTAINED_CONFIG.promptVersion).toBe('reservoir-journal-v8');
     expect(setConfig).not.toHaveBeenCalled();
   });

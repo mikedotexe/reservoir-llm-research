@@ -627,3 +627,19 @@ The files without a model in their name (`open-time-ours.json`, `-away`, `-unatt
 `-page`, their `-noise` forms, `-gibberish`, `-away-thinking`) are the three-turn bench
 configurations the account's sections 3 to 6 report. `open-time-away-zeros.json` is the
 control not yet run: the same digit groups with every digit 0.
+
+**Open time in the app (0.55.0, from December 17).** The app's Open time card runs the
+open note (alone, under the plain contract, or as the stepping-away note) with the last
+entry, an older entry the reservoir chooses, or both coming back, and with words left out
+of what returns after a chosen turn. Its texts are those of `open_time.py` byte for byte
+for one entry back; two entries under `Earlier you wrote:` and `More recently you wrote:`
+is new with the app. The word-dropping rule is `open_time.py`'s and the random generator
+is the app's own, so one seed does not lose the same words here as in a December arm.
+`configs/app-open-time-both-drop30-after4-gemma4-12b.json` is an app session
+configuration (not an `open_time.py` one): it runs without the window through
+`run_arm_from_env` in `desktop/ReservoirScope/src-tauri` and is read with
+`probes/app_open_time_reading.py <session folder>`, which checks every prompt against the
+frozen texts and prints the five wording markers. First runs:
+`analyses/2026-12-17-app-open-time-first-runs.md`. Release record:
+`desktop/ReservoirScope/RELEASE-0.55.0.md`. Records:
+`research/outputs/app-open-time-2026-12-17/` (private).

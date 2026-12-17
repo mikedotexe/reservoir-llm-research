@@ -13,7 +13,7 @@ main { padding: 26px 28px; }
 .journal-workspace .my-reservoir-heading { align-items: center; flex-wrap: nowrap; margin: 0 0 14px; min-height: 30px; }
 .journal-workspace .my-reservoir-heading h1 { font-size: 14px; font-weight: 500; letter-spacing: .3px; color: #98abc6; margin: 0; }
 .journal-workspace .my-reservoir-heading p { margin: 8px 0; }
-.reservoir-desk { display: grid; grid-template-columns: minmax(0, 1fr) 316px; gap: clamp(24px, 3vw, 48px); align-items: start; }
+.reservoir-desk { display: grid; grid-template-columns: minmax(0, 1fr) clamp(316px, 34vw, 480px); gap: clamp(24px, 3vw, 48px); align-items: start; }
 .reservoir-reading-column, .reservoir-utility { min-width: 0; }
 .reservoir-utility { display: flex; flex-direction: column; gap: 20px; }
 .reservoir-control-card { background: transparent; border-radius: 0; padding: 8px 0 20px; border-bottom: 1px solid var(--line); }
@@ -122,7 +122,18 @@ main { padding: 26px 28px; }
 .fill-cross-section summary { font-size: 10px; }
 .fill-cross-section details p, .fill-cross-section dl { font-size: 11px; }
 .fill-unavailable { padding: 25px 0; font-size: 12px; }
-@media (min-width: 1500px) { .reservoir-desk { grid-template-columns: minmax(0, 1fr) 350px; } }
+/* 0.55.0: header navigation of three, with the other workspaces under More. */
+.app-header .workspace-nav { overflow: visible; }
+.workspace-more { position: relative; display: flex; align-items: stretch; }
+.workspace-more > button::after { content: ' ▾'; }
+.workspace-more-menu { position: absolute; z-index: 50; top: calc(100% - 4px); right: 0; min-width: 200px; display: grid; padding: 6px 0; background: var(--surface-raised); border: 1px solid var(--line); box-shadow: 0 12px 28px rgba(0, 0, 0, .45); }
+.workspace-more-menu[hidden] { display: none; }
+.app-header .workspace-nav .workspace-more-menu button { padding: 10px 16px; text-align: left; font-size: 12px; border: 0; }
+.app-header .workspace-nav .workspace-more-menu button[aria-current] { border: 0; border-left: 2px solid var(--accent); }
+/* The live reservoir card: its summary line names it, so the card's own heading is not repeated; the fill stays compact. */
+.reservoir-utility .reservoir-state-view .scene-heading { display: none; }
+.reservoir-utility .fill-cross-graphic svg { max-width: 210px; }
+.my-reservoir .my-reservoir-all-settings { padding-left: 0; padding-right: 0; }
 @media (max-width: 1000px) {
   .reservoir-desk { grid-template-columns: minmax(0, 1fr); }
   .reservoir-tools-toggle { display: inline-flex; }

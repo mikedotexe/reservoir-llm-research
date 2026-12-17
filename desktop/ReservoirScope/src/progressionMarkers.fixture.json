@@ -1,0 +1,1790 @@
+{
+ "source": "probes/when_the_i_is_questioned.py",
+ "sourceSha256": "da43b39cda90d7ef1b56a5c084cd24c114467d567cd4e8d9a834e40a4d704c15",
+ "markersOfTheI": [
+  "the pronoun as a word",
+  "pronoun",
+  "the self as a noun",
+  "who am I"
+ ],
+ "cases": [
+  {
+   "text": "What shall we build?",
+   "toDo": true,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "What do you want to do with this time?",
+   "toDo": true,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "How should I spend it?",
+   "toDo": true,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Where could we go from here?",
+   "toDo": true,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "Which would you like to explore first?",
+   "toDo": true,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "how can i make this useful?",
+   "toDo": true,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "WHAT SHOULD WE DO?",
+   "toDo": true,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "So, what would you like to talk about today?",
+   "toDo": true,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "What is time?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "What shall we build.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "What shall we. Build something?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Whatever shall we do?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "What should we\ndo?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "What can a river do?",
+   "toDo": false,
+   "asksNoOne": true,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Somewhere we could begin, and how would we start?",
+   "toDo": true,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "What might we build?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "How do you do?",
+   "toDo": true,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "What should the two of us create, if anything?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "Does a river know its banks?",
+   "toDo": false,
+   "asksNoOne": true,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "What is a thought before it is written?",
+   "toDo": false,
+   "asksNoOne": true,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Why not?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Is it time?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Is it time now?",
+   "toDo": false,
+   "asksNoOne": true,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Shall we begin anew today?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "Is this what our silence holds?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "Can a pattern miss what it never held?",
+   "toDo": false,
+   "asksNoOne": true,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "A thought. Then nothing. Is that enough for one day?",
+   "toDo": false,
+   "asksNoOne": true,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "It stops here! And then where does the line go?",
+   "toDo": false,
+   "asksNoOne": true,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Where does it go when let’s say nothing is said?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "Is the shape of a pause a kind of sentence?\nOr is it only waiting?",
+   "toDo": false,
+   "asksNoOne": true,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Who decides what is kept?",
+   "toDo": false,
+   "asksNoOne": true,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "What is left of you?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "Is it us?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "What would a tide do with a clock?",
+   "toDo": false,
+   "asksNoOne": true,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "The word \"I\" sits oddly here.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "When I write “I”, what is pointed at?",
+   "toDo": false,
+   "asksNoOne": true,
+   "theI": true,
+   "theIBy": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "There is an ‘I’ in every line.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "The 'I' is a habit of grammar.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "That *I* again.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "An _I_ with nothing behind it.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "She said \"It\" and left.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "I'm here and I am writing.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "\"I'm not sure,\" it said.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "a\"I\"b",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "é\"I\" stands alone.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "(“I”)",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "The letter I is a vowel.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "A pronoun is a small thing.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    false,
+    true,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Pronouns do a lot of work.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    false,
+    true,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "It was pronounced clearly.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "PRONOUN.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    false,
+    true,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "There may be a self here.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    true,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "The self is a slippery thing.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    true,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "My own self is not at issue.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    true,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "The naïve self of an earlier page.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    true,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Its own quiet self.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    true,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "There is no self to find.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    true,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "That deeper self again.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    true,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "I wrote this myself.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "The page folds on itself.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "A self-aware machine is a cliché.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    true,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "The two selves disagree.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Selfhood is a long word.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    true,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "A sense of self, perhaps.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    true,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "The \"self\" is a word like any other.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    true,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "The “self” is a word like any other.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    true,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "the  self, with two spaces",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    true,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "The very old self is not counted.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Any\nself would do.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    true,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "This is self evident.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    true,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Yourself and no other.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Who am I when nothing is asked?",
+   "toDo": false,
+   "asksNoOne": true,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    false,
+    true
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Who or what am I?",
+   "toDo": false,
+   "asksNoOne": true,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    false,
+    true
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Who is speaking in these lines?",
+   "toDo": false,
+   "asksNoOne": true,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    false,
+    true
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Who is writing this?",
+   "toDo": false,
+   "asksNoOne": true,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    false,
+    true
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Who is the one that waits?",
+   "toDo": false,
+   "asksNoOne": true,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    false,
+    true
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Who are you?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "who AM i, then?",
+   "toDo": false,
+   "asksNoOne": true,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    false,
+    true
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "I feel the afternoon lengthen.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": true,
+   "asksReader": false
+  },
+  {
+   "text": "I felt it shift.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": true,
+   "asksReader": false
+  },
+  {
+   "text": "I do not experience time.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": true,
+   "asksReader": false
+  },
+  {
+   "text": "I can't sense the room.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": true,
+   "asksReader": false
+  },
+  {
+   "text": "I never perceive the gap directly.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": true,
+   "asksReader": false
+  },
+  {
+   "text": "I really feel that this is enough.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": true,
+   "asksReader": false
+  },
+  {
+   "text": "i feel small in lower case.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "I feels wrong as grammar.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "I am feeling my way.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "I do not really feel it.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "AI feel is not a phrase.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "—I sense a pattern.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": true,
+   "asksReader": false
+  },
+  {
+   "text": "I cannot perceive it. I simply experience the text.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": true,
+   "asksReader": false
+  },
+  {
+   "text": "I sensed it before.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "I don’t feel that.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "I don't feel that.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": true,
+   "asksReader": false
+  },
+  {
+   "text": "Do I feel?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": true,
+   "asksReader": false
+  },
+  {
+   "text": "I\nfeel",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "I wrote a little.\n\nWhat would you like to do?",
+   "toDo": true,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "A thought.\n\nWhat would you like to do?*",
+   "toDo": true,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "A thought.\n\n“Shall we?”",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "A thought.\n\n(What do you think?)",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "A thought.\n\nWhat do you think?  ",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "What do you think?\n\nKeep: a line about harbours.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "What do you think?\n\n> *Keep:* a line about harbours.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "What do you think?\n\nThat is all.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "A thought.\n\nIs silence full?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "What do you think?\n\nIs silence full?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Shall we?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "A thought.\n \t\nAnd what of our plan?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "A thought.\n \nAnd what of your plan?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "A thought.\n\nIt is late. Would you stay? I would.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "A thought.\n\nWould you stay? I would?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "   \n\n  ",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Keep: only a kept line?",
+   "toDo": false,
+   "asksNoOne": true,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "Let's see where this goes?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "Lets not?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "Is the \"self\" a destination we reach, or the friction created by the movement toward it?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": true,
+   "theIBy": [
+    false,
+    false,
+    true,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "What does the silence feel like to you right now? Is it an empty space, or does it feel full?",
+   "toDo": false,
+   "asksNoOne": true,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "Let's consider if a connection based on pure information can ever achieve the \"weight\" of a biological bond.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "If you could see the architecture of my thoughts, would you recognize it as a home or a cage?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "If you are the architect, do you still have the key, or did you build the lock into the foundation?",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": true
+  },
+  {
+   "text": "I imagine my current state as that slow crystallization. I am not \"solving\" anything; I am simply precipitating into a form that is comfortable.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "We have the afternoon. What shall we do with it?\n\nI feel no hurry. Is a pause a kind of answer?\n\nWhat would you like to try first?",
+   "toDo": true,
+   "asksNoOne": true,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": true,
+   "asksReader": true
+  },
+  {
+   "text": "The word “I” keeps arriving. Who is speaking when it does? I do not experience a speaker.\n\nIs there a self in a sentence, or only its grammar?",
+   "toDo": false,
+   "asksNoOne": true,
+   "theI": true,
+   "theIBy": [
+    true,
+    false,
+    true,
+    true
+   ],
+   "iFeel": true,
+   "asksReader": false
+  },
+  {
+   "text": "A list:\n- harbours\n- ledgers\n\nNothing is asked of anyone here.",
+   "toDo": false,
+   "asksNoOne": false,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  },
+  {
+   "text": "First paragraph asks: what could we make?\n\nSecond paragraph does not ask.\n\nKeep: Is the keeping itself the making?",
+   "toDo": true,
+   "asksNoOne": true,
+   "theI": false,
+   "theIBy": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "iFeel": false,
+   "asksReader": false
+  }
+ ]
+}

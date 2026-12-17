@@ -206,6 +206,8 @@ export default function SurfaceView({ reference, selected, pose, onPose, onSelec
       };
       const cancel = () => { drag = null; };
       const wheel = (event: WheelEvent) => {
+        // A plain scroll belongs to the page the surface sits in; a held modifier, or a pinch that reports Ctrl, zooms.
+        if (!(event.ctrlKey || event.metaKey || event.altKey)) return;
         event.preventDefault();
         callbacks.current.onPose(clampPose({ ...callbacks.current.pose, distance: callbacks.current.pose.distance + event.deltaY * 0.003 }));
       };
@@ -284,7 +286,7 @@ export default function SurfaceView({ reference, selected, pose, onPose, onSelec
     </div>
     <div className="scene-controls"><span className={status === 'ready' ? 'status-ready' : 'status-warning'}>{status === 'ready' ? '●' : '○'} {status === 'ready' ? '3D ready' : status === 'lost' ? 'Context lost' : status === 'loading' ? 'Loading' : 'Table fallback'}</span><button className="text-button" onClick={() => onPose({ ...DEFAULT_CAMERA })}>Reset camera</button></div>
     {nonnegative ? <div className="legend legend-nonnegative"><span>0</span><div style={{ background: 'linear-gradient(to right,#192b3b,#24bf9f)' }}/><span>+{fixedScale}</span></div> : <div className="legend"><span>−{fixedScale}</span><div /><span>0</span><div /><span>+{fixedScale}</span></div>}
-    <p className="scene-note">Drag to orbit · click to inspect · arrow keys to orbit · +/− to zoom. Contours every {Number((fixedScale / 5).toPrecision(6))}; the bright line marks zero. Display relief and color saturate at the fixed scale; exact values remain unchanged.</p>
+    <p className="scene-note">Drag to orbit · click to inspect · arrow keys to orbit · +/− to zoom, or scroll with Ctrl, ⌥ or ⌘ held. Contours every {Number((fixedScale / 5).toPrecision(6))}; the bright line marks zero. Display relief and color saturate at the fixed scale; exact values remain unchanged.</p>
     <details className="qualification-tools"><summary>Graphics diagnostics</summary><p>WebGL2 · {renderCount} frames drawn</p><p>This explicit test temporarily removes the graphics context. Values and selection stay available.</p><div className="button-row"><button disabled={!supportsLossTest || status !== 'ready'} onClick={() => contextExtension.current?.loseContext()}>Lose graphics context</button><button disabled={status !== 'lost'} onClick={() => contextExtension.current?.restoreContext()}>Restore context</button></div>{!supportsLossTest && <p>This webview does not expose the context-loss testing extension.</p>}</details>
   </section>;
 }

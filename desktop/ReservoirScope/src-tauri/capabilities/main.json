@@ -25,6 +25,7 @@
     "allow-activation-import",
     "allow-check-local-model",
     "allow-cancel-local-model-check",
+    "allow-list-local-models",
     "allow-get-build-info",
     "allow-open-observatory",
     "allow-get-observatory-timeline",

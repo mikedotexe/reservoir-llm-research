@@ -201,6 +201,43 @@ pub async fn check_local_model(
         }
     }
 }
+/// The models a named loopback service lists, for the first screen's model choice.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstalledModelsResult {
+    request_id: String,
+    endpoint: String,
+    models: Vec<model_transport::InstalledModel>,
+    checked_at_ms: String,
+}
+/// Reads the inventory of one explicit loopback address when a person asks. It owns no
+/// state: a request the person no longer wants is simply not shown.
+#[tauri::command]
+pub async fn list_local_models(
+    request_id: String,
+    endpoint: String,
+) -> Result<InstalledModelsResult, AppError> {
+    validate_id(&request_id)?;
+    model_transport::validate_endpoint(&endpoint)
+        .map_err(|e| AppError::new("list-local-models", e.category, e.message))?;
+    let worker_endpoint = endpoint.clone();
+    let models = tauri::async_runtime::spawn_blocking(move || {
+        model_transport::installed(&worker_endpoint, &AtomicBool::new(false))
+    })
+    .await
+    .map_err(|e| AppError::new("list-local-models", "worker", e.to_string()))?
+    .map_err(|e| AppError::new("list-local-models", e.category, e.message))?;
+    Ok(InstalledModelsResult {
+        request_id,
+        endpoint,
+        models,
+        checked_at_ms: SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis()
+            .to_string(),
+    })
+}
 #[tauri::command]
 pub fn cancel_local_model_check(
     state: tauri::State<'_, ModelReadinessState>,

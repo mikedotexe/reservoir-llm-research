@@ -314,3 +314,14 @@ pub(super) fn memory_evidence(
     }
     value
 }
+/// Under a lossy memory form (0.55.0) the prompt carried an entry with words left out.
+/// Record that text beside the whole entry, with the count of words and of those that went.
+pub(super) fn shown_evidence(
+    value: &mut serde_json::Value,
+    shown: &reservoir_core::sustained::ShownEntry,
+) {
+    value["shownText"] = shown.text.clone().into();
+    value["shownTextSha256"] = crate::files::digest(shown.text.as_bytes()).into();
+    value["shownWords"] = shown.words.into();
+    value["shownWordsLeftOut"] = shown.left_out.into();
+}

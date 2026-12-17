@@ -9,6 +9,16 @@
 //! cargo test --locked -p reservoir-scope-desktop run_arm_from_env -- --ignored --nocapture
 //! ARM_PREPARE_ONLY=1 creates a validated step-zero session without starting its
 //! worker; the native app can then load it and start explicitly.
+//!
+//! ARM_VERIFY=<a saved session folder> cargo test --locked -p reservoir-scope-desktop
+//! verify_arm_session_from_env -- --ignored --nocapture
+//! replays and verifies one saved session (a store's session folder or an exported
+//! bundle) and prints its report. It reads only.
+//!
+//! ARM_STORE=<dir> ARM_SESSION=<session id> ARM_EXPORT=<an existing folder outside the store>
+//! cargo test --locked -p reservoir-scope-desktop export_arm_session_from_env -- --ignored --nocapture
+//! exports that session as the app's Export does (verify, copy the committed files,
+//! verify the copy) and prints the copy's report. The store is read only.
 use super::*;
 use std::time::{Duration, Instant};
 
@@ -121,4 +131,25 @@ fn run_arm_from_env() {
             break;
         }
     }
+}
+
+#[test]
+#[ignore]
+fn verify_arm_session_from_env() {
+    let path = std::env::var("ARM_VERIFY").expect("ARM_VERIFY");
+    let report = crate::sustained_store::verify_bundle(std::path::Path::new(&path))
+        .unwrap_or_else(|e| panic!("verification failed: {}", e.message));
+    println!("{}", serde_json::to_string(&report).expect("report"));
+}
+
+#[test]
+#[ignore]
+fn export_arm_session_from_env() {
+    let store = std::env::var("ARM_STORE").expect("ARM_STORE");
+    let session = std::env::var("ARM_SESSION").expect("ARM_SESSION");
+    let destination = std::env::var("ARM_EXPORT").expect("ARM_EXPORT");
+    let report = crate::sustained_store::SustainedStore::new(PathBuf::from(&store))
+        .export(&session, std::path::Path::new(&destination), &[])
+        .unwrap_or_else(|e| panic!("export failed: {}", e.message));
+    println!("{}", serde_json::to_string(&report).expect("report"));
 }

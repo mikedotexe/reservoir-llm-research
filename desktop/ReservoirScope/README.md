@@ -38,21 +38,26 @@ Use Python 3.12+ for both staging and the build's resource checks. Staging downl
 the pinned runtime assets required by the app bundle, but no model. The first
 compile may take a while. Keep the terminal running during development.
 
-The app opens on **Study**. Select **My reservoir** for your journal, or **Guided
-tour** to explore without a model. Offline example writing is also available in
-My reservoir; its entries are scripted and labelled as such.
+The app opens on **My reservoir**, whose first card is **Open time** (0.55.0): pick an
+installed Ollama model, a note, what comes back and how long, then **Create and start**.
+Every other option is under **All settings**, including offline example writing, whose
+entries are scripted and labelled as such. **Study** and **Guided tour** are one tab away
+and need no model.
 
 ## What is in the app?
 
+The header carries three workspaces; the others open from **More** beside them (0.55.0).
+
 | Workspace | Start here when you want to… |
 |---|---|
-| **Study** | Understand S-021 through its question, result, a paired example and saved-result recalculation. |
-| **My reservoir** | Create a local journal, follow entries, export or restore; optionally explore activation. |
+| **My reservoir** | Start an open-time run on a local model and read its progression; follow entries, export or restore; optionally explore activation. |
 | **Guided tour** | Get oriented with included examples. |
-| **Experiments** | Open recordings and compare or prepare experiments. |
-| **Research cases** | Follow reviewed cases into their evidence. |
-| **Geometry bookmarks** | Inspect saved views of the numerical state. |
-| **Observatory** | Explore recordings and preparation history. |
+| **Study** | Understand S-021 through its question, result, a paired example and saved-result recalculation. |
+| More → **Research runs** | Follow runs made through the local research API. |
+| More → **Experiments** | Open recordings and compare or prepare experiments. |
+| More → **Research cases** | Follow reviewed cases into their evidence. |
+| More → **Geometry bookmarks** | Inspect saved views of the numerical state. |
+| More → **Observatory** | Explore recordings and preparation history. |
 
 The S-021 exact example and recalculation require a separate private data packet;
 a fresh source checkout still shows the report and explains what is unavailable.

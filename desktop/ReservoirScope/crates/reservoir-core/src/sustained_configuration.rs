@@ -110,7 +110,8 @@ impl SustainedSession {
         let codec = !same(&spec.codec, &old.codec);
         let memory = (resized && !spec.memory_policy.is_latest())
             || spec.memory_policy != old.memory_policy
-            || spec.memory_recent_exclusion != old.memory_recent_exclusion;
+            || spec.memory_recent_exclusion != old.memory_recent_exclusion
+            || spec.memory_form != old.memory_form;
         if contract || memory {
             next.latest_memory = None;
             next.held_journal_id = None;

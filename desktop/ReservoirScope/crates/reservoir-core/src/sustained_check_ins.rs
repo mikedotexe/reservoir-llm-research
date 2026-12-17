@@ -327,10 +327,11 @@ pub(super) fn render_prompt(
     memory: Option<&SustainedMemory>,
     latest: Option<&SustainedMemory>,
     seed: u64,
+    loss: Option<MemoryLoss>,
     check_in: Option<&SustainedCheckInContext>,
 ) -> String {
     let Some(context) = check_in else {
-        return prompt(version, observation, memory, latest, seed);
+        return prompt(version, observation, memory, latest, seed, loss);
     };
     if !context.include_telemetry {
         return context.prompt.clone();

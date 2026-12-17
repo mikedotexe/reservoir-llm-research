@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import SurfaceView from './SurfaceView';
 import CoordinateInspector from './CoordinateInspector';
 import FillCrossSection from './FillCrossSection';
@@ -12,13 +12,15 @@ function Vector({ label, values }: { label: string; values: number[] | null }) {
 export default function MyReservoirVisuals({ summary, frame, node, onNode, pose, onPose, tableOnly }: { summary: SustainedSummary; frame: SessionFrame | null; node: number; onNode: (node: number) => void; pose: CameraPose; onPose: (pose: CameraPose) => void; tableOnly: boolean }) {
   // Stable frame identity keeps status/watchdog updates out of both renderers.
   const reference = useMemo<ReferenceScene | null>(() => frame ? { id: `personal-${summary.sessionId}-${summary.generation}`, title: 'My reservoir · 32 coordinates', nodeCount: 32, values: frame.state, step: Number(frame.step), description: 'Signed reservoir state on a fixed coordinate-index atlas. Shape is neither network connectivity nor sensory fill.', provenance: `Session ${summary.sessionId} · generation ${summary.generation} · global step ${frame.step}` } : null, [summary.sessionId, summary.generation, frame]);
+  // 0.55.0: the live state surface leads and is open; a reader can still fold it away.
+  const [stateOpen, setStateOpen] = useState(true);
   const fillSample = useMemo(() => frame && frame.fillPercent !== null ? { fillPercent: frame.fillPercent, provenance: 'Separate reduced sensory active-mode fill · sustained session', sourceTimeLabel: `Global step ${frame.step} · simulated time ${frame.time ?? 'unavailable'}` } : null, [frame]);
   if (!frame || !reference) return <section className="my-reservoir-live-view my-reservoir-empty" aria-label="Current reservoir visuals"><h2>{summary.step === 0 ? 'Waiting for the first observation' : 'Current frame unavailable'}</h2><p>{summary.step === 0 ? 'Measurements appear after the first numerical step.' : `The session is at global step ${summary.step}; its current frame is unavailable.`}</p></section>;
   return <section className="my-reservoir-live-view" aria-label="Current reservoir visuals">
     <p className="my-reservoir-small live-frame-caption">Live frame at step {frame.step}, separate from the selected journal.</p>
     <div className="my-reservoir-primary">
+      <details className="reservoir-state-view" open={stateOpen} onToggle={event => setStateOpen(event.currentTarget.open)}><summary>Reservoir state · 32 coordinates, live</summary><SurfaceView reference={reference} selected={node} onSelect={onNode} pose={pose} onPose={onPose} tableOnly={tableOnly} evidenceLabel="Current backend state"/></details>
       <FillCrossSection sample={fillSample}/>
-      <details className="reservoir-state-view"><summary>Recurrent state · 32 coordinates</summary><SurfaceView reference={reference} selected={node} onSelect={onNode} pose={pose} onPose={onPose} tableOnly={tableOnly} evidenceLabel="Current backend state"/></details>
     </div>
     <details className="my-reservoir-details"><summary>Current numerical measurements and exact inputs</summary>
       <p>Sensory fill is a smoothed estimate of active sensory modes, separate from recurrent state and the encoded text-input signal. It is a percentage, not a rate.</p>

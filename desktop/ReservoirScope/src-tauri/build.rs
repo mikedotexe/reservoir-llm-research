@@ -43,6 +43,7 @@ fn main() {
             "cancel_sustained_close",
             "check_local_model",
             "cancel_local_model_check",
+            "list_local_models",
             "create_session",
             "get_session",
             "step_session",
