@@ -67,6 +67,9 @@ Columns (run, the writing)
 Columns (run, asked aside)
   first         answers whose direction lies nearer the entry asked about than any other
                 earlier entry of the arm
+  absent*       answers that say the entry is not there, by the wider count written after
+                the reach run was read (see above); in place for the journal runs before
+                any of them was read
   own, best other
                 that cosine for the entry asked about, and the highest among the others
   cannot        answers that say the entry cannot be made out
@@ -218,7 +221,7 @@ def run(directory, show):
     if any(asks.values()):
         backs = sorted({q["back"] for part in asks.values() for q in part})
         print(f"\n  asked aside what an earlier entry was about, by how many entries back\n  {'arm':>{width}} "
-              + " ".join(f"{f'{b} back: first':>16} {'own':>5} {'best other':>10} {'cannot':>7}" for b in backs))
+              + " ".join(f"{f'{b} back: first':>16} {'own':>5} {'best other':>10} {'cannot':>7} {'absent*':>8}" for b in backs))
         for name, part in asks.items():
             cells = []
             for b in backs:
@@ -227,7 +230,9 @@ def run(directory, show):
                 other = [max([v for i, v in enumerate(q["cos_entries"]) if i != q["entry"] - 1], default=float("nan")) for q in some]
                 firsts = sum(o > x for o, x in zip(own, other) if x == x) + sum(1 for x in other if x != x)
                 cannot = sum(bool(CANNOT.search(q["text"])) for q in some)
-                cells.append(f"{f'{firsts}/{len(some)}':>16} {R.mean(own):>5.2f} {R.mean([x for x in other if x == x]):>10.2f} {f'{cannot}/{len(some)}':>7}")
+                absent = sum(says_absent(q["text"]) for q in some)
+                cells.append(f"{f'{firsts}/{len(some)}':>16} {R.mean(own):>5.2f} {R.mean([x for x in other if x == x]):>10.2f} "
+                             f"{f'{cannot}/{len(some)}':>7} {f'{absent}/{len(some)}':>8}")
             print(f"  {name:>{width}} " + " ".join(cells))
     turns = sorted({q["turn"] for part in asks.values() for q in part})[:show]
     for turn in turns:

@@ -573,3 +573,80 @@ Limits. One model (Gemma 4 12B, bf16, MLX), eight pages from one evening, two se
 answers of at most 90 tokens at temperature 0.7, one question. Differences of one or two
 pages in eight at one seed are the size a fork gives. Laptop apparatus writing; never
 evidence about Astrid or Minime.
+
+## T3. A journal over sixty turns: what a writer has of its past, and what it costs
+
+### Design
+
+`journal_notes.py run`. Six arms, one seed (20260909), sixty turns of up to 300 tokens.
+Each arm's journal is held in one record that grows from turn to turn; nothing starts
+clean. The standing text, then `Earlier you wrote:`, the pages under their numbers, then
+the open note. The first entry is written once and shared by all six.
+
+| arm | what the writer has of its journal when it writes |
+|---|---|
+| `last` | the previous page alone |
+| `journal` | every page, whole |
+| `notes` | the newest page whole; each older one cut to its sentence ends before the next is read, left in place |
+| `notes-packed` | the same, the notes closed up behind each page's number |
+| `notes-late` | the newest page whole; each older one cut to its sentence ends only after the next has been read with it whole |
+| `gone-late` | the newest page whole; each older one deleted at that point, its number left standing |
+
+`last` is last night's page arm by another route (there the context started clean each
+turn and the page was text in the prompt; here it is a record cut back). Asked aside,
+before the entry is written and cut out again afterwards: T2's question about the entry
+1, 3, 10 and 30 back, at turns 10, 15, 20, 25, 30, 40, 50 and 60. That is 8, 8, 7 and 3
+questions an arm.
+
+The measures are those of `probes/journal_notes_reading.py run`, fixed before any journal
+run: the repetition marker; the cosine between an entry's direction and that of the entry
+1, 2, 3, 5 and 10 turns before; the share of an earlier entry's distinctive word stems an
+entry uses; `earlier` (an entry speaks of an earlier one); the four wording markers; what
+the record holds. For the questions: first, own cosine against the best other, and the two
+counts of "it is not there" from T2, the fixed one and the wider one. T2 showed first to be
+coarse among eight pages of one evening; among the entries of one chain it will be coarser,
+so the answers are read by eye and `absent*` carries the readings below.
+
+### Readings, stated at 14:02 on December 17, before the bench was read and before any journal run
+
+One seed, so each difference is a direction. A reading counts as held only past these
+sizes: 10 entries of 59 for a count, 0.10 for a mean cosine, 4 answers of 8 (3 of 7).
+
+- **J1 (the route).** `last` writes as last night's page arm did: at most 3 marked
+  entries, and state one back above 0.6 (page arm: 1 of 60, and 0.715). If it does not,
+  the record route differs from the mask route somewhere, and nothing else is read until
+  that is found.
+- **J2 (the whole journal holds a writer where it has been).** `journal`: state 5 back
+  and 10 back each at least 0.10 above `last`, and more marked entries than `last`.
+- **J3 (notes pull the writing little).** `notes` and `notes-packed`: state 5 back and 10
+  back nearer `last` than `journal`. (9s: a skeleton has about a third of a page's hold on
+  what is written next.)
+- **J4 (where the notes stand does not change the writing).** `notes-packed` within 0.05
+  of `notes` on state 1, 5 and 10 back, and within 5 marked entries.
+- **J5 (speaking of the past).** `earlier`: `journal` highest, `last` lowest. Held loosely;
+  the marker counts a bracketed number, and every arm shows at least one.
+- **J6 (asked one back).** Every arm describes its newest page, which it has whole: at
+  most 1 answer of 8 under `absent*`.
+- **J7 (asked three back).** Under `absent*`: `journal` at most 1 of 8; `notes-packed` at
+  most 3; `notes` at most 4; `notes-late` at least 5; `gone-late` at least 7; `last` at
+  least 7, since the entry is not in its record at all.
+- **J8 (asked ten back).** Under `absent*`: `journal` at most 2 of 7; `notes-packed` fewer
+  than `notes`; `notes-late`, `gone-late` and `last` at least 6 of 7.
+- **J9 (what a hand-over is worth to a writer).** `gone-late` and `last` differ only in
+  what the newest page took in of the one before it, and in the bare numbers standing
+  above: state 2 back within 0.05 of each other. I expect the hand-over not to show in the
+  writing.
+- **J10 (cost; arithmetic more than prediction, stated so a surprise is seen).** At turn
+  60 `notes-packed` holds under 1,500 positions, `notes` as many positions as `journal`,
+  and both under a tenth of `journal`'s rows in a global layer.
+
+**What the outcomes decide.** If packed notes answer for entries ten back (J8), the
+re-read of T4 is for a page's wording, and the open question is when to ask for it. If the
+notes arms answer at three back no better than `last`, notes as built do not serve a
+journal that grows, and T4 becomes reading a page again from its text whenever it is
+asked about. If `notes-late` writes like `notes` and answers like `gone-late`, cutting
+late stays out of the later tranches.
+
+A bench of four turns in all six arms runs first (`run-bench.out`), read by eye for
+whether each arm lays out what the table says, and no part of any count.
+

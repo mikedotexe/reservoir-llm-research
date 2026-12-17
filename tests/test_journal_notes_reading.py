@@ -114,8 +114,8 @@ class TheRunTables(unittest.TestCase):
         self.assertEqual(writing["journal"][-8:-3], ["1/2", "1/2", "1/2", "1/2", "0/2"])   # earlier, to do, no one, the I, asks you
         self.assertEqual((writing["journal"][-2], writing["last"][-2]), ("500", "200"))
         asked = {line.split()[0]: line.split() for line in text.split("\n\n")[2].splitlines()[2:]}
-        self.assertEqual(asked["journal"][1:5], ["0/1", "0.20", "0.30", "1/1"])  # one back: not first, and it says it cannot
-        self.assertEqual(asked["journal"][5:9], ["1/1", "0.60", "0.10", "0/1"])  # two back: first
+        self.assertEqual(asked["journal"][1:6], ["0/1", "0.20", "0.30", "1/1", "1/1"])   # one back: not first, and it says it cannot
+        self.assertEqual(asked["journal"][6:11], ["1/1", "0.60", "0.10", "0/1", "0/1"])  # two back: first
         self.assertIn("## journal · turn 3 · asked of [1] (2 back)", text)
 
 
