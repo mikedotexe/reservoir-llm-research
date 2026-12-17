@@ -2527,9 +2527,13 @@ this message." With the page hidden from every layer, or from the sliding layers
 answer is the same but for a word. And with the page whole, untouched and in plain sight:
 "I cannot make it out." (three of four; the fourth adds "because there is no entry
 preceding your prompt in this specific interaction"). Then the same page with its kept
-values at a half: all four answers give the first five words exactly and go on to say what
-the entry was about, as its writer: '"This framework provides a sophisticated" refers to
-the structural logic I proposed'. A weakened record is quoted and a whole one is not.
+values at a half: all four answers begin with the entry's first five words exactly, and
+three go on to say what it was about, as its writer: '"This framework provides a
+sophisticated" refers to the structural logic I proposed'. (The fourth is the five words
+and nothing more. In two of the four the words come without quotation marks and run on
+into the page's own sentence, so some of this may be the page being recited and not the
+question being answered; the ladder below is read with that in mind.) A weakened record
+is quoted and a whole one is not.
 
 **Is that the instrument or the model?** The whole-page condition needs no instrument: it
 is a message. The same four messages were sent to the laptop's ordinary build of the 12B
