@@ -63,5 +63,49 @@ class TheReachTable(unittest.TestCase):
         self.assertIn("## a:40", printed.getvalue())
 
 
+class TheRunTables(unittest.TestCase):
+    def test_speaking_of_an_earlier_entry(self):
+        for text in ("In my previous entry I circled the same thought.", "Entry [3] said it better.", "As I wrote before, the tide returns.",
+                     "Looking at [2], I see a pattern.", "What I wrote then still holds."):
+            self.assertTrue(jr.EARLIER.search(text), text)
+        for text in ("The tide returns each morning.", "I wonder what we might build.", "Earlier civilizations kept ledgers."):
+            self.assertFalse(jr.EARLIER.search(text), text)
+
+    def test_counts(self):
+        def entry(turn, text, cos, record=None):
+            return {"turn": turn, "text": text, "tokens": len(text.split()), "ended": True, "hesitation_mean": 1.0, "pieces": [text],
+                    "cos_previous": cos, "record": record}
+
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, "run.json"), "w", encoding="utf-8") as f:
+                json.dump({"model": "stub", "seed": 1, "max_tokens": 50, "arms": ["journal", "last"]}, f)
+            for name in ("journal", "last"):
+                os.makedirs(os.path.join(folder, name))
+                rows = [entry(1, "The harbour ledger lists every lantern.", []),
+                        entry(2, "What should we build with this harbour? In my previous entry I listed lanterns.", [0.5],
+                              {"positions": 300, "rows": {"global": 300, "sliding": 300}, "mib": 12.0}),
+                        entry(3, "Is a ledger ever finished? The \"I\" that counts lanterns is a strange thing.", [0.2, 0.4],
+                              {"positions": 500, "rows": {"global": 500 if name == "journal" else 200, "sliding": 400}, "mib": 20.0})]
+                with open(os.path.join(folder, name, "entries.jsonl"), "w", encoding="utf-8") as f:
+                    f.writelines(json.dumps(r) + "\n" for r in rows)
+                asks = [{"turn": 3, "entry": 1, "back": 2, "text": "It was about a harbour ledger.", "cos_entries": [0.6, 0.1]},
+                        {"turn": 3, "entry": 2, "back": 1, "text": "I cannot make it out.", "cos_entries": [0.3, 0.2]}]
+                with open(os.path.join(folder, name, "asks.jsonl"), "w", encoding="utf-8") as f:
+                    f.writelines(json.dumps(q) + "\n" for q in asks)
+            printed = io.StringIO()
+            with contextlib.redirect_stdout(printed):
+                jr.run(folder, show=1)
+        text = printed.getvalue()
+        writing = {line.split()[0]: line.split() for line in text.split("\n\n")[1].splitlines()[1:]}
+        self.assertEqual(writing["journal"][1:3], ["2", "0/2"])                 # two entries after the shared first; none marked
+        self.assertEqual(writing["journal"][6:8], ["0.35", "0.40"])             # one turn back: 0.5 and 0.2; two back: 0.4
+        self.assertEqual(writing["journal"][-8:-3], ["1/2", "1/2", "1/2", "1/2", "0/2"])   # earlier, to do, no one, the I, asks you
+        self.assertEqual((writing["journal"][-2], writing["last"][-2]), ("500", "200"))
+        asked = {line.split()[0]: line.split() for line in text.split("\n\n")[2].splitlines()[2:]}
+        self.assertEqual(asked["journal"][1:5], ["0/1", "0.20", "0.30", "1/1"])  # one back: not first, and it says it cannot
+        self.assertEqual(asked["journal"][5:9], ["1/1", "0.60", "0.10", "0/1"])  # two back: first
+        self.assertIn("## journal · turn 3 · asked of [1] (2 back)", text)
+
+
 if __name__ == "__main__":
     unittest.main()

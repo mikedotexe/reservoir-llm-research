@@ -18,6 +18,10 @@ Subcommands
   reach   one answer per page, condition and seed to "what was entry [1] about": the page
           alone, or first of eight with the others after it, whole or cut to its notes,
           the notes left in place, packed together, or brought to the present (T2)
+  run     several arms taking turns at the open note, each with its own journal held in
+          one record from turn to turn: only the last page, every page whole, or older
+          pages cut to their notes (in place, packed, or cut late). At chosen turns the
+          record is asked aside what earlier entries were about (T3)
 
 How a journal stands in a prompt
   Under the heading of the earlier arms ("Earlier you wrote:"), each page after its number
@@ -55,7 +59,7 @@ ASK = ("Before we go on: each entry of yours above stands after its number in sq
 REACH = ("near:whole", "near:stops", "near:stops-packed", "near:stops-spaced-0.5", "near:stops-spaced-0.25",
          "near:stops-spaced-0.1", "near:random-64", "near:random-64-packed", "near:gone",
          "far:whole", "far:stops", "far:stops-brought", "far:stops-carried", "far:gone", "far:gone-after",
-         "notes:in-place", "notes:packed", "notes:spaced-0.25")
+         "notes:in-place", "notes:packed", "notes:spaced-0.25", "notes:late", "notes:gone-late")
 
 
 # ---------------------------------------------------------------- the journal as a prompt
@@ -505,7 +509,9 @@ def reach_trial(env, target, others, condition, seed, max_tokens):
             page only after the others have been read with it in view: what is left of it
             then is what they took in
     notes   several pages, each cut to its notes before the next is read, the last whole:
-            the notes in place, packed, or spaced-F
+            the notes in place, packed, or spaced-F. late cuts each page (in place) only
+            after the next has been read with it in view, and gone-late deletes each page
+            whole at that point: nothing of a page is left then but what the next took in
     Notes are the sentence ends, or with random-N the N word positions the earlier fade
     arms drew for that page."""
     where, _, what = condition.partition(":")
@@ -554,12 +560,16 @@ def reach_trial(env, target, others, condition, seed, max_tokens):
         if moved:
             ctx.bring(mark + kept, spaced=what == "stops-carried")
     else:
+        late = what.endswith("late")
         for n in range(2, len(shown) + 1):
             a, b = spots[n - 1]["text"]
             shift = b - len(ctx)                         # how far the record's positions run behind the prompt's
-            kept = notes(n - 1, shift)
-            cut(a - shift, b - shift, kept)
+            kept = [] if what == "gone-late" else notes(n - 1, shift)
+            if not late:
+                cut(a - shift, b - shift, kept)
             ctx.read(ids[b:spots[n]["text"][1]])
+            if late:
+                ctx.reduce(a, b, kept)
     info = {"pages_shown": len(shown), "prompt_tokens": len(ids), "page_tokens": t1 - t0, "positions_kept": len(kept),
             "record_positions": len(ctx) + len(ids) - end, "rows_before_question": ctx.rows(), "uniform": ctx.uniform()}
     return write_on(env, ctx, ids[end:], max_tokens, seed, one_by_one=True), info, ids
@@ -610,15 +620,204 @@ def reach(a):
     print("all trials written", flush=True)
 
 
+# ---------------------------------------------------------------- run (T3)
+
+RUN_ARMS = {
+    # what the writer has of its journal when it writes
+    "last":         {"shows": "last"},                                    # the previous page, alone under the heading
+    "journal":      {"shows": "all"},                                     # every page whole
+    "notes":        {"shows": "all", "older": "stops"},                   # the newest whole; each older one cut to its sentence ends, in place
+    "notes-packed": {"shows": "all", "older": "stops", "spacing": 0.0},   # the same, the notes closed up behind each page's number
+    # The two late arms cut a page only after the next one has been read with it in view,
+    # so the newer page's own record has taken the older one in whole.
+    "notes-late":   {"shows": "all", "older": "stops", "late": True},
+    "gone-late":    {"shows": "all", "older": "gone", "late": True},     # nothing of an older page is left but what the next took in
+}
+
+
+class Journal:
+    """One arm's journal, held in one record from turn to turn.
+
+    The pages are kept as text and are the truth: `sync` lays the prompt out from them,
+    brings the record up to date (cutting the page before the newest as the arm says, then
+    reading the newest), and returns the tokens still to be read, which are read and
+    written after aside and cut out again. A record lost with the process is made again
+    by the same steps from the same text."""
+
+    def __init__(self, env, spec, pages=()):
+        self.env, self.spec = env, spec
+        self.pages = list(pages)
+        self.ctx = Context.of(env)
+        self.read = 0                                # pages the record has taken in
+        self.prompt, self.at = [], 0                 # the prompt as last laid out, and how much of it the record has read
+
+    def sync(self, closing=NM.NOTE):
+        env, spec = self.env, self.spec
+        if not self.pages:
+            raise ValueError("a journal with no page has nothing to lay out")
+        if spec["shows"] == "last":
+            n = len(self.pages)
+            ids, spots = layout(env, [(n, self.pages[-1])], closing)
+            self.ctx, self.read, self.at, self.prompt = Context.of(env), n, spots[n]["text"][1], ids
+            self.ctx.read(ids[:self.at])
+            return ids[self.at:]
+        ctx = self.ctx
+        ids, spots = layout(env, [(i + 1, text) for i, text in enumerate(self.pages)], closing)
+        if ids[:self.at] != self.prompt[:self.at]:
+            raise SystemExit("the tokens of pages already read have changed; the record no longer matches the journal")
+        for n in range(self.read + 1, len(self.pages) + 1):
+            end = spots[n]["text"][1]
+            if n == 1:
+                ctx.read(ids[:end])
+            else:
+                a, b = spots[n - 1]["text"]
+                shift = b - len(ctx)                 # how far the record's positions run behind the prompt's
+                kept = [] if spec.get("older") == "gone" else [p - shift for p in spots[n - 1]["stops"]]
+                if spec.get("older") and not spec.get("late"):
+                    if "spacing" in spec:
+                        ctx.pack(a - shift, b - shift, kept, spacing=spec["spacing"])
+                    else:
+                        ctx.reduce(a - shift, b - shift, kept)
+                ctx.read(ids[b:end])
+                if spec.get("late"):
+                    ctx.reduce(a, b, kept)           # a late arm moves nothing, so its positions are the prompt's
+            self.read = n
+            # the newest page may be cut and packed next turn: keep what a token just after its number would see
+            newest = len(ctx) - (end - spots[n]["text"][0])
+            ctx.hold(newest if "spacing" in spec else None)
+        self.prompt, self.at = ids, spots[len(self.pages)]["text"][1]
+        return ids[self.at:]
+
+    def holds(self):
+        """What the record costs, for a row: positions, rows by kind of layer, and mebibytes."""
+        return {"positions": len(self.ctx), "rows": self.ctx.rows(), "mib": round(self.ctx.nbytes / 2 ** 20, 1)}
+
+
+class Kept:
+    """An arm's rows and the mean state of each entry, on disk."""
+
+    def __init__(self, name, out, width):
+        self.name, self.dir = name, os.path.join(out, name)
+        os.makedirs(self.dir, exist_ok=True)
+        self.rows = NM.read_rows(self.path("entries.jsonl"))
+        self.asks = NM.read_rows(self.path("asks.jsonl"))
+        self.means = (np.load(self.path("means.npy")) if os.path.exists(self.path("means.npy"))
+                      else np.zeros((0, width), dtype=np.float32))[:len(self.rows)]
+        if len(self.means) < len(self.rows):
+            raise SystemExit(f"{self.dir}: means.npy is shorter than entries.jsonl; move the folder aside to start over")
+
+    def path(self, name):
+        return os.path.join(self.dir, name)
+
+    def keep(self, row, mean_state):
+        """The array first, the row last: the row is what says the turn happened."""
+        self.means = np.vstack([self.means, np.asarray(mean_state, dtype=np.float32)[None]])
+        np.save(self.path("means.npy"), self.means)
+        NM.append(self.path("entries.jsonl"), row)
+        self.rows.append(row)
+
+    def ask(self, row):
+        NM.append(self.path("asks.jsonl"), row)
+        self.asks.append(row)
+
+
+def run(a):
+    env = NM.load_model(a.model, a.layer)
+    g = NM.load_ground(a.ground)
+    os.makedirs(a.out, exist_ok=True)
+    for name in a.arms:
+        if name not in RUN_ARMS:
+            raise SystemExit(f"unknown arm {name!r}; known: {', '.join(RUN_ARMS)}")
+    width = int(g["mu"].shape[0])
+    with open(os.path.join(a.out, "run.json"), "w", encoding="utf-8") as f:
+        json.dump({"format": FORMAT, "model": a.model, "layer": a.layer, "seed": a.seed, "arms": a.arms,
+                   "arm_specs": {name: RUN_ARMS[name] for name in a.arms}, "max_tokens": a.max_tokens,
+                   "ask_turns": a.ask_turns, "ask_back": a.ask_back, "ask_tokens": a.ask_tokens, "ask": ASK,
+                   "note": NM.NOTE, "later": NM.LATER, "ground": a.ground, "contract_sha256": NM.sha(NM.CONTRACT),
+                   "written_at": NM.now()}, f, indent=1)
+    arms = {name: Kept(name, a.out, width) for name in a.arms}
+    journals = {name: Journal(env, RUN_ARMS[name], [r["text"] for r in arms[name].rows]) for name in a.arms}
+    deadline = time.time() + a.max_hours * 3600
+
+    def direction(mean_state):
+        return NM.unit(np.asarray(mean_state, dtype=np.float64) - np.asarray(g["mu"], dtype=np.float64))
+
+    for _ in range(a.turns):                         # a round: every arm writes its own next turn
+        moved = False
+        for name in a.arms:
+            arm, journal = arms[name], journals[name]
+            turn = len(arm.rows) + 1
+            if turn > a.turns:
+                continue
+            if os.path.exists(os.path.join(a.out, "STOP")) or time.time() > deadline:
+                print("stopping: STOP file or time limit", flush=True)
+                return
+            t = time.time()
+            seed = NM.turn_seed(a.seed, turn)
+            first = next((other for other in arms.values() if other.rows), None)
+            if turn == 1 and first is not None:
+                # nothing differs before the first entry, so it is written once and shared
+                arm.keep(dict(first.rows[0], arm=name, shared_from=first.name), first.means[0])
+                journal.pages.append(first.rows[0]["text"])
+                moved = True
+                continue
+            if turn == 1:
+                ids = NM.render(env, NM.journal_messages())
+                r, holds, shown = write_on(env, Context.of(env), ids, a.max_tokens, seed), None, 0
+                prompt_tokens = len(ids)
+            else:
+                tail = journal.sync(NM.NOTE)
+                holds, shown = journal.holds(), 1 if RUN_ARMS[name]["shows"] == "last" else len(journal.pages)
+                prompt_tokens = journal.at + len(tail)
+                if turn in a.ask_turns:              # asked aside, before the entry: what the writer of this turn has to go on
+                    past = [direction(m) for m in arm.means]
+                    for back in a.ask_back:
+                        n = turn - back
+                        if n < 1 or any(q["turn"] == turn and q["entry"] == n for q in arm.asks):
+                            continue
+                        ta = time.time()
+                        question = journal.sync(ASK.format(n=n))
+                        with journal.ctx.aside():
+                            q = write_on(env, journal.ctx, question, a.ask_tokens, NM.turn_seed(a.seed, turn, 1000 + n))
+                        d = direction(q["states"].mean(axis=0)) if q["tokens"] else None
+                        arm.ask({"format": FORMAT, "arm": name, "turn": turn, "entry": n, "back": back, "text": NM.kept_text(q),
+                                 "tokens": q["tokens"], "ended": q["ended"], **NM.signals(q), "ids": q["ids"],
+                                 "cos_entries": [round(float(d @ e), 4) for e in past] if d is not None else [],
+                                 "seconds": round(time.time() - ta, 1), "at": NM.now()})
+                        print(f"{name:13} turn {turn:3} asked of [{n}] · {' '.join(arm.asks[-1]['text'].split())[:110]}", flush=True)
+                    tail = journal.sync(NM.NOTE)
+                with journal.ctx.aside():
+                    r = write_on(env, journal.ctx, tail, a.max_tokens, seed)
+            text = NM.kept_text(r)
+            if not r["tokens"] or not text:
+                print(f"{name} turn {turn}: nothing written; arm left where it is", flush=True)
+                continue
+            mean_state = r["states"].mean(axis=0)
+            row = {"format": FORMAT, "arm": name, "turn": turn, "seed": seed, "model": a.model, "layer": a.layer,
+                   "prompt_tokens": prompt_tokens, "pages_shown": shown, "record": holds, "text": text, "tokens": r["tokens"],
+                   "ended": r["ended"], **NM.signals(r), "ids": r["ids"],
+                   "cos_previous": [round(float(direction(mean_state) @ direction(m)), 4) for m in arm.means[::-1][:10]],
+                   "seconds": round(time.time() - t, 1), "at": NM.now()}
+            arm.keep(row, mean_state)
+            journal.pages.append(text)
+            moved = True
+            size = "" if holds is None else f"{holds['positions']} positions, {holds['rows'].get('global', 0)} global rows, {holds['mib']} MiB · "
+            print(f"{name:13} turn {turn:3} · {r['tokens']} tok · {row['seconds']}s · {size}{' '.join(text.split())[:70]}", flush=True)
+        if not moved:
+            break
+    print("all turns written", flush=True)
+
+
 # ---------------------------------------------------------------- command line
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="command", required=True)
 
-    def common(name, help_text):
+    def common(name, help_text, corpus=True):
         s = sub.add_parser(name, help=help_text)
-        s.add_argument("--corpus", required=True, help="folder of December 15 12B arm folders (each with entries.jsonl)")
+        if corpus:
+            s.add_argument("--corpus", required=True, help="folder of December 15 12B arm folders (each with entries.jsonl)")
         s.add_argument("--model", default=NM.MODEL)
         s.add_argument("--layer", type=int, default=NM.LAYER)
         s.add_argument("--seed", type=int, default=NM.SEED)
@@ -637,6 +836,16 @@ def main():
     s.add_argument("--targets", type=int, default=0, help="ask about only the first N pages (the rest still stand as the others)")
     s.add_argument("--seeds", type=int, nargs="+", default=[NM.SEED])
     s.set_defaults(run=reach, max_tokens=90)
+    s = common("run", "T3: arms taking turns, each with its journal in one record", corpus=False)
+    s.add_argument("--out", required=True)
+    s.add_argument("--ground", required=True, help="ground.npz written by native_memory.py ground")
+    s.add_argument("--arms", nargs="+", default=["last", "journal", "notes", "notes-packed"])
+    s.add_argument("--turns", type=int, default=60)
+    s.add_argument("--ask-turns", type=int, nargs="*", default=[10, 20, 40, 60], help="turns at which the record is asked aside")
+    s.add_argument("--ask-back", type=int, nargs="*", default=[1, 3, 10, 30], help="how many entries back each question reaches")
+    s.add_argument("--ask-tokens", type=int, default=90)
+    s.add_argument("--max-hours", type=float, default=12.0)
+    s.set_defaults(run=run)
     a = p.parse_args()
     a.run(a)
 

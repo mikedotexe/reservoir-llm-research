@@ -378,3 +378,33 @@ with no valid evidence for or against it yet. Restated or new:
 
 The rule for stopping stands: if packed notes near the page are first no more often than
 with the page gone, at both seeds, no journal arm packs them.
+
+### Second bench (11:24 to 11:29), and two conditions added at 11:30 before the full run
+
+One page, one seed, the eighteen conditions (`reach-bench-2.out`); a bench, read by eye,
+and no part of the count below. With the rotation right, the packed notes answer about
+the page (own cosine 0.42 packed, 0.34 in place, 0.45 whole): "Entry [1] describes the
+process of communication as a form of reduction, where the act of defining something
+fixes it in place and strips away its infinite potential." With the target cut before the
+other pages are read, far gone now says "I cannot make it out because entry [1] is empty",
+and far gone-after, the page deleted after seven later pages had read it, still gives it
+(0.41).
+
+That last answer bears on how a journal should grow, so two conditions join the notes
+family: **late**, each page cut to its sentence ends (in place) only after the next page
+has been read with it in view, and **gone-late**, each page deleted whole at that point.
+In gone-late nothing of a page is left but what the next page took in, and the first of
+eight reaches the question only through seven such hand-overs. Twenty conditions, 320
+answers.
+
+- **R14 (new).** notes, late: first at least as often as notes in place.
+- **R15 (new).** notes, gone-late: at most 3 of 8, and fewer than far gone-after. What one
+  page takes in of another is not handed on down a chain of seven.
+
+*The full run began at 11:30 (320 answers). While it runs, the journal runner for the third
+tranche was written and tested on the small model, and not yet run on a model:
+`journal_notes.py run` (arms `last`, `journal`, `notes`, `notes-packed`, and two that cut a
+page only after the next has read it, `notes-late` and `gone-late`), with questions asked
+aside at chosen turns, and `probes/journal_notes_reading.py run` to read it. A record made
+again from the journal's text is, on the small model, exactly the record that grew turn by
+turn (difference 0), which is how a stopped run resumes.*

@@ -22,23 +22,40 @@ WORDS = ("tide ledger water salt harbour lamp rope gull morning stone quiet coun
 
 
 class Pieces:
-    """A tokenizer of words, spaces, breaks and marks, with the calls native_memory makes."""
-    RX = re.compile(r"\n\n|\n| |[A-Za-z0-9']+|[^A-Za-z0-9'\s]")
+    """A tokenizer of words, spaces, breaks and marks, with the calls native_memory makes.
 
-    def __init__(self):
+    Its vocabulary is fixed when it is made, from the texts the tests use, so that an id means
+    the same thing in every run: a model with random weights writes any id below VOCAB, and one
+    that stands for no piece is written out as ~id~ and reads back as that id."""
+    RX = re.compile(r"~\d+~|\n\n|\n| |[A-Za-z0-9']+|[^A-Za-z0-9'\s]")
+
+    def __init__(self, *texts):
         self.vocab, self.back = {}, {}
+        for text in texts:
+            for m in self.RX.finditer(text):
+                if m.group() not in self.vocab:
+                    i = len(self.vocab) + 1
+                    self.vocab[m.group()], self.back[i] = i, m.group()
+        if len(self.vocab) >= VOCAB - 50:
+            raise AssertionError("the test's vocabulary leaves the model no ids of its own")
 
-    def one(self, piece):
-        if piece not in self.vocab:
-            i = len(self.vocab) + 1
-            if i >= VOCAB:
-                raise AssertionError("the test's vocabulary is full")
-            self.vocab[piece], self.back[i] = i, piece
-        return self.vocab[piece]
+    def split(self, piece, start):
+        """(id, span) for a stretch of text: itself if it is a piece, else the longest pieces
+        it is made of, left to right (a model with random weights writes words with no space between)."""
+        if piece[0] == "~" and piece[-1] == "~" and piece[1:-1].isdigit():
+            return [(int(piece[1:-1]), (start, start + len(piece)))]
+        out = []
+        while piece:
+            n = next((k for k in range(len(piece), 0, -1) if piece[:k] in self.vocab), 0)
+            if not n:
+                raise AssertionError(f"the test's vocabulary has no piece for {piece!r}; add its text where the tokenizer is made")
+            out.append((self.vocab[piece[:n]], (start, start + n)))
+            piece, start = piece[n:], start + n
+        return out
 
     def __call__(self, text, add_special_tokens=False, return_offsets_mapping=False):
-        found = list(self.RX.finditer(text))
-        return {"input_ids": [self.one(m.group()) for m in found], "offset_mapping": [m.span() for m in found]}
+        found = [t for m in self.RX.finditer(text) for t in self.split(m.group(), m.start())]
+        return {"input_ids": [i for i, _ in found], "offset_mapping": [span for _, span in found]}
 
     @property
     def _tokenizer(self):
@@ -48,7 +65,7 @@ class Pieces:
         return self(text)["input_ids"]
 
     def decode(self, ids):
-        return "".join(self.back.get(int(i), f" w{int(i)}") for i in ids)    # a random model writes ids no text has used
+        return "".join(self.back.get(int(i), f"~{int(i)}~") for i in ids)
 
     def apply_chat_template(self, messages, add_generation_prompt=True, enable_thinking=False, tokenize=True):
         text = "".join(f"<{m['role']}>\n{m['content']}<end>\n" for m in messages) + "<model>\n"
@@ -86,7 +103,10 @@ def small_env():
         one.__class__ = Tapped
     model.eval()
     kinds = ["sliding" if one.self_attn.is_sliding else "global" for one in model.layers]
-    return argparse.Namespace(mx=mx, model=model, tokenizer=Pieces(), name="small", layer=3, kinds=kinds, window=WINDOW,
+    words = " ".join(WORDS) + " " + " ".join(w.capitalize() for w in WORDS)
+    letters = " ".join("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'")
+    tokenizer = Pieces(nm.CONTRACT, nm.NOTE, nm.LATER, jn.ASK, words, "<system>\n<user>\n<end>\n<model>\n", "What next? [] !…", letters)
+    return argparse.Namespace(mx=mx, model=model, tokenizer=tokenizer, name="small", layer=3, kinds=kinds, window=WINDOW,
                               stops=set(), never=mx.zeros((1, VOCAB), dtype=mx.bool_))
 
 
@@ -179,6 +199,10 @@ class JournalNotesOnAVerySmallGemma4(unittest.TestCase):
             self.assertEqual(there["rows_before_question"]["global"], tight["rows_before_question"]["global"])
             self.assertLess(tight["record_positions"], loose["record_positions"])
             self.assertLess(loose["record_positions"], there["record_positions"])
+            late, bare = by[(page, "notes:late")], by[(page, "notes:gone-late")]
+            self.assertEqual(late["rows_before_question"]["global"], there["rows_before_question"]["global"])   # the same rows as cut in place
+            self.assertNotEqual(late["ids"], there["ids"])                                      # made in another order
+            self.assertLess(bare["rows_before_question"]["global"], late["rows_before_question"]["global"])
             # a second run finds everything on disk
             again, printed = self.run_reach_again(folder)
             self.assertEqual(len(again), len(rows))
@@ -191,6 +215,90 @@ class JournalNotesOnAVerySmallGemma4(unittest.TestCase):
                                              ground=os.path.join(folder, "ground.npz"), out=out, pages=3, page_tokens=200,
                                              max_tokens=6, seeds=[5], targets=0, conditions=list(self.jn.REACH)))
         return self.nm.read_rows(os.path.join(out, "trials-reach.jsonl")), printed.getvalue()
+
+    # ------------------------------------------------------------ the journal held from turn to turn
+
+    def journal(self, arm, pages):
+        return self.jn.Journal(self.env, self.jn.RUN_ARMS[arm], pages)
+
+    def test_each_arm_leaves_the_record_it_names(self):
+        pages = [entry(f"p{k}", 6) for k in range(4)]
+        ids, spots = self.jn.layout(self.env, [(i + 1, t) for i, t in enumerate(pages)], self.nm.NOTE)
+        at = spots[4]["text"][1]
+        length = {n: spots[n]["text"][1] - spots[n]["text"][0] for n in spots}
+        stops = {n: len(spots[n]["stops"]) for n in spots}
+        self.assertTrue(all(v == 6 for v in stops.values()))
+        older_words = sum(length[n] - stops[n] for n in (1, 2, 3))
+        seen = {}
+        for arm in self.jn.RUN_ARMS:
+            j = self.journal(arm, pages)
+            tail = j.sync()
+            self.assertTrue(j.ctx.uniform(), arm)
+            self.assertEqual(self.env.tokenizer.decode(tail)[:len(self.nm.NOTE) + 2], "\n\n" + self.nm.NOTE, arm)
+            seen[arm] = (len(j.ctx), j.ctx.rows()["global"])
+        self.assertEqual(seen["journal"], (at, at))
+        self.assertEqual(seen["notes"], (at, at - older_words))                        # in place: the positions stay, the rows go
+        self.assertEqual(seen["notes-late"], seen["notes"])
+        self.assertEqual(seen["notes-packed"], (at - older_words, at - older_words))    # packed: both go
+        self.assertEqual(seen["gone-late"], (at, at - sum(length[n] for n in (1, 2, 3))))
+        self.assertLess(seen["last"][0], seen["notes-packed"][0])                       # one page under the heading
+
+    def test_a_record_made_again_from_the_text_is_the_record_that_grew_turn_by_turn(self):
+        import numpy as np
+        pages = [entry(f"q{k}", 5) for k in range(5)]
+        for arm in self.jn.RUN_ARMS:
+            grown = self.journal(arm, [])
+            for text in pages:
+                grown.pages.append(text)
+                tail = grown.sync()
+                with grown.ctx.aside():                                              # something is written each turn, and cut out again
+                    self.jn.write_on(self.env, grown.ctx, tail, 9, seed=4)
+                tail = grown.sync(self.jn.ASK.format(n=1))                           # and something asked
+                with grown.ctx.aside():
+                    self.jn.write_on(self.env, grown.ctx, tail, 5, seed=5)
+            again = self.journal(arm, pages)
+            a, b = grown.sync(), again.sync()
+            self.assertEqual(a, b, arm)
+            self.assertEqual((len(grown.ctx), grown.ctx.rows()), (len(again.ctx), again.ctx.rows()), arm)
+            with grown.ctx.aside():
+                one = np.array(grown.ctx.read(a)[-1])
+            with again.ctx.aside():
+                two = np.array(again.ctx.read(b)[-1])
+            self.assertEqual(float(np.abs(one - two).max()), 0.0, arm)
+
+    def run_journal(self, folder, turns):
+        import numpy as np
+        ground = os.path.join(folder, "ground.npz")
+        if not os.path.exists(ground):
+            np.savez(ground, mu=np.zeros(WIDTH, dtype=np.float32), nu=1.0)
+        out = os.path.join(folder, "run")
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed):
+            self.jn.run(argparse.Namespace(model="small", layer=3, ground=ground, out=out, arms=list(self.jn.RUN_ARMS), turns=turns,
+                                           max_tokens=30, ask_turns=[3, 4], ask_back=[1, 2, 9], ask_tokens=5, max_hours=1.0, seed=11))
+        rows = {name: self.nm.read_rows(os.path.join(out, name, "entries.jsonl")) for name in self.jn.RUN_ARMS}
+        asks = {name: self.nm.read_rows(os.path.join(out, name, "asks.jsonl")) for name in self.jn.RUN_ARMS}
+        return rows, asks, printed.getvalue()
+
+    def test_arms_take_turns_ask_aside_and_resume(self):
+        with tempfile.TemporaryDirectory() as straight, tempfile.TemporaryDirectory() as stopped:
+            rows, asks, printed = self.run_journal(straight, 5)
+            self.assertIn("all turns written", printed)
+            for name, part in rows.items():
+                self.assertEqual([r["turn"] for r in part], [1, 2, 3, 4, 5], name)
+                self.assertEqual(part[0]["text"], rows["last"][0]["text"], name)          # the first entry is written once and shared
+                self.assertEqual([r["pages_shown"] for r in part[1:]], [1] * 4 if name == "last" else [1, 2, 3, 4], name)
+                self.assertEqual([(q["turn"], q["entry"]) for q in asks[name]], [(3, 2), (3, 1), (4, 3), (4, 2)], name)
+                self.assertTrue(all(len(q["cos_entries"]) == q["turn"] - 1 for q in asks[name]), name)
+            self.assertEqual(rows["journal"][4]["record"]["rows"]["global"], rows["journal"][4]["record"]["positions"])
+            self.assertLessEqual(rows["notes"][4]["record"]["rows"]["global"], rows["journal"][4]["record"]["rows"]["global"])
+            self.assertLessEqual(rows["notes-packed"][4]["record"]["positions"], rows["notes"][4]["record"]["positions"])
+            # stopped after three turns and started again: the same entries and the same answers as never stopped
+            self.run_journal(stopped, 3)
+            again, asked, _ = self.run_journal(stopped, 5)
+            for name in rows:
+                self.assertEqual([r["ids"] for r in again[name]], [r["ids"] for r in rows[name]], name)
+                self.assertEqual([q["ids"] for q in asked[name]], [q["ids"] for q in asks[name]], name)
 
     def test_an_unknown_condition_is_refused(self):
         with tempfile.TemporaryDirectory() as folder:

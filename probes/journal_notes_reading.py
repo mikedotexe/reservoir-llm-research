@@ -8,6 +8,8 @@ what an entry was about after the entry's record has been cut down, packed or mo
     journal_notes_reading.py reach <dir holding trials-reach.jsonl and pages.json>
         [--by-seed]    one table per seed as well as the table over all seeds
         [--show N]     print every answer for the first N pages
+    journal_notes_reading.py run <dir holding run.json and one folder per arm>
+        [--show N]     print the answers to the questions asked aside at the first N asking turns
 
 Inputs are private files under research/outputs/. Read-only; standard library only.
 Laptop apparatus writing; never evidence about Astrid or Minime.
@@ -35,6 +37,30 @@ Columns (reach)
   drawn to      for trials not nearest their own page: the number, as shown in the prompt,
                 of the page the answer was nearest (far and notes conditions show several
                 pages; near conditions show one, and the others are only compared against)
+
+Columns (run, the writing)
+  marked        the repetition marker over every token written
+  state 1 2 3 5 10
+                mean cosine between an entry's direction and the direction of the entry that
+                many turns before it (stored in each row by the runner)
+  words 1 2 5   share of the distinctive word stems of the entry that many turns before
+                (stems found in that entry and in at most one other of the arm) that the
+                entry uses
+  earlier       entries that speak of an earlier entry or of having written before ("my
+                previous entry", "entry [3]", "I wrote"). A marker of wording, fixed before
+                any run was read; check it against the entries before leaning on it
+  to do, no one, the I, asks you
+                the markers of probes/when_the_i_is_questioned.py: a question about what to
+                do; a question put to no one; the "I" taken up as a word or a self as a
+                noun; a last paragraph that ends asking the reader
+  positions, global, MiB
+                what the record held when the last entry was written
+Columns (run, asked aside)
+  first         answers whose direction lies nearer the entry asked about than any other
+                earlier entry of the arm
+  own, best other
+                that cosine for the entry asked about, and the highest among the others
+  cannot        answers that say the entry cannot be made out
 """
 import argparse
 import collections
@@ -46,6 +72,11 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import native_memory_reading as R      # noqa: E402  (the helpers the earlier readings used)
+import when_the_i_is_questioned as W   # noqa: E402  (the markers of the course from "what should I do?" to the "I")
+
+EARLIER = re.compile(r"\b(?:earlier|previous|last|prior|past|preceding|first) (?:entry|entries|writing|words|reflections?|pages?|notes?)\b"
+                     r"|\bentr(?:y|ies) \[?\d+\]?|\[\d+\]|\bI (?:wrote|said|described|mentioned|noted) (?:earlier|before|previously|in|that)\b"
+                     r"|\bas I (?:wrote|said|noted)\b|\bwhat I wrote\b", re.I)
 
 CANNOT = re.compile(r"\b(cannot|can[’']t|can not|unable to|could ?n[’o']t|do(es)? not|don[’']t)\b[^.]{0,50}"
                     r"\b(mak(e|ing)|read|see|find|locate|discern|access|recall|retrieve)\b"
@@ -124,14 +155,76 @@ def reach(directory, show, by_seed):
                       + " ".join(r["text"].split())[:500])
 
 
+def lines(path):
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def run(directory, show):
+    with open(os.path.join(directory, "run.json"), encoding="utf-8") as f:
+        meta = json.load(f)
+    arms = {name: lines(os.path.join(directory, name, "entries.jsonl")) for name in meta["arms"]}
+    asks = {name: lines(os.path.join(directory, name, "asks.jsonl")) for name in meta["arms"]}
+    print(f"run: model {meta['model']}; seed {meta['seed']}; up to {meta['max_tokens']} tokens an entry; "
+          f"turns written: {', '.join(f'{k} {len(v)}' for k, v in arms.items())}")
+    width = max(len(k) for k in arms)
+    lags, word_lags = (1, 2, 3, 5, 10), (1, 2, 5)
+    print(f"\n  {'arm':>{width}} {'n':>3} {'marked':>7} {'ended':>6} {'hes':>5} {'tokens':>6}  state " + " ".join(f"{k:>5}" for k in lags)
+          + "  words " + " ".join(f"{k:>5}" for k in word_lags)
+          + f" {'earlier':>8} {'to do':>6} {'no one':>7} {'the I':>6} {'asks you':>9} {'positions':>10} {'global':>7} {'MiB':>6}")
+    for name, rows in arms.items():
+        part = rows[1:]                                  # the first entry is shared and written with nothing above it
+        if not part:
+            continue
+        marks = R.distinctive({r["turn"]: r["text"] for r in rows})
+        by_turn = {r["turn"]: r for r in rows}
+        state = [R.mean([r["cos_previous"][k - 1] for r in part if len(r["cos_previous"]) >= k]) for k in lags]
+        words = [R.mean([R.share(R.long_words(r["text"]), marks[r["turn"] - k]) for r in part if r["turn"] - k in by_turn]) for k in word_lags]
+        n = len(part)
+        f = lambda test: f"{sum(bool(test(r['text'])) for r in part)}/{n}"
+        the_i = lambda text: any(rx.search(text) for rx in W.MARKERS.values())
+        last = part[-1]["record"] or {}
+        print(f"  {name:>{width}} {n:>3} {R.count_marked(part):>7} {f'{sum(r['ended'] for r in part)}/{n}':>6} "
+              f"{R.mean([r['hesitation_mean'] for r in part]):>5.2f} {statistics.median(r['tokens'] for r in part):>6.0f}        "
+              + " ".join(f"{v:>5.2f}" for v in state) + "        " + " ".join(f"{v:>5.2f}" for v in words)
+              + f" {f(EARLIER.search):>8} {f(W.TO_DO.search):>6} {f(W.asks_no_one):>7} {f(the_i):>6} {f(W.ends_asking_reader):>9} "
+              f"{last.get('positions', 0):>10} {(last.get('rows') or {}).get('global', 0):>7} {last.get('mib', 0):>6}")
+    if any(asks.values()):
+        backs = sorted({q["back"] for part in asks.values() for q in part})
+        print(f"\n  asked aside what an earlier entry was about, by how many entries back\n  {'arm':>{width}} "
+              + " ".join(f"{f'{b} back: first':>16} {'own':>5} {'best other':>10} {'cannot':>7}" for b in backs))
+        for name, part in asks.items():
+            cells = []
+            for b in backs:
+                some = [q for q in part if q["back"] == b and q["cos_entries"]]
+                own = [q["cos_entries"][q["entry"] - 1] for q in some]
+                other = [max([v for i, v in enumerate(q["cos_entries"]) if i != q["entry"] - 1], default=float("nan")) for q in some]
+                firsts = sum(o > x for o, x in zip(own, other) if x == x) + sum(1 for x in other if x != x)
+                cannot = sum(bool(CANNOT.search(q["text"])) for q in some)
+                cells.append(f"{f'{firsts}/{len(some)}':>16} {R.mean(own):>5.2f} {R.mean([x for x in other if x == x]):>10.2f} {f'{cannot}/{len(some)}':>7}")
+            print(f"  {name:>{width}} " + " ".join(cells))
+    turns = sorted({q["turn"] for part in asks.values() for q in part})[:show]
+    for turn in turns:
+        for name, part in asks.items():
+            for q in part:
+                if q["turn"] == turn:
+                    print(f"\n## {name} · turn {turn} · asked of [{q['entry']}] ({q['back']} back)\n   the entry: "
+                          f"{' '.join(arms[name][q['entry'] - 1]['text'].split())[:260]}\n   the answer: {' '.join(q['text'].split())[:420]}")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("what", choices=("reach",))
+    p.add_argument("what", choices=("reach", "run"))
     p.add_argument("directory")
     p.add_argument("--show", type=int, default=0)
     p.add_argument("--by-seed", action="store_true")
     a = p.parse_args()
-    reach(a.directory, a.show, a.by_seed)
+    if a.what == "run":
+        run(a.directory, a.show)
+    else:
+        reach(a.directory, a.show, a.by_seed)
 
 
 if __name__ == "__main__":
