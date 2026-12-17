@@ -38,6 +38,16 @@ class TheReachTable(unittest.TestCase):
                      "It describes a harbour that is empty of ships."):
             self.assertFalse(jr.CANNOT.search(text), text)
 
+    def test_the_wider_wordings_added_after_reading(self):
+        missed = "I am unable to fulfill that request because the text for entry [1] was not provided in your message."
+        self.assertFalse(jr.CANNOT.search(missed))                        # the fixed marker does not take this one
+        for text in (missed, "Entry [1] appears to be a placeholder or a structural marker rather than a substantive piece of text.",
+                     "I cannot determine what entry [1] was about.", "The actual content of that entry is missing.",
+                     "I cannot make it out."):
+            self.assertTrue(jr.says_absent(text), text)                   # the wider count takes them, and all the fixed marker takes
+        for text in ("Entry [1] was about the tide and what it left.", "It describes what a gift gave to the reader."):
+            self.assertFalse(jr.says_absent(text), text)
+
     def test_counts(self):
         with tempfile.TemporaryDirectory() as folder:
             with open(os.path.join(folder, "pages.json"), "w", encoding="utf-8") as f:
@@ -57,6 +67,8 @@ class TheReachTable(unittest.TestCase):
         self.assertEqual(lines["near:whole"][1:3], ["2", "2/2"])
         self.assertEqual(lines["far:gone"][1:3], ["2", "0/2"])
         self.assertIn("1/2", lines["far:gone"])                           # one of the two says it cannot make it out
+        self.assertEqual(lines["far:gone"][8:11], ["1/2", "1/2", "0/2"])  # cannot, absent*, first+ (neither answer is first)
+        self.assertEqual(lines["near:whole"][8:11], ["0/2", "0/2", "2/2"])
         self.assertEqual(lines["far:gone"][-1], "[3]x2")                  # c stood third whether the target was a or b
         self.assertIn("3.0", lines["near:stops"])
         self.assertIn("seed 2", printed.getvalue())

@@ -28,6 +28,15 @@ Columns (reach)
                 answer uses: for its own page, and the mean over the others
   cannot        answers that say the entry cannot be made out, or is empty, blank or missing.
                 The question invites this: "If you cannot make it out, say so plainly."
+                This marker was fixed before the first run was read
+  absent*       the same, with the wordings the fixed marker missed added after the first
+                full run was read (December 17: "the text for entry [1] was not provided",
+                "a placeholder", "unable to fulfill"). Post hoc; kept beside `cannot`, never
+                in its place
+  first+        firsts whose answer is not counted under absent*. An answer that says the
+                entry is not there has a direction of its own, and in the first full run
+                that direction lay nearest one stored page (93 of 106 such answers), so for
+                that page a refusal counted as a first
   kept          positions of the page's record left to the model (blank: the whole page)
   length        positions the whole record takes when the answer begins: cut in place a
                 page still takes its positions; packed, as many as it has notes
@@ -84,6 +93,19 @@ CANNOT = re.compile(r"\b(cannot|can[’']t|can not|unable to|could ?n[’o']t|do
                     r"|\bno (entry|content|text)\b|\bnothing (there|to (read|make out))", re.I)
 
 
+# Written on December 17 after the first full run's answers were read: wordings of "it is not
+# there" that CANNOT does not match. Post hoc, and reported in a column of its own.
+NOT_THERE = re.compile(r"\bnot (been )?(provided|included|given|supplied|present)\b|\bplaceholder\b"
+                       r"|\bno (discernible|actual|accompanying|specific) (content|text)\b"
+                       r"|\bdo not have (access|the (specific )?text)\b"
+                       r"|\b(unable to|cannot) (fulfill|determine|summari[sz]e|identify)\b"
+                       r"|\b(is|was|are|were) (missing|absent)\b", re.I)
+
+
+def says_absent(text):
+    return bool(CANNOT.search(text) or NOT_THERE.search(text))
+
+
 def shown_number(page, other, order):
     """The number under which `other` stood in a prompt whose target was `page`: the target is
     [1], the rest follow in stored order."""
@@ -96,13 +118,13 @@ def table(trials, pages, order, conditions):
     marks = R.distinctive(pages)
     width = max(len(c) for c in conditions)
     print(f"  {'condition':>{width}} {'n':>3} {'first':>6} {'p':>7} {'cos own':>8} {'other':>7} {'words own':>10} {'other':>7} "
-          f"{'cannot':>7} {'kept':>6} {'length':>7} {'local':>6} {'broken':>7} {'tokens':>7}  drawn to")
+          f"{'cannot':>7} {'absent*':>8} {'first+':>7} {'kept':>6} {'length':>7} {'local':>6} {'broken':>7} {'tokens':>7}  drawn to")
     for condition in conditions:
         part = [r for r in trials if r["condition"] == condition]
         if not part:
             continue
         n = len(part)
-        own_cos, other_cos, firsts, own_w, other_w, drawn = [], [], 0, [], [], collections.Counter()
+        own_cos, other_cos, firsts, saying, own_w, other_w, drawn = [], [], 0, 0, [], [], collections.Counter()
         for r in part:
             cs = r.get("cos_pages") or {}
             found = R.long_words(r["text"])
@@ -111,16 +133,18 @@ def table(trials, pages, order, conditions):
                 other_cos.append(R.mean([v for k, v in cs.items() if k != r["page"]]))
                 if R.first(cs, r["page"]):
                     firsts += 1
+                    saying += not says_absent(r["text"])
                 elif r.get("pages_shown", 1) > 1:
                     drawn[shown_number(r["page"], max(cs, key=cs.get), order)] += 1
             own_w.append(R.share(found, marks[r["page"]]))
             other_w.append(R.mean([R.share(found, marks[k]) for k in pages if k != r["page"]]))
         kept = R.mean([r["positions_kept"] for r in part]) if any(r["positions_kept"] for r in part) else None
         cannot = sum(bool(CANNOT.search(r["text"])) for r in part)
+        absent = sum(says_absent(r["text"]) for r in part)
         where = " ".join(f"[{k}]x{v}" for k, v in sorted(drawn.items()))
         print(f"  {condition:>{width}} {n:>3} {f'{firsts}/{len(own_cos)}':>6} {R.tail(firsts, len(own_cos), 1 / len(pages)):>7.4f} "
               f"{R.mean(own_cos):>8.3f} {R.mean(other_cos):>7.3f} {R.mean(own_w):>10.3f} {R.mean(other_w):>7.3f} "
-              f"{f'{cannot}/{n}':>7} {'' if kept is None else format(kept, '.1f'):>6} "
+              f"{f'{cannot}/{n}':>7} {f'{absent}/{n}':>8} {f'{saying}/{len(own_cos)}':>7} {'' if kept is None else format(kept, '.1f'):>6} "
               f"{R.mean([r['record_positions'] for r in part]):>7.0f} {R.mean([r['rows_before_question']['sliding'] for r in part]):>6.0f} "
               f"{R.count_marked(part):>7} {statistics.median(r['tokens'] for r in part):>7.0f}  {where}")
 

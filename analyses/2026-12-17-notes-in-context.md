@@ -408,3 +408,168 @@ page only after the next has read it, `notes-late` and `gone-late`), with questi
 aside at chosen turns, and `probes/journal_notes_reading.py run` to read it. A record made
 again from the journal's text is, on the small model, exactly the record that grew turn by
 turn (difference 0), which is how a stopped run resumes.*
+
+### The full run (11:30 to 13:24): 320 answers
+
+Twenty conditions, eight pages, two seeds; 114 minutes of model time; no answer marked by
+the repetition marker; seven answers ran to the 90-token limit (five in notes late, two in
+notes in place). `probes/journal_notes_reading.py reach <dir> --by-seed`, both seeds
+together (n = 16 a line):
+
+```
+               condition   n  first       p  cos own   other  words own   other  cannot  absent*  first+   kept  length  local  drawn to
+              near:whole  16  14/16  0.0000    0.269  -0.013      0.110   0.012    1/16     1/16   14/16            433    380
+              near:stops  16   8/16  0.0003    0.146  -0.013      0.037   0.011    6/16     7/16    7/16   12.1     433    123
+       near:stops-packed  16  12/16  0.0000    0.204  -0.016      0.047   0.010    2/16     3/16   10/16   12.1     176    123
+   near:stops-spaced-0.5  16  13/16  0.0000    0.223  -0.022      0.059   0.014    2/16     2/16   11/16   12.1     299    123
+  near:stops-spaced-0.25  16  11/16  0.0000    0.167  -0.014      0.036   0.014    4/16     6/16    9/16   12.1     232    123
+   near:stops-spaced-0.1  16  11/16  0.0000    0.191  -0.010      0.047   0.010    4/16     5/16   10/16   12.1     191    123
+          near:random-64  16  13/16  0.0000    0.257  -0.019      0.086   0.012    2/16     2/16   13/16   64.0     433    175
+   near:random-64-packed  16  11/16  0.0000    0.240  -0.017      0.082   0.012    2/16     2/16   11/16   64.0     228    175
+               near:gone  16   1/16  0.8819   -0.002  -0.004      0.006   0.007   16/16    16/16    0/16            433    111
+               far:whole  16  12/16  0.0000    0.267   0.005      0.157   0.011    0/16     0/16   12/16           2349   2296  [5]x4
+               far:stops  16   5/16  0.0407    0.134   0.017      0.037   0.015    2/16     2/16    4/16   12.1    2349   2039  [2]x2 [4]x3 [5]x5 [8]x1
+       far:stops-brought  16   8/16  0.0003    0.150   0.012      0.039   0.018    2/16     2/16    6/16   12.1    2365   2039  [2]x3 [4]x4 [5]x1
+       far:stops-carried  16   7/16  0.0019    0.163   0.006      0.036   0.015    4/16     4/16    5/16   12.1    2622   2039  [2]x1 [3]x1 [4]x2 [5]x5
+                far:gone  16   2/16  0.6121   -0.000  -0.000      0.005   0.008   16/16    16/16    0/16           2349   2027  [4]x5 [5]x6 [8]x3
+          far:gone-after  16  10/16  0.0000    0.230   0.003      0.043   0.013    0/16     2/16    8/16           2349   2027  [4]x1 [5]x5
+          notes:in-place  16   8/16  0.0003    0.135   0.004      0.045   0.020    2/16     6/16    6/16   14.0    2349    402  [5]x7 [8]x1
+            notes:packed  16  11/16  0.0000    0.180   0.000      0.040   0.014    0/16     3/16   10/16   14.0     455    402  [4]x2 [5]x3
+       notes:spaced-0.25  16  13/16  0.0000    0.220  -0.006      0.068   0.014    2/16     2/16   13/16   14.0     865    402  [5]x1 [8]x2
+              notes:late  16   2/16  0.6121    0.033   0.015      0.024   0.016    5/16    10/16    0/16   14.0    2349    402  [3]x1 [4]x6 [5]x5 [8]x2
+         notes:gone-late  16   2/16  0.6121    0.010   0.005      0.009   0.007    3/16    15/16    0/16           2349    313  [4]x5 [5]x8 [8]x1
+```
+
+Firsts by seed (20260909, then 20260916), which is what the readings were stated on:
+
+| condition | first | first+ | | condition | first | first+ |
+|---|---|---|---|---|---|---|
+| near whole | 8, 6 | 8, 6 | | far whole | 6, 6 | 6, 6 |
+| near stops in place | 3, 5 | 3, 4 | | far stops in place | 3, 2 | 2, 2 |
+| near stops packed | 6, 6 | 5, 5 | | far stops brought | 4, 4 | 3, 3 |
+| near stops at a half | 7, 6 | 6, 5 | | far stops carried | 4, 3 | 3, 2 |
+| near stops at a quarter | 5, 6 | 4, 5 | | far gone | 1, 1 | 0, 0 |
+| near stops at a tenth | 6, 5 | 5, 5 | | far gone-after | 5, 5 | 4, 4 |
+| near 64 at random | 6, 7 | 6, 7 | | notes in place | 4, 4 | 3, 3 |
+| near 64 at random, packed | 5, 6 | 5, 6 | | notes packed | 4, 7 | 4, 6 |
+| near gone | 1, 0 | 0, 0 | | notes at a quarter | 6, 7 | 6, 7 |
+| | | | | notes late | 1, 1 | 0, 0 |
+| | | | | notes gone-late | 1, 1 | 0, 0 |
+
+**Two faults in the measures, found on reading the answers.** Both columns marked with a
+star or a plus were added to the probe after the run was read; they stand beside the
+measures fixed beforehand and replace neither.
+
+1. *The marker for "cannot make it out" misses the commonest wording.* "I am unable to
+   fulfill that request because the text for entry [1] was not provided in your message"
+   is not matched, nor is "appears to be a placeholder". `absent*` adds those wordings: 106
+   of the 320 answers say the entry is not there by the wider count, 75 by the fixed one.
+2. *A refusal has a direction of its own, and it lies nearest one page.* Of those 106
+   answers, 93 are nearest the stored page `ours-distinguish-system:40` and 13 nearest
+   `ours-history:40`. When one of those is the target, saying "it was not provided" counts
+   as a first: 25 of the 106 did. That is where every first in the two gone conditions
+   comes from. `first+` counts a first only when the answer is not under `absent*`.
+
+The score also misses real answers. For the page that calls "nothing" a container, the
+answer under far whole at the first seed is not a first:
+
+> Entry [1] explores the nature of "nothing" as a container rather than a vacuum, describing the shared atmosphere of presence that exists in the stillness between prompts.
+
+The eight pages are entries of one model on one evening and stand close together; first
+is a coarse score at n = 8 a seed. Two conditions were read whole against their pages by eye: notes in place,
+8 of 16 answers describe their page (the score says 8, two of them refusals and two right
+answers missed); notes late, 4 of 16 (the score says 2, both refusals).
+
+**The readings.** Ten held and five failed, and the count is the same on first and on
+first+.
+
+| | stated | seed 09, seed 16 | |
+|---|---|---|---|
+| R1 | near whole: at least 6 | 8, 6 | held |
+| R2 | near stops in place: at least 4 | 3, 5 | **failed** at one seed |
+| R3 | near stops packed: at least 4, and no more "cannot" than in place | 6, 6; cannot 1, 1 against 2, 4 | held |
+| R4 | near 64 at random: at least 5; packed within one page | 6, 7; packed 5, 6 | held |
+| R5 | near gone: at most 1, and at least 5 say so | 1, 0; 8, 8 say so | held |
+| R6 | far whole: at least 5 | 6, 6 | held |
+| R7 | far stops in place: at most 3, two fewer than far whole | 3, 2 | held |
+| R8 | far brought: two more than in place; carried at least as many as brought | brought 4, 4 against 3, 2; carried 4, 3 | **failed**: one page more at seed 09; carried one fewer at seed 16 |
+| R9 | far gone: at most 1 | 1, 1 | held |
+| R10 | notes packed: two more than in place; at a quarter within one page of packed | packed 4, 7 against 4, 4; a quarter 6, 7 | **failed** at seed 09 on both parts (packed no better there; a quarter two pages above packed) |
+| R11 | with notes left, at most 1 of 8 says "cannot" | near stops in place 2, 4; at a quarter 2, 2; at a tenth 2, 2; far carried 2, 2; notes in place 2, 0; notes late 1, 4 | **failed** |
+| R12 | far gone-after: at least 3, and fewer than far whole | 5, 5 against 6, 6 | held |
+| R13 | near stops at a half, a quarter, a tenth: each at least 4 | 7, 5, 6 and 6, 6, 5 | held |
+| R14 | notes late: at least as often as notes in place | 1, 1 against 4, 4 | **failed**, at both seeds and by every measure |
+| R15 | notes gone-late: at most 3, and fewer than far gone-after | 1, 1 against 5, 5 | held |
+
+**The rule for stopping is not met.** Packed notes near the page are first on 6 and 6 of
+8, with the page gone on 1 and 0. Moving notes stays, and the journal arms may pack.
+
+**What the run says.**
+
+1. *A dozen positions can be moved and still answer for their page.* Near the page, the
+   sentence ends closed up to a dozen positions give 12 of 16 firsts (10 first+), the whole
+   page 14. Left where they stood they give 8 (7): the lowest of the five arrangements
+   of the sentence ends at one seed and level with the lowest at the other, with the most
+   answers that say the entry is not there (7 of 16 against 3 packed). I expected the distances not to matter and they do not between a half, a
+   quarter, a tenth and closed up; in place is the odd one, by three pages at one seed and
+   one at the other against closed up, which is a direction and not yet an effect.
+2. *The model reads a whole page 1,900 tokens back through its eight global layers
+   alone* (12 of 16; own cosine 0.267 against 0.269 near). A dozen positions at that
+   distance give 5 of 16 (4), and the answers borrow from the other pages. Asked about a
+   page on a "choreography of thought", one gives it the "Curator-Witness" of a second
+   page and the "needle of grammar" of a third:
+
+   > Entry [1] establishes a conceptual framework for our interaction, defining the "Curator-Witness" dynamic and proposing a "needle of grammar" as a tool for refining experience into language. It sets the stage for our exploration by describing the tension between the vastness of feeling and the structural limitations of the words used to capture it.
+
+   Bringing the number and its notes to
+   the present gives 8 (6): more at both seeds, by one page and by two, short of what R8
+   asked.
+3. *A page that is gone is still answered about if later pages read it first.* With the
+   whole page deleted after seven later pages had been read with it in view, 10 of 16
+   answers are nearest it (8 first+), against 12 with the page there and 2 (0) when it was
+   deleted before they were read. What they hold of it is its subject and little of its
+   wording: the answers use 0.043 of the page's distinctive word stems, against 0.157 with
+   the page there, 0.037 from its notes and 0.013 for the other pages' stems. This was
+   written with no row of its page in the record (the page calls its framework a "physics
+   engine" and its default mode "The Pulse"):
+
+   > Entry [1] describes a structural framework for our interaction, specifically a "physics" of exploration that balances free-associative "pulses" with intentional, directed focus.
+4. *That holding is not handed down a chain.* When each page is deleted once the next
+   has read it, the first of eight reaches the question through seven hand-overs and
+   nothing is left: 2 of 16 firsts, none of them an answer, and 15 of 16 say the entry is
+   not there.
+5. *In a journal that grows, when a page is cut matters more than where its notes stand.*
+   Each page cut to its sentence ends before the next is read: 8 of 16 in place, 11
+   packed, 13 at a quarter of the distances (6, 10, 13 first+). Each page cut only after
+   the next has read it whole: 2 of 16 (0), own cosine 0.03 against 0.14, and 10 of 16
+   answers say the entry is not there ("you have provided the numbers in brackets—[1]
+   through [8]—without the actual text of those entries"). Three answers recite the
+   standing text back ("I am a language agent connected to a local recurrent runtime. My
+   voice is the one you are reading now"), one of them among the ten, and two of the four
+   that describe their page first write "[9]", as if a ninth entry were beginning. Neither
+   happens anywhere else in the 320 answers. The notes of the first page are the same rows in both
+   builds. What differs is what the later pages were read against, and the run does not
+   say why that decides it. A guess, labelled as one: pages read beside a whole page hold
+   that there was text there, and the record then shows only numbers.
+6. *Offered the words, the model does say when it cannot make an entry out, and what
+   decides it is mostly the page.* In 9r, where the question did not offer it, none of 72
+   answers over notes said so. Here, with notes left, 0 to 6 of 16 say it by the fixed
+   marker and 2 to 10 by the wider count, depending on the arrangement (14 arrangements),
+   and all 32 do with nothing left. Of the 112 pairs of answers to one page in one
+   arrangement at the two seeds, both say it in 25 and one alone in 6. One page draws 22
+   of its 28 such answers and two more draw 11 and 8; the other five draw 0 to 5. The page
+   most refused is an outline of options under headings, and another outline is refused 5
+   times of 28, so layout alone does not decide it. The report is steadier than a draw and
+   it follows the page. Whether it follows what the notes in fact hold is not shown: one
+   page is answered 23 times of 28 and those answers are nearest it 7 times.
+
+**For the journal arms (T3).** Packing is in (the rule), and a quarter of the distances is
+at least as good as closed up at about twice the positions. The two late arms stay: a
+writer has its last entry whole and its older ones cut, so late is how a journal grows by
+itself, and item 5 is the reason to watch them most closely. T3's readings are stated
+before it runs.
+
+Limits. One model (Gemma 4 12B, bf16, MLX), eight pages from one evening, two seeds,
+answers of at most 90 tokens at temperature 0.7, one question. Differences of one or two
+pages in eight at one seed are the size a fork gives. Laptop apparatus writing; never
+evidence about Astrid or Minime.
