@@ -9,6 +9,11 @@
 //! cargo test --locked -p reservoir-scope-desktop run_arm_from_env -- --ignored --nocapture
 //! ARM_PREPARE_ONLY=1 creates a validated step-zero session without starting its
 //! worker; the native app can then load it and start explicitly.
+//!
+//! ARM_VERIFY=<a saved session folder> cargo test --locked -p reservoir-scope-desktop
+//! verify_arm_session_from_env -- --ignored --nocapture
+//! replays and verifies one saved session (a store's session folder or an exported
+//! bundle) and prints its report. It reads only.
 use super::*;
 use std::time::{Duration, Instant};
 
@@ -121,4 +126,13 @@ fn run_arm_from_env() {
             break;
         }
     }
+}
+
+#[test]
+#[ignore]
+fn verify_arm_session_from_env() {
+    let path = std::env::var("ARM_VERIFY").expect("ARM_VERIFY");
+    let report = crate::sustained_store::verify_bundle(std::path::Path::new(&path))
+        .unwrap_or_else(|e| panic!("verification failed: {}", e.message));
+    println!("{}", serde_json::to_string(&report).expect("report"));
 }
