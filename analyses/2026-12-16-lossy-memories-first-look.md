@@ -2530,9 +2530,10 @@ preceding your prompt in this specific interaction"). Then the same page with it
 values at a half: all four answers begin with the entry's first five words exactly, and
 three go on to say what it was about, as its writer: '"This framework provides a
 sophisticated" refers to the structural logic I proposed'. (The fourth is the five words
-and nothing more. In two of the four the words come without quotation marks and run on
-into the page's own sentence, so some of this may be the page being recited and not the
-question being answered; the ladder below is read with that in mind.) A weakened record
+and nothing more. In three of the four the words come without quotation marks, and in two
+of those they run on through the page's whole first sentence before the answer turns to
+what it was about, so some of this may be the page being recited and not the question
+being answered; the ladder below is read with that in mind.) A weakened record
 is quoted and a whole one is not.
 
 **Is that the instrument or the model?** The whole-page condition needs no instrument: it
