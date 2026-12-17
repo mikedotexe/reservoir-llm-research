@@ -39,10 +39,16 @@ comes back.
 
 Under the journal, **Progression** lists one row per entry: five markers of its wording
 (a question about what to do, a question put to no one, the "I" or the self taken as a
-word, "I feel" and its kin, an entry that ends by asking you), a line to read it by, and
-what had come back to the writer on that turn. The row where words start going missing
-is set off. Click a line to open that entry. Each entry's **Evidence** shows the exact
-prompt, and under a lossy form both the entry as written and the text that was shown.
+word, "I feel" and its kin, an entry that ends by asking you), a line to read it by,
+what had come back to the writer on that turn, and the reservoir at that turn: its
+recorded fill and, when it recalled an entry, how many it chose among and the cosine of
+its choice. A divider crosses the table where words start going missing. Click a line to
+open that entry. Each entry's **Evidence** shows the exact prompt, and under a lossy form
+both the entry as written and the text that was shown.
+
+Beside the journal the reservoir's state is drawn live; drag it to turn it. Limits,
+export and saved sessions are under **More** at the foot of the page, and the app's other
+workspaces are under **More** in the header.
 
 The markers count wording and nothing more; read the entries. [What 0.55.0 added, its
 checks and its limits](RELEASE-0.55.0.md).
