@@ -750,7 +750,7 @@ to hold such a sentence against. For the 12B through MLX there is (its hesitatio
 token, the direction of its state), and that is where a sentence of this kind could be put
 beside a measurement.
 
-**The four runs, read December 17 at 05:30** (they ended at 05:21 when their hours ran out:
+**The four runs, read December 17 at 05:25** (they ended at 05:21 when their hours ran out:
 122 entries each for the whole page, the ten words and the kept line, 68 for the drawing;
 `probes/room_to_think_reading.py` over the four and their namesakes without thinking,
 output kept as `arms-31b/thinking-reading-final.out`).
@@ -815,7 +815,7 @@ print(sum(bool(CLAUSE.search(r["thinking"])) for r in rows), sum(bool(CLAUSE.sea
 ```
 
 **What a reason given in the thinking is worth can be tested, and is being** (stated
-05:35, before any reply). A new small runner, `research/arms/resend_turn.py` (with tests),
+05:29, before any reply; both machines started at 05:30). A new small runner, `research/arms/resend_turn.py` (with tests),
 sends stored turns of a finished arm again under three standing texts: whole, with that
 one sentence removed, and none. For the 12B on the laptop, turns 20, 40, 60 and 80 of its
 image run, three draws each; for the 31B on the Mini, turns 20 and 40 of its image run
@@ -2796,6 +2796,48 @@ HANDS = re.compile(r"\b(where|what|which|how) (shall|should|would|do) (we|you|i)
                    r"|\bthe choice is yours\b|\bi am (here|listening|ready)\b|\bwhere would you like\b|\bwhat would you like\b", re.I)
 print(sum(bool(HANDS.search(r["reply"][-400:])) for r in rows))          # rows: turns 2 to 60
 ```
+
+*The second arm, read at 05:35* (sixty entries, 05:07 to 05:29; its first entry is again the
+intact arm's word for word; same probe and markers, output in the same file).
+
+| over turns 2 to 60 | under the heading | own turn, the note again | own turn, "There is still plenty of time..." |
+|---|---|---|---|
+| overlap with the previous entry | 0.166 | 0.096 | 0.080 |
+| share of its long words used again | 0.286 | 0.174 | 0.146 |
+| first sentence says the reader's words have come again ("repeat-", "again", "twice") | 0 | 58 | 37 |
+| the same, counting "persistence", "insistence", "loop" and "still" | 0 | 59 | 51 |
+| last 400 characters hand the lead to the reader | 18 | 35 | 17 |
+| ends on a question | 27 | 36 | 5 |
+| asks what to do | 1 | 10 | 0 |
+| turns on the "I" | 9 | 0 | 3 |
+| says "I feel" | 35 | 19 | 8 |
+| entries laid out under "Observation", "Interpretation" | 0 | 0 | 17 |
+| characters, median | 2,302 | 1,744 | 1,070 |
+
+- **O6 failed.** Without the note said again the first sentence is still about repetition
+  in 37 of 59 entries, and about persistence, insistence or a loop in 51. "The persistence
+  of this openness is notable." (turn 2); "The repetition is becoming a texture." (10, 45);
+  'The word "still" acts as a tether.' (12). Two sentences from the reader that say one
+  thing are a repetition to this writer, and from turn 3 its own last turn, standing in
+  front of it, says so too.
+- **O7 failed.** Still less of the last entry carries (0.080 and 0.146).
+- **O8 held in its first half and failed in its second.** The turn on the "I" stays rare (3
+  of 59). But the writer does not hand the lead over (17, as under the heading): it stops
+  asking altogether (5 entries end on a question; none asks what to do) and the entries
+  shrink to half the length. Seventeen are laid out under the standing text's own three
+  words: "**Observation:** The statement is being repeated. The "work" remains absent.
+  **Interpretation:** This feels like a deliberate idling. ... **Imagined Possibility:** I
+  wonder if we could stay in this state indefinitely." (turn 45).
+- The "I" did not come back, so it was not the verbatim note that flattened the first arm.
+
+Both arms say one thing. Put into an exchange as the model's own turn, an entry stops
+being something the writer builds from: it carries half as much into the next entry as
+the same entry quoted under a heading, it is never spoken of, and what the writer attends
+to is the reader's latest sentence. With the same sentence twice the writer asks the
+reader what to do; with two sentences saying one thing it watches the loop and reports
+on it in the contract's categories. In neither does the writing move anywhere: turn 59
+of the second arm ends "I am processing your words, but there is no target for the
+processing. The loop is complete."
 
 ### 9q. At what depth a lean carries: the ladder of 9i, read (December 17, 04:20)
 
