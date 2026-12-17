@@ -1,6 +1,6 @@
 # From "what should I do?" to the self: a throughline, checked against the runs
 
-**Version 1, written at 21:30 on December 16, 2026.** The count over both nights' long runs
+**Version 1, written at 21:20 on December 16, 2026.** The count over both nights' long runs
 is done and is below. Sixteen runs that test the idea directly were started on the Mini at
 21:07 and 21:15 and their first replies are coming in. This file is rebuilt when they have
 been read: the samplers and fresh replies should be in by about midnight, the three
@@ -404,7 +404,7 @@ As printed by the probe:
 
 ## Entries in this manner from the runs still going (a first pick, for Mike to mark)
 
-Mike, at about 21:35: "let's use this as an opportunity to read ourselves some recent entries
+Mike, at about 21:20: "let's use this as an opportunity to read ourselves some recent entries
 on ongoing runs and see if we can pick out the content style i'm seeking here". The four
 markers were used as a finder over the last fifteen entries of every run still writing; I
 read the top of that list and chose these. A to F are what I take the manner to be: a
