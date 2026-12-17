@@ -31,6 +31,12 @@ What returns, and in what form, is the arm's declared choice:
                                         or code (the SVG source). Text elements are removed and,
                                         in code mode, ids and classes renamed, unless
                                         `drawing.words` is "keep".
+  placement own-turn                    with latest or random-older: the entry does not stand in
+                                        the user's message. The turn is sent as three messages:
+                                        the first-turn message, the entry as the model's own
+                                        earlier turn, and the later template (which then has no
+                                        {earlier}). For the question of whose text a returned
+                                        entry is taken to be (the account of December 16, 9p).
 
 This is not the desktop app and not its record format. No recurrent runtime stands behind
 these arms, nothing numeric about a state is shown, and which entry returns is decided
@@ -77,7 +83,7 @@ LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 SLOT = re.compile(r"\{(invitation|earlier|noise)\}")
 REQUIRED = ("arm", "model", "endpoint", "seed", "options", "memory", "invitation", "first", "later")
 # What makes two runs the same arm. Limits and pacing are operational and may change on resume.
-IDENTITY = REQUIRED + ("think", "filler", "system", "returned", "keep", "drawing")
+IDENTITY = REQUIRED + ("think", "filler", "system", "returned", "keep", "drawing", "placement")
 POLICIES = ("latest", "random-older", "none", "kept-line", "drawing")
 FORMS = ("drop", "gaps", "shuffle-sentences", "shuffle-words", "particular-words")
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
@@ -367,6 +373,11 @@ def load_config(path):
     if "drawing" in c and (c["drawing"].get("mode") not in ("image", "code") or
                            c["drawing"].get("words", "strip") not in ("strip", "keep")):
         raise SystemExit(f"{path}: drawing.mode must be image or code, drawing.words strip or keep")
+    own_turn = c.get("placement") == "own-turn"
+    if "placement" in c and not own_turn:
+        raise SystemExit(f"{path}: placement, when present, must be own-turn")
+    if own_turn and c["memory"] not in ("latest", "random-older"):
+        raise SystemExit(f"{path}: placement own-turn needs memory latest or random-older")
     if "system" in c and not (isinstance(c["system"], str) and c["system"].strip()):
         raise SystemExit(f"{path}: system, when present, must be non-empty text")
     f = c.get("filler")
@@ -384,14 +395,18 @@ def load_config(path):
     as_image = c["memory"] == "drawing" and c["drawing"]["mode"] == "image"
     if as_image and "earlier" in SLOT.findall(c["later"]):
         raise SystemExit(f"{path}: an image-mode drawing arm attaches the drawing; the later template cannot use {{earlier}}")
-    if c["memory"] != "none" and not as_image and "earlier" not in SLOT.findall(c["later"]):
+    if own_turn and "earlier" in SLOT.findall(c["later"]):
+        raise SystemExit(f"{path}: with placement own-turn the entry stands as its own turn; the later template cannot use {{earlier}}")
+    if c["memory"] != "none" and not as_image and not own_turn and "earlier" not in SLOT.findall(c["later"]):
         raise SystemExit(f"{path}: memory {c['memory']!r} needs {{earlier}} in the later template")
     return c
 
 
 def message_for(c, entries, turn, out=None):
     """What this turn sends: the user message, the entry it draws on, the filler, the text
-    put in the {earlier} slot, and any attached image (base64 PNG). `out` is the arm's folder,
+    put in the {earlier} slot, any attached image (base64 PNG), and the messages that stand
+    before the user message (`before`: empty, or with placement own-turn the first-turn
+    message and the returned entry as the model's own turn). `out` is the arm's folder,
     where a drawing arm's drawings are; without it a placeholder stands in (for `show`)."""
     policy = c["memory"]
     memory = choose_memory("latest" if policy in ("kept-line", "drawing") else policy, entries, c["seed"], turn)
@@ -419,7 +434,11 @@ def message_for(c, entries, turn, out=None):
     filler = filler_block(c["filler"], c["seed"], turn) if c.get("filler") else ""
     fields = {"invitation": c["invitation"], "noise": filler, "earlier": shown}
     template = c["later"] if memory else c["first"]
-    return {"prompt": render(template, fields), "memory": memory, "filler": filler, "shown": shown, "images": images}
+    before = []
+    if memory and c.get("placement") == "own-turn":
+        before = [{"role": "user", "content": render(c["first"], fields)}, {"role": "assistant", "content": shown}]
+    return {"prompt": render(template, fields), "memory": memory, "filler": filler, "shown": shown, "images": images,
+            "before": before}
 
 
 def read_entries(path):
@@ -507,9 +526,9 @@ def run(a):
         m = message_for(c, entries, turn, a.out)
         prompt, memory, filler = m["prompt"], m["memory"], m["filler"]
         seed = sampling_seed(c["seed"], turn, bump)
-        messages = [{"role": "user", "content": prompt}]
+        messages = [*m["before"], {"role": "user", "content": prompt}]
         if m["images"]:
-            messages[0]["images"] = m["images"]
+            messages[-1]["images"] = m["images"]
         if c.get("system"):
             messages.insert(0, {"role": "system", "content": c["system"]})
         body = {"model": c["model"], "stream": False, "think": bool(c.get("think", False)),
@@ -545,6 +564,7 @@ def run(a):
                "returned_shown": m["shown"] if memory and (c.get("returned") or c["memory"] in ("kept-line", "drawing")) and m["shown"] else None,
                "image_sha256": hashlib.sha256(base64.b64decode(m["images"][0])).hexdigest() if m["images"] else None,
                "kept": kept_line(reply, c["keep"]["marker"]) if c["memory"] == "kept-line" else None,
+               "before": m["before"] or None,
                "prompt": prompt, "prompt_sha256": sha(prompt), "reply": reply, "reply_sha256": sha(reply),
                "thinking": (d.get("message") or {}).get("thinking") or None,
                "done_reason": d.get("done_reason"), "eval_count": d.get("eval_count"),
@@ -576,6 +596,8 @@ def show(a):
     for turn, entries in ((1, []), (2, [earlier])):
         m = message_for(c, entries, turn)
         attached = " · the drawing of the turn 1 entry is attached as an image" if turn == 2 and c["memory"] == "drawing" and c["drawing"]["mode"] == "image" else ""
+        for earlier_message in m["before"]:
+            print(f"----- turn {turn}, standing before the message as a turn of the {earlier_message['role']}\n{earlier_message['content']}\n")
         print(f"----- turn {turn} message ({len(m['prompt'])} characters{attached})\n{m['prompt']}\n")
     if c["memory"] == "drawing":
         print(f"----- drawing request, sent after each entry with no system message\n{drawing_tools().TEMPLATE}\n")

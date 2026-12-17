@@ -228,6 +228,17 @@ class LoopTests(unittest.TestCase):
         self.assertEqual(rows[1]['image_sha256'], hashlib.sha256(picture).hexdigest())
         self.assertEqual(rows[1]['prompt'], 'Only your drawing is here.|NOTE')
 
+    def test_an_entry_can_return_as_the_models_own_turn(self):
+        provider, rows, _ = self.run_arm(lambda body, n: f'ENTRY {n}', 3, placement='own-turn', later='{invitation}',
+                                         system='STANDING')
+        self.assertEqual(provider.calls[0]['messages'], [{'role': 'system', 'content': 'STANDING'}, {'role': 'user', 'content': 'NOTE'}])
+        self.assertEqual(provider.calls[2]['messages'], [{'role': 'system', 'content': 'STANDING'}, {'role': 'user', 'content': 'NOTE'},
+                                                         {'role': 'assistant', 'content': 'ENTRY 2'}, {'role': 'user', 'content': 'NOTE'}])
+        self.assertIsNone(rows[0]['before'])
+        self.assertEqual(rows[2]['before'], [{'role': 'user', 'content': 'NOTE'}, {'role': 'assistant', 'content': 'ENTRY 2'}])
+        self.assertEqual(rows[2]['prompt'], 'NOTE')                 # the entry is not in the user's message
+        self.assertEqual(rows[2]['returned_turn'], 2)
+
     def test_configurations_that_do_not_fit_together_are_refused(self):
         base = {'format': 'open-time-arm-v0', 'arm': 'stub', 'model': 'stub:1', 'endpoint': 'http://127.0.0.1:1',
                 'seed': 7, 'options': {}, 'memory': 'latest', 'invitation': 'NOTE', 'first': '{invitation}',
@@ -240,6 +251,9 @@ class LoopTests(unittest.TestCase):
             (dict(base, keep={'marker': 'Keep:'}), 'go together'),
             (dict(base, memory='drawing', drawing={'mode': 'image'}), 'cannot use {earlier}'),
             (dict(base, memory='drawing', drawing={'mode': 'paint'}), 'drawing.mode'),
+            (dict(base, placement='own-turn'), 'cannot use {earlier}'),
+            (dict(base, placement='elsewhere', later='{invitation}'), 'must be own-turn'),
+            (dict(base, placement='own-turn', memory='none', later='{invitation}'), 'needs memory latest'),
         )
         for config, why in cases:
             path = self.root / 'bad.json'

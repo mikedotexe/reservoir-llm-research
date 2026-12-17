@@ -2483,6 +2483,41 @@ whole, hidden from the global layers, and with its values at 0.9, 0.75, 0.6, 0.5
 - If Q1 fails, the four of four was chance at one seed and this section's last heading is
   withdrawn; the table of the ordinary build stands either way.
 
+**An arm for the same question on the plain runner, stated before it runs (04:35).** If
+an entry in the user's message is the user's quotation and an entry in the model's own
+turn is its own, the open-time runs have all returned the entry in the first way. The
+runner now has a second (`placement: own-turn`, with a test): the turn is sent as three
+messages, the note, the earlier entry as the model's own turn, and the note again; the
+heading "Earlier you wrote:" is gone and no word is added. One arm of sixty turns on the
+12B at the seed of the intact arm (`open-time-own-turn-gemma4-12b`), read beside that arm's
+first sixty entries, where the entry stands under the heading: own past 14 of 59,
+reader's 1, waits 10, ends on a question 27, pull 0.166, shown back 0.286, 518 tokens
+(`probes/lossy_memory_reading.py <the two arms> --limit 60`; the December 15 run at this
+seed gives the same eleven figures, so on the laptop the seed did pin sixty entries).
+One trajectory; what it gives are directions.
+
+- **O1.** More of what was written carries: pull above 0.22 and shown back above 0.35. An
+  earlier turn is continued; a quotation is replied to. About 70 to 30.
+- **O2.** The entries remark that the note has come again ("repeat", "the same words",
+  "once more", "you've said"; the pattern is in the query below) in at least 10 of 59. In
+  the intact arm none of 59 does: there the note stands once in each message.
+- **O3.** Own-past wording is in more than the intact arm's 14 of 59. Held loosely, 60 to
+  40: in an ordinary exchange a writer goes on without saying "my previous entry".
+- **O4.** The entry ends on a question at least as often as the intact arm's 27 of 59: a
+  second turn of the user makes it more of a conversation.
+- **O5.** For the throughline, no expectation that it helps: the share of entries that
+  turn on the "I" is within 0.08 of the intact arm's over the same turns.
+- If O1 and O2 both fail, where the entry stands changes what the model will call it and
+  not what it does with it, and 9p is a fact about one question only.
+
+```python
+REPEAT = re.compile(r"\brepeat\w*|\bsame (words|message|note|invitation|sentence|phrase|prompt|offer)\b"
+                    r"|\b(said|say|offer\w*|extend\w*|return\w*|give\w*|echo\w*)\b[^.!?\n]{0,30}\bagain\b|\bonce more\b|\bsecond time\b"
+                    r"|\byou(?:'ve| have) (said|offered|returned|come back|repeated)\b", re.I)
+rows = [json.loads(l) for l in open(".../entries.jsonl")][:60]
+print(sum(bool(REPEAT.search(r["reply"])) for r in rows[1:]), "of", len(rows) - 1)      # intact arm: 0 of 59
+```
+
 ### 9q. At what depth a lean carries: the ladder of 9i, read (December 17, 04:20)
 
 Mike's question was what happens "if we inject on 19 where maybe the ideation is still
