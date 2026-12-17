@@ -9,11 +9,15 @@ export interface ProgressionReturn {
   recalled: boolean;
   /** Words of the returned entries and how many were left out; null when everything came back whole. */
   words: number | null; wordsLeftOut: number | null;
+  /** The reservoir's recorded choice: how many entries it chose among, and the cosine between the chosen entry's recorded effect and the reservoir's state at this turn. */
+  candidates: number | null; score: number | null;
 }
 export interface ProgressionRow {
   entryId: string; turnId: number; observedStep: number;
   markers: ProgressionMarkers; marker: MarkerKey | null; line: string;
   returned: ProgressionReturn;
+  /** The reservoir's sensory fill at this entry's writing step, as recorded; never sent to the model under an open-time invitation. */
+  fillPercent: number | null;
 }
 export function progressionReturn(journal: Pick<SustainedJournal, 'memory' | 'latestShown' | 'memoryChoice'>): ProgressionReturn {
   const first = journal.memory ?? null, latest = journal.latestShown ?? null;
@@ -24,11 +28,13 @@ export function progressionReturn(journal: Pick<SustainedJournal, 'memory' | 'la
     recalled: !!journal.memoryChoice && journal.memoryChoice.age > 0,
     words: shown.length ? shown.reduce((n, m) => n + (m!.shownWords ?? 0), 0) : null,
     wordsLeftOut: shown.length ? shown.reduce((n, m) => n + (m!.shownWordsLeftOut ?? 0), 0) : null,
+    candidates: journal.memoryChoice?.candidates ?? null, score: journal.memoryChoice?.score ?? null,
   };
 }
 export function progressionRow(journal: SustainedJournal): ProgressionRow {
   const text = journal.action?.body ?? journal.text, read = progressionLine(text);
-  return { entryId: journal.entryId, turnId: journal.turnId, observedStep: journal.observedStep, markers: progressionMarkers(text), marker: read.marker, line: read.line, returned: progressionReturn(journal) };
+  const fill = journal.measurementReference?.rows?.find(row => row.key === 'fillPercent')?.current;
+  return { entryId: journal.entryId, turnId: journal.turnId, observedStep: journal.observedStep, markers: progressionMarkers(text), marker: read.marker, line: read.line, returned: progressionReturn(journal), fillPercent: typeof fill === 'number' && Number.isFinite(fill) ? fill : null };
 }
 
 let serial = 0;

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import Progression, { ProgressionTable, returnedText } from './Progression';
+import Progression, { ProgressionTable, reservoirText, returnedText } from './Progression';
 import { ProgressionLoader, progressionReturn, progressionRow, type ProgressionRow } from './progressionLoader';
 import { DEFAULT_OPEN_TIME, openTimeConfig } from './openTime';
 import type { SustainedJournal, SustainedJournalPage, SustainedJournalResult, SustainedSummary } from './myReservoirTypes';
@@ -22,7 +22,8 @@ function journal(turn: number): SustainedJournal {
     text: texts[turn - 1], prompt: 'p', promptVersion: 'reservoir-journal-open-time-two-v1', rawReply: texts[turn - 1], observation: null,
     memory: turn === 1 ? null : turn === 2 ? memory('e1') : memory(turn === 5 ? 'e2' : 'e1', lossy ? [50, 16] : undefined),
     latestShown: turn <= 2 ? (turn === 2 ? memory('e1') : null) : memory(`e${turn - 1}`, lossy ? [40, 11] : undefined),
-    memoryChoice: turn === 1 ? null : { policy: 'state-residual', entryId: turn === 5 ? 'e2' : 'e1', age: turn === 2 ? 0 : turn - 2, candidates: turn - 1 },
+    memoryChoice: turn === 1 ? null : { policy: 'state-residual', entryId: turn === 5 ? 'e2' : 'e1', age: turn === 2 ? 0 : turn - 2, candidates: turn - 1, score: 0.1 * turn },
+    measurementReference: { currentStep: 30 * turn, previousStep: null, comparisonAvailable: false, rows: [{ key: 'rms', label: 'RMS', unit: 'dimensionless', current: 0.5, previous: null, delta: null }, { key: 'fillPercent', label: 'Fill', unit: 'percent', current: 66 + turn / 4, previous: null, delta: null }] },
     encodedFeatures: [], semanticVector: [], saveReceipt: { entryId: id, sha256: sha, relativePath: `journals/${id}.json` },
     providerModel: null, stopReason: 'stop', tokenCount: 10, providerComplete: true, configuredModel: 'gemma4:12b', requestStarted: true, application: null,
   };
@@ -41,15 +42,19 @@ describe('progression: what a saved entry gives the panel', () => {
     expect(rows[3]).toMatchObject({ marker: 'theI', line: 'The word “I” keeps arriving.' });
     expect(rows[4].markers).toMatchObject({ theI: true, iFeel: true, asksNoOne: true });
     // What came back: nothing, one entry, two whole, two thinned.
-    expect(rows[0].returned).toEqual({ firstEntryId: null, secondEntryId: null, recalled: false, words: null, wordsLeftOut: null });
-    expect(rows[1].returned).toEqual({ firstEntryId: 'e1', secondEntryId: null, recalled: false, words: null, wordsLeftOut: null });
-    expect(rows[2].returned).toEqual({ firstEntryId: 'e1', secondEntryId: 'e2', recalled: true, words: null, wordsLeftOut: null });
-    expect(rows[3].returned).toEqual({ firstEntryId: 'e1', secondEntryId: 'e3', recalled: true, words: 90, wordsLeftOut: 27 });
+    expect(rows[0].returned).toEqual({ firstEntryId: null, secondEntryId: null, recalled: false, words: null, wordsLeftOut: null, candidates: null, score: null });
+    expect(rows[1].returned).toEqual({ firstEntryId: 'e1', secondEntryId: null, recalled: false, words: null, wordsLeftOut: null, candidates: 1, score: 0.2 });
+    expect(rows[2].returned).toMatchObject({ firstEntryId: 'e1', secondEntryId: 'e2', recalled: true, words: null, wordsLeftOut: null, candidates: 2 });
+    expect(rows[3].returned).toMatchObject({ firstEntryId: 'e1', secondEntryId: 'e3', recalled: true, words: 90, wordsLeftOut: 27, candidates: 3 });
+    // The reservoir beside each entry: its recorded fill, and its choice when it recalled.
+    expect(rows.map(r => r.fillPercent)).toEqual([66.25, 66.5, 66.75, 67, 67.25]);
+    expect(rows.map(reservoirText)).toEqual(['fill 66.3%', 'fill 66.5%', 'fill 66.8% · chose among 2 · cosine 0.30', 'fill 67.0% · chose among 3 · cosine 0.40', 'fill 67.3% · chose among 4 · cosine 0.50']);
+    expect(reservoirText({ ...rows[0], fillPercent: null })).toBe('—');
     const turnOf = (id: string) => Number(id.slice(1));
     expect(rows.map(row => returnedText(row, turnOf))).toEqual(['nothing yet', 'turn 1 · whole', 'turn 1 recalled, then turn 2 · whole', 'turn 1 recalled, then turn 3 · 27 of 90 words missing', 'turn 2 recalled, then turn 4 · 27 of 90 words missing']);
     expect(returnedText(rows[3], () => null)).toBe('an earlier turn recalled, then an earlier turn · 27 of 90 words missing');
     // Under the single-entry versions a recalled entry stands alone; an action entry's body is what is read.
-    expect(progressionReturn({ memory: memory('e2', [10, 3]), latestShown: null, memoryChoice: { policy: 'state-residual', entryId: 'e2', age: 3, candidates: 4 } })).toEqual({ firstEntryId: 'e2', secondEntryId: null, recalled: true, words: 10, wordsLeftOut: 3 });
+    expect(progressionReturn({ memory: memory('e2', [10, 3]), latestShown: null, memoryChoice: { policy: 'state-residual', entryId: 'e2', age: 3, candidates: 4 } })).toEqual({ firstEntryId: 'e2', secondEntryId: null, recalled: true, words: 10, wordsLeftOut: 3, candidates: 4, score: null });
     expect(progressionRow({ ...journal(2), action: { body: 'Who am I here?' } as SustainedJournal['action'] }).markers.theI).toBe(true);
   });
 });
@@ -70,6 +75,8 @@ describe('progression: the table', () => {
     expect(html).toMatch(/<tr data-loss-begins="true" data-selected="true"><td>4<div class="open-time-note">words start going missing<\/div>/);
     expect(html).toContain('<button type="button" title="Open this entry in the journal">The word “I” keeps arriving.</button>');
     expect(html).toContain('turn 1 recalled, then turn 3 · 27 of 90 words missing');
+    expect(html).toContain('<td class="open-time-note">fill 67.0% · chose among 3 · cosine 0.40</td>');
+    expect(html).toContain('None of that is sent to the model.');
     expect(html).toContain('aria-label="turns on the “I”: yes"');
     expect(html).toContain('They say nothing about what lies behind the words');
   });

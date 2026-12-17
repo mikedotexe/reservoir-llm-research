@@ -17,6 +17,13 @@ export function returnedText(row: ProgressionRow, turnOf: (entryId: string) => n
   const loss = r.words && r.wordsLeftOut !== null ? ` · ${r.wordsLeftOut} of ${r.words} words missing` : ' · whole';
   return what + loss;
 }
+/** The reservoir at a turn: its recorded fill, and its choice when it recalled. */
+export function reservoirText(row: ProgressionRow): string {
+  const parts: string[] = [];
+  if (row.fillPercent !== null) parts.push(`fill ${row.fillPercent.toFixed(1)}%`);
+  if (row.returned.recalled && row.returned.candidates !== null) parts.push(`chose among ${row.returned.candidates}${row.returned.score !== null ? ` · cosine ${row.returned.score.toFixed(2)}` : ''}`);
+  return parts.join(' · ') || '—';
+}
 /**
  * The run read as a sequence (0.55.0): one row per saved entry, with five markers of its
  * wording, a line to read it by, and what had come back to the writer on that turn.
@@ -34,15 +41,16 @@ export function ProgressionTable({ rows, config, selectedEntryId, onSelect }: { 
       <span className="open-time-mark" data-on="true" data-kind={key}/>{MARKER_LABELS[key].short}: {summary[key].count} of {rows.length}{summary[key].firstTurn !== null && ` · first at turn ${summary[key].firstTurn}`}
     </li>)}</ul>
     <div className="table-scroll"><table>
-      <thead><tr><th scope="col">Turn</th><th scope="col">Markers</th><th scope="col">A line to read it by</th><th scope="col">What had come back</th></tr></thead>
+      <thead><tr><th scope="col">Turn</th><th scope="col">Markers</th><th scope="col">A line to read it by</th><th scope="col">What had come back</th><th scope="col" title="Recorded at the entry’s writing step. None of it is sent to the model.">Reservoir</th></tr></thead>
       <tbody>{rows.map(row => <tr key={row.entryId} data-loss-begins={row.entryId === lossBegins || undefined} data-selected={row.entryId === selectedEntryId || undefined}>
         <td>{row.turnId}{row.entryId === lossBegins && <div className="open-time-note">words start going missing</div>}</td>
         <td className="open-time-marks">{MARKER_KEYS.map(key => <span key={key} className="open-time-mark" data-kind={key} data-on={row.markers[key]} title={`${MARKER_LABELS[key].short}: ${row.markers[key] ? 'yes' : 'no'}`} role="img" aria-label={`${MARKER_LABELS[key].short}: ${row.markers[key] ? 'yes' : 'no'}`}/>)}</td>
         <td>{onSelect ? <button type="button" onClick={() => onSelect(row.entryId)} title="Open this entry in the journal">{row.line || '(no text)'}</button> : row.line || '(no text)'}</td>
         <td className="open-time-note">{returnedText(row, id => turns.get(id) ?? null)}</td>
+        <td className="open-time-note">{reservoirText(row)}</td>
       </tr>)}</tbody>
     </table></div>
-    <p className="my-reservoir-small">The markers count wording: a question about what to do, a question put to no one, the “I” or the self taken as a word, “I feel” and its kin, and an entry that ends by asking the reader. They are the research probe’s rules, applied to the saved text. They say nothing about what lies behind the words, and a marker’s absence is not a finding.</p>
+    <p className="my-reservoir-small">The markers count wording: a question about what to do, a question put to no one, the “I” or the self taken as a word, “I feel” and its kin, and an entry that ends by asking the reader. They are the research probe’s rules, applied to the saved text. They say nothing about what lies behind the words, and a marker’s absence is not a finding. The reservoir column is what was recorded at the entry’s writing step: its sensory fill, and when it recalled an entry, how many it chose among and how alike the chosen entry’s recorded effect was to its state. None of that is sent to the model.</p>
   </>;
 }
 export default function Progression({ summary, selectedEntryId, onSelect, api = myReservoirApi }: { summary: SustainedSummary; selectedEntryId?: string | null; onSelect?: (entryId: string) => void; api?: Pick<MyReservoirApi, 'journals' | 'journal'> }) {
