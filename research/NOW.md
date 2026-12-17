@@ -17,8 +17,13 @@ entries to read ([night](../analyses/2026-12-16-night-excerpts.md),
 [small hours](../analyses/2026-12-17-small-hours-excerpts.md),
 [longer](../analyses/2026-12-16-longer-excerpts.md)). Arms, runners and how to rerun one:
 [research/arms](arms/README.md). This is local model writing; none of it is evidence
-about Astrid or Minime. Next, in Mike's words: the notes-in-context build, "strongly
-suited for a planning mode and proper tranches". Not started; it waits for that plan.
+about Astrid or Minime.
+
+**From December 17: notes in context.** Mike's next build, planned in tranches and approved
+that morning: the journal kept in one context, older pages cut to the model's own notes (a
+dozen positions each), the page itself kept outside as text and read again when the writer
+asks. [The account](../analyses/2026-12-17-notes-in-context.md) holds the plan, what Mike
+decided, and each tranche's checks and readings as they were stated and as they came out.
 
 **November 16: API finalization.** Mike selected source publication, OS URL
 qualification and notarization. Cold/warm macOS navigation now passes through the

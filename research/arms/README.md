@@ -606,6 +606,23 @@ choices, the readings stated beforehand and the results (read with
 `probes/native_memory_reading.py chains` and `probes/chain_voice_reading.py`). Records:
 `research/outputs/reservoir-31b-2026-12-17/native-31b/` (private).
 
+**Notes in context (from December 17).** `research/arms/note_cache.py` is the model's
+attention record with each row's own position, standing where an mlx_lm cache stands: rows
+can be deleted, cut back to a position, kept past a local layer's window, saved and put
+back, moved (their keys turned by the difference of positions), packed and brought to the
+present. `research/arms/journal_notes.py` holds the writing loop over that record (copied
+token for token from `native_memory.write`, which is not changed) and two subcommands so
+far: `check --corpus <December 15 12B arms> [--chain <a chains folder>]`, the record against
+mlx_lm's caches, against `native_memory.py`'s mask route and against a stored turn, which
+must hold before anything else runs on a model; and `reach --out <new private dir> --ground
+<ground.npz> --corpus <the same>`, one answer per page, condition and seed to "what was
+entry [1] about" with the page whole, cut to its notes in place, packed, or brought to the
+present. Account: `analyses/2026-12-17-notes-in-context.md` (the plan's tranches, each
+check and reading stated before it ran). Probe: `probes/journal_notes_reading.py`. Tests:
+`tests/test_note_cache.py` and `tests/test_journal_notes.py` (a six-layer Gemma 4 with
+random weights on the CPU, skipped without MLX), `tests/test_journal_notes_reading.py`.
+Records: `research/outputs/notes-in-context-2026-12-17/` (private).
+
 The files without a model in their name (`open-time-ours.json`, `-away`, `-unattended`,
 `-page`, their `-noise` forms, `-gibberish`, `-away-thinking`) are the three-turn bench
 configurations the account's sections 3 to 6 report. `open-time-away-zeros.json` is the
