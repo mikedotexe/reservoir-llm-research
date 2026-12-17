@@ -927,6 +927,12 @@ class Arm:
         self.means = self.load("means.npy", (0, width))[:n]            # each entry's mean state, before any centre is taken
         if min(len(self.dirs), len(self.leans), len(self.states), len(self.means)) < n:
             raise SystemExit(f"{self.dir}: arrays are shorter than entries.jsonl; move the folder aside to start over")
+        # What the reservoir heard, token by token, so that other reservoirs can be played the same
+        # input later without the model. heard_ends[i] is how many rows of `heard` exist once entry i
+        # is in; entries written before this was kept add none.
+        ends = self.load("heard_ends.npy", (0,))[:n].astype(np.int64)
+        self.heard_ends = np.concatenate([ends, np.full(n - len(ends), ends[-1] if len(ends) else 0, dtype=np.int64)])
+        self.heard = self.load("heard.npy", (0, PCS + 2))[:int(self.heard_ends[-1]) if n else 0]
         self.reservoir = Reservoir(PCS + 2)
         if n:
             self.reservoir.x = self.states[-1].copy()
@@ -937,8 +943,13 @@ class Arm:
     def load(self, name, empty):
         return np.load(self.path(name)) if os.path.exists(self.path(name)) else np.zeros(empty, dtype=np.float32)
 
-    def keep(self, row, d, leaned, state, mean_state):
+    def keep(self, row, d, leaned, state, mean_state, heard=None):
         """Arrays first, the row last: the row is what says the turn happened."""
+        if heard is not None and len(heard):
+            self.heard = np.vstack([self.heard, np.asarray(heard, dtype=np.float32)])
+        self.heard_ends = np.append(self.heard_ends, len(self.heard))
+        np.save(self.path("heard.npy"), self.heard)
+        np.save(self.path("heard_ends.npy"), self.heard_ends)
         self.means = np.vstack([self.means, mean_state[None].astype(np.float32)])
         np.save(self.path("means.npy"), self.means)
         self.dirs = np.vstack([self.dirs, d[None].astype(np.float32)])
@@ -1103,7 +1114,8 @@ def chains(a):
             if turn == 1 and first is not None:
                 # nothing differs before the first entry, so it is written once and shared
                 row = dict(first.rows[0], arm=arm.name, shared_from=first.name)
-                arm.keep(row, from_centre(arm.name, first.means[0]), first.leans[0], first.states[0], first.means[0])
+                arm.keep(row, from_centre(arm.name, first.means[0]), first.leans[0], first.states[0], first.means[0],
+                         first.heard[:int(first.heard_ends[0])])
                 arm.reservoir.x = first.states[0].copy()
                 moved = True
                 continue
@@ -1129,17 +1141,18 @@ def chains(a):
                 continue
             mean_state = r["states"].mean(axis=0)
             own = from_centre(arm.name, mean_state)
-            for u in inputs(g, r["states"], r["hesitation"], r["surprise"]):
+            heard = inputs(g, r["states"], r["hesitation"], r["surprise"])
+            for u in heard:
                 arm.reservoir.step(u)
             state = arm.reservoir.x.copy()
             row = {"format": FORMAT, "arm": arm.name, "turn": turn, "seed": seed, "model": a.model, "layer": a.layer,
                    "prompt_tokens": len(ids), "prompt_sha256": sha(json.dumps(ids)), "returned": record,
-                   "text": kept_text(r), "tokens": r["tokens"], "ended": r["ended"], **signals(r),
+                   "text": kept_text(r), "tokens": r["tokens"], "ended": r["ended"], **signals(r), "ids": r["ids"],
                    "cos_lean": round(float(own @ d), 4) if d is not None else None,
                    "cos_previous": round(float(own @ arm.dirs[-1]), 4) if len(arm.dirs) else None,
                    "settled_after": round(-float(read_out(g, state)[PCS]) - ctx["settled"], 3),
                    "seconds": round(time.time() - t, 1), "at": now()}
-            arm.keep(row, own, d if d is not None else np.zeros(width, dtype=np.float32), state, mean_state)
+            arm.keep(row, own, d if d is not None else np.zeros(width, dtype=np.float32), state, mean_state, heard)
             moved = True
             print(f"{arm.name:12} turn {turn:3} · {r['tokens']} tok · {row['seconds']}s · {json.dumps(record)[:70]} · "
                   f"{' '.join(row['text'].split())[:70]}", flush=True)

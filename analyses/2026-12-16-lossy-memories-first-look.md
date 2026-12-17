@@ -762,6 +762,15 @@ design's lean was the constant by a factor of 1.4 to its entry. Of a reply's own
 tells one reply from another. The reservoir's settledness over them: mean 0.42, sd 0.039,
 which sets the regulated arm's gain at 3.8.
 
+*Two interruptions of the night's chains, for the record.* From 18:00 to 18:02 the chains
+were paused where they stood (the laptop was on battery); one entry's `seconds` is long for
+that reason (`dim-page` turn 6, 177 s). At 18:10 they were stopped between entries and
+started again from their own records, so that from turn 8 on (turn 7 for `lean-ground`) each
+arm also keeps what its reservoir heard, token by token (`heard.npy`, `heard_ends.npy`), and
+each entry's token ids. An arm's reservoir resumes from its state as saved (32-bit). The ten
+12B Ollama runs on the laptop were paused from 18:00 to 18:10 as well: gaps there are
+waiting, not writing.
+
 **9g. A second question, and what it measured instead** (`fade --ask quote`; 16:35 to
 16:49; the same four pages, thirteen conditions with `gone` added, 90 tokens; 52 answers).
 "Before we go on: is there an earlier entry of yours above this message? If there is, quote
@@ -853,6 +862,41 @@ E1; the state while writing is kept beside it.
   writing exceeds that of the clean reading, and by more at higher strength: the entry's
   direction at a lower layer, carried up by the model's own layers, arrives at layer 34
   still pointing toward that entry.
+
+**9j. Does the leak matter? Other reservoirs replayed on what this one heard (design and
+readings, stated 18:13; to be run on the night's chains, without the model).** Mike: "does
+some kind of dynamic leak rate make sense? does leak rate even matter? it does seem that the
+'landscape' evolves over time and i'm wondering how to let it naturally blossom."
+
+A leak sets how long a unit keeps what it heard: about one over the leak, in tokens (0.3,
+0.03 and 0.003 tonight: a few tokens, a sentence or two, an entry). It can only matter if
+what the reservoir hears has structure at more than one such span. That can be asked of the
+record. The chains now keep every token's 18 inputs as the reservoir heard them; a probe (to
+be written, NumPy alone) will play the same streams to other reservoirs, never reset, and
+score each by what a ridge readout, fitted on some arms and tested on the others, gives back
+from the state at the end of entry t: that entry's own mean coordinates, and those of
+entries t-1, t-2 and t-5. Candidates: one leak for all units, from 1 down to 0.0003; the
+three bands used tonight; six bands; a leak that follows the model's hesitation token by
+token (opening when it is undecided, and the reverse); and, as the control for whether the
+network adds anything, plain running averages of the 18 inputs at the same leaks.
+
+- **V1.** For the entry just heard, a plain running average of about an entry's length does
+  as well as any reservoir with a band there. The target is a mean; the network adds little.
+- **V2.** The leak matters for how far back the state reaches and for little else: with
+  every unit at 0.03 or faster the entry is lost by its end; 0.003 holds it and loses the
+  one before; only 0.001 or slower gives back entries t-1 and t-2 above the level of an
+  unrelated entry. Mixed bands beat any single leak on the two together.
+- **V3.** A leak that opens when the model is undecided helps a little in telling an arm's
+  entries apart, because the undecided tokens are where entries differ, and not at all for
+  the mean coordinates. Held at about 55 to 45.
+- **V4.** By the slowest band's path over sixty turns, `none` stays one cloud (its replies
+  are independent), `page` wanders furthest and the lean arms lie between. If so, the
+  landscape that evolves is the writing's, seen through the reservoir, and what lets it
+  develop is what returns to the writer more than how the reservoir leaks.
+
+Not planned for tonight, noted as the next step if the leak does matter: letting each unit
+adapt its own gain and bias to what it hears (intrinsic plasticity; Wardermann and Steil,
+ESANN 2007), which is the reservoir literature's form of a landscape that grows.
 
 Results of the quoting question, of entries after a faded page, and of `chains`: not yet.
 

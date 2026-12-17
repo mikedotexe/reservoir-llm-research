@@ -137,7 +137,7 @@ class ChainsWithAStubModel(unittest.TestCase):
             calls.append({"lean": lean is not None, "fade": sorted((fade or {}).keys()), "read_upto": read_upto})
             n = 12
             states = rng.normal(size=(n, width)) + (lean / 3 if lean is not None else 0)
-            return {"text": f"Entry {len(calls)} with seed {seed}. A second sentence", "tokens": n, "ended": False,
+            return {"text": f"Entry {len(calls)} with seed {seed}. A second sentence", "tokens": n, "ended": False, "ids": [7] * n,
                     "hesitation": list(rng.random(n) * 2), "surprise": list(rng.random(n) * 4), "sink": [0.0] * n,
                     "pieces": ["x"] * n, "states": states.astype(np.float32)}
 
@@ -205,12 +205,23 @@ class ChainsWithAStubModel(unittest.TestCase):
             self.assertIn((False, ("dim",), True), kinds)                 # dim-page
             self.assertIn((False, (), True), kinds)                       # page
             self.assertIn((True, (), False), kinds)                       # the lean arms
+            for name, arm in arms.items():                               # every token the reservoir heard is kept, entry by entry
+                self.assertEqual(list(arm.heard_ends), [12, 24, 36, 48, 60, 72], name)
+                self.assertEqual(arm.heard.shape, (72, nm.PCS + 2))
+                self.assertEqual(arm.rows[3]["ids"], [7] * 12)
+            self.assertTrue(np.allclose(arms["page"].heard[:12], arms["none"].heard[:12]))    # the shared first entry was heard alike
+            for name in ("heard.npy", "heard_ends.npy"):                  # an arm begun before this was kept: its old entries add none
+                os.remove(os.path.join(out, "chains", "echo", name))
             before = [r["text"] for r in arms["lean"].rows]
             more = self.run_chains(out, 8)                                # resume: two more turns for every arm
             self.assertEqual(len(more), 2 * len(nm.ARMS))
             again = nm.Arm("lean", os.path.join(out, "chains"), 24)
             self.assertEqual([r["text"] for r in again.rows[:6]], before)
             self.assertEqual(len(again.rows), 8)
+            self.assertEqual(list(again.heard_ends), [12, 24, 36, 48, 60, 72, 84, 96])
+            old = nm.Arm("echo", os.path.join(out, "chains"), 24)
+            self.assertEqual(list(old.heard_ends), [0, 0, 0, 0, 0, 0, 12, 24])
+            self.assertEqual(old.heard.shape, (24, nm.PCS + 2))
 
 
 @unittest.skipIf(nm.np is None, "numpy is not installed")
