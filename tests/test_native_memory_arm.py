@@ -55,6 +55,32 @@ class TextHandling(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 nm.parse_condition(bad)
 
+    def test_a_scaling_can_be_put_somewhere_other_than_the_page(self):
+        self.assertEqual(nm.parse_condition("dim:0.5:heading"),
+                         {"name": "dim:0.5:heading", "kind": "dim", "amount": 0.5, "where": "heading"})
+        for bad in ("dim:0.5:page", "dim:2:before", "dim:x:before", "dim:0.5:"):
+            with self.assertRaises(SystemExit):
+                nm.parse_condition(bad)
+        # a prompt of one-character tokens: a standing text, the heading and its break, the page, a question
+        text = "S" * 6 + nm.HEADING + "PAGE WORDS." + "\n\nQ"
+        spans = [(i, i + 1) for i in range(len(text))]
+        start = text.index("PAGE")
+        p0, p1 = start, start + len("PAGE WORDS.")
+        self.assertEqual(nm.heading_positions(spans, start, p0), list(range(6, p0)))
+        saved = nm.locate
+        nm.locate = lambda env, messages, part: (list(range(len(text))), p0, p1, spans, start)
+        try:
+            page = list(range(p0, p1))
+            for name, positions, layers in (("dim:0.5", page, "all"), ("dim:0.5:heading", list(range(6, p0)), "all"),
+                                            ("dim:0.5:before", list(range(1, p0)), "all"),
+                                            ("dim:0.5:sliding", page, "sliding"), ("dim:0.5:global", page, "global")):
+                ids, kw, info = nm.faded(None, "PAGE WORDS.", name, "Q", "tag")
+                self.assertEqual(kw, {"read_upto": p1, "fade": {"dim": {"positions": positions, "factor": 0.5, "layers": layers}}})
+                self.assertEqual(info.get("where"), name.partition(":")[2].partition(":")[2] or None)
+            self.assertEqual(info["positions_scaled"], len(page))
+        finally:
+            nm.locate = saved
+
     def test_positions_kept_when_the_rest_of_a_page_is_hidden(self):
         positions = list(range(100, 112))
         pieces = ["The", " cage", ".", "\n\n", "It", " holds", "!", "”", " ", "And", " more", "."]
@@ -219,6 +245,13 @@ class ChainsWithAStubModel(unittest.TestCase):
             self.assertTrue(np.allclose(arms["echo-yoked"].leans[1:], arms["echo"].leans[1:]))
             self.assertNotEqual([r["seed"] for r in arms["echo-yoked"].rows[1:]], [r["seed"] for r in arms["echo"].rows[1:]])
             self.assertEqual([r["seed"] for r in arms["lean"].rows], [r["seed"] for r in arms["none"].rows])
+            tail = arms["lean-tail-6"]
+            self.assertTrue(np.allclose(tail.leans[1], tail.dirs[0], atol=1e-6))       # turn 2: nothing had been passed yet
+            carried = tail.dirs[1] + 0.6 * tail.leans[1]                                # turn 3: the last entry, and what was passed before
+            self.assertTrue(np.allclose(tail.leans[2], carried / np.linalg.norm(carried), atol=1e-5))
+            self.assertEqual([r["returned"].get("tail") for r in tail.rows[1:]], [0.6] * 5)
+            self.assertLess(tail.rows[3]["returned"]["cos_previous_entry"], 1.0)        # no longer the last entry alone
+            self.assertNotIn("tail", arms["lean"].rows[2]["returned"])
             soft = [r["returned"]["strength"] for r in arms["lean-soft"].rows[1:]]
             self.assertTrue(all(abs(v - 0.225) < 1e-9 for v in soft))
             self.assertTrue(np.allclose(np.linalg.norm(arms["echo"].leans[1:], axis=1), 1.0, atol=1e-5))

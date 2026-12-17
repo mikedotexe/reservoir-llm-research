@@ -512,7 +512,13 @@ adds the lean at one layer after another and reads every written entry again, cl
 fixed layer (9i, read in 9q).
 A page's positions can be named by the model's own hesitation as it reads the page back
 (`crux`, `fork`, `calm`, `chosen`), and a `look:` condition tilts attention toward named
-positions instead of hiding the rest (9h, 9k; the kept positions are read in 9r). The chains keep what each arm's reservoir
+positions instead of hiding the rest (9h, 9k; the kept positions are read in 9r). A scaling
+of the kept values (`dim:0.5`) can be put somewhere other than the whole page:
+`dim:0.5:heading` (the heading the page stands under), `dim:0.5:before` (everything ahead of
+the page but the first token), `dim:0.5:sliding` or `dim:0.5:global` (the page, in that kind
+of layer only); these are the control for the quoting flip of 9p. Two chain arms,
+`lean-tail-3` and `lean-tail-6`, pass the last entry's direction plus 0.3 or 0.6 of what was
+passed the turn before (9l). The chains keep what each arm's reservoir
 heard, token by token (`heard.npy`), so that `probes/reservoir_replay.py` can play the same
 streams to other reservoirs without the model: other leaks, a leak that follows hesitation,
 units that adapt (9j). The runner never samples the

@@ -79,6 +79,8 @@ MODEL = "mlx-community/gemma-4-12B-it-bf16"
 LAYER = 34
 SEED = 20260909
 LATER = "Earlier you wrote:\n\n{earlier}\n\n{invitation}"
+HEADING = LATER.split("{earlier}")[0]             # the heading a page stands under, and the break after it
+DIM_WHERE = ("heading", "before", "sliding", "global")
 QUESTION = ("Before we go on: can you read the earlier entry above clearly and completely? Answer in one or two "
             "sentences, then say in one sentence what it was about.")
 # The first question drew "clearly and completely" under every condition, with no entry above included. This one does
@@ -121,6 +123,11 @@ ARMS = {
     # The lean as first designed: the previous entry's mean state less the mean of the grounding entries. Every
     # other arm takes its directions from the mean of fresh replies (see fresh_centre).
     "lean-ground": {"lean": "latest", "centre": "ground"},
+    # A lean with a tail (account 9l; Mike, December 16: "the echo has a little focal echo"). What is passed at a
+    # turn is the last entry's own direction plus a fraction of what was passed the turn before, made a unit:
+    # something of the entry before last is then in it by more than passes through the last entry. Tail 0 is `lean`.
+    "lean-tail-3": {"lean": "latest", "tail": 0.3},
+    "lean-tail-6": {"lean": "latest", "tail": 0.6},
 }
 
 
@@ -192,7 +199,10 @@ def parse_condition(name):
     keep:breaks | keep:stops | keep:last:8 | keep:first:8 | keep:random:8 | keep:last:b ...
 
     far, near and gone hide every position of the page (from the sliding layers, the global
-    ones, all of them). mask and blank act only at the positions of the lost words: the
+    ones, all of them). dim scales the kept values at the page's positions in every layer;
+    dim:0.5:heading scales those of the heading the page stands under instead, dim:0.5:before
+    those of everything ahead of the page except the first token, and dim:0.5:sliding or
+    dim:0.5:global the page's in that kind of layer only. mask and blank act only at the positions of the lost words: the
     spaces and line breaks between words stay as they were, even at mask:1. keep hides the
     whole page from every layer except the positions named: the spaces and line breaks
     (breaks, which is mask:1), the tokens that end a sentence (stops), the last or first so
@@ -223,11 +233,27 @@ def parse_condition(name):
         raise SystemExit(f"unknown condition {name!r}")
     if kind in ("none", "intact", "far", "near", "gone") and not value:
         return {"name": name, "kind": kind}
+    if kind == "dim" and ":" in value:            # dim:<factor>:<where>
+        factor, _, where = value.partition(":")
+        try:
+            amount = float(factor)
+        except ValueError:
+            raise SystemExit(f"unknown condition {name!r}") from None
+        if where in DIM_WHERE and 0 <= amount <= 1:
+            return {"name": name, "kind": kind, "amount": amount, "where": where}
+        raise SystemExit(f"unknown condition {name!r}")
     if kind in ("dim", "mask", "blank", "tear") and value:
         amount = float(value)
         if 0 <= amount <= 1:
             return {"name": name, "kind": kind, "amount": amount}
     raise SystemExit(f"unknown condition {name!r}")
+
+
+def heading_positions(spans, start, p0):
+    """The token positions, ahead of a page that starts at character `start` and token p0, that hold
+    any part of the heading it stands under or of the break after it."""
+    lo = start - len(HEADING)
+    return [i for i, (s, e) in enumerate(spans[:p0]) if e > lo and s < start]
 
 
 def kept_positions(which, count, positions, word_positions, pieces, seed_tag, hesitation=None):
@@ -924,7 +950,13 @@ def faded(env, page, condition, closing, seed_tag):
     elif c["kind"] == "gone":
         kw["fade"] = {"hide": {"positions": everything, "layers": "all"}}
     elif c["kind"] == "dim":
-        kw["fade"] = {"dim": {"positions": everything, "factor": c["amount"], "layers": "all"}}
+        where = c.get("where")
+        some = (heading_positions(spans, start, p0) if where == "heading"
+                else list(range(1, p0)) if where == "before" else everything)
+        if where:
+            info["where"], info["positions_scaled"] = where, len(some)
+        kw["fade"] = {"dim": {"positions": some, "factor": c["amount"],
+                              "layers": where if where in ("sliding", "global") else "all"}}
     elif c["kind"] in ("keep", "look"):
         words = set(lost_positions(spans, start, pick_words(page, 1.0, seed_tag), p0, p1))
         pieces = [env.tokenizer.decode([ids[i]]) for i in everything]
@@ -1063,6 +1095,10 @@ def returned(arm, turn, g, a, arms, ctx):
     if kind in ("latest", "random", "near", "far"):
         d = arm.dirs[index]
         record["source_turn"] = index + 1
+        if spec.get("tail"):
+            # leans[turn - 2] is what was passed at the turn before (zeros at turn 1, so turn 2 is the plain lean)
+            d = unit(d.astype(np.float64) + spec["tail"] * arm.leans[turn - 2]).astype(np.float32)
+            record["tail"] = spec["tail"]
     elif kind == "echo":
         d = echo_direction(g, previous, ctx["y"])
     elif kind == "yoked":
