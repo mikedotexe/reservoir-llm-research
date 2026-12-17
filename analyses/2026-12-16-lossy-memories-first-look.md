@@ -5,6 +5,82 @@ Dated account, begun 2026-12-16. Subject: the laptop apparatus and two local mod
 Astrid or Minime, and nothing here touched their systems. One run per configuration at one
 seed unless a section says otherwise, so differences between arms are directions.
 
+## What was found, in short
+
+Written December 17 at 05:33, when most of the night's runs had been read. Each line names
+the section that has its counts, its probe and what was predicted beforehand. Many of the
+predictions failed; each section says which.
+
+*What comes back as text (sections 4 and 5).*
+
+- A damaged page holds the writer on the page. No form of damage lowered the overlap with
+  the previous entry, in either model.
+- The 31B takes its page as its own whether whole or wrecked (seven to nine entries in ten)
+  and accounts for a wreck as something it did. The 12B owns a whole page about one time in
+  four, a wrecked one more often, and takes a damaged page for the reader's in up to four
+  entries in ten.
+- No writer calls a returned drawing its own: 0 of 301 entries in the three runs without
+  thinking. The 31B says outright in twelve entries that it has no record of it, and in
+  its thinking gives a sentence of our standing text as a reason (section 8).
+- A line the writer keeps hands on its form (363 of 400 next lines) and, where it is about
+  a self, its subject (91 of 140). With nothing coming back there is neither: 69 of 104
+  kept lines are proposals and none names a self (8b).
+
+*Where a returned text stands (9p).*
+
+- Asked to quote "an entry of yours" that stands under "Earlier you wrote:" in the user's
+  message, the 12B quotes it 0 times in 12; asked for "the words that follow" the heading,
+  12 in 12; as its own earlier turn, 12 in 12. It reads the text and does not count it as
+  an entry of its own there, with or without the standing text.
+- Returned as the model's own turn, an entry carries about half as much into the next one
+  as the same entry quoted under the heading, is never spoken of, and the turn on the "I" all but
+  disappears (0 and 3 of 59 entries in two arms, against 9).
+
+*What comes back without text (sections 6, 7 and 9).*
+
+- A direction taken from an entry and added inside the model while it writes carries the
+  entry's subject with nothing shown (9d). Over sixty turns it also hands on repetition (93
+  of 124 entries after a repeating source against 39 of 289), and two chains given one set
+  of directions at different seeds wrote alike turn for turn (9n).
+- It carries best nine layers lower and at half the strength (layer 25 of 48, where the
+  chains used 34), and an entry is not one direction at every depth (9q).
+- What a page was about can be said from the record of a dozen of its positions, if they
+  are sentence ends, or from any quarter of it. The positions where the model itself was
+  least sure mark nothing. The model reports a page as empty or as read "clearly and
+  completely" and nothing between (9e, 9r).
+- A weak record answers a question and does not pull an entry. Tilting attention toward
+  parts of a page, or toward or away from all of it, changes almost nothing (9s).
+- Played back to other reservoirs, what tonight's reservoir heard would be held better by
+  one slow band than by its three (9o).
+
+*The course Mike read off the one-line summaries (8a, 8b, 8c).*
+
+- In the long runs a question about what to do comes first, questions put to no one next,
+  and the "I" as a subject last. In the looped 31B run the mechanism is plain: a line
+  hands on its form and its subject, and the changes of manner are draws of one in four to
+  one in ten that lean one way (statements, proposals, questions, statements).
+- Two writers who may exchange a line take up each other's words (0.58 of turns against
+  0.26 for writers with no channel), turn from "I" to "we", and come to write about the
+  silence between their lines (a quarter of their lines; one in twelve for a writer alone).
+
+*Room to think (section 8).* With the thinking channel on, the thinking plans and the
+entry is written afterwards: almost no entry is drafted there, and about half of an
+entry's content words (0.47 to 0.61) are in neither its thinking nor anything it was shown. The thinking
+calls the sender "the user" in nearly every turn; the entry almost never does.
+
+*Not yet read as this is written:* the 31B on the opened-up instrument (9m; it starts when
+the laptop's last 12B steps end), the ladder for the quoting flip (9p), the entries after
+the skeletons of 9r, the control for the standing text's sentence (section 8), the last
+sampler and the replicates (8b), and the pairs' last turns (8c).
+
+*For the build Mike has named next (notes that stand in for a page), as far as one night
+goes.* Where a note stands decides what it is to the writer: set before it under a
+heading, it is something to work from; made part of the exchange as its own turn, it is
+not. A note can be very small and still be asked about, but a small record does not by
+itself pull the next entry, where a kept line does. The writer will not say when what it
+has is partial. And whatever is handed on is handed on with its faults: a repetition, a
+form, a drift toward one subject.
+
 ## Why this was tried
 
 On the morning of December 16, after the open-time night
