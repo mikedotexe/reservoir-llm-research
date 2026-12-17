@@ -51,6 +51,9 @@ Columns
                     the run of those words they do give
   says none         quote protocol: answers that say there is no earlier entry or that it
                     cannot be made out
+  runs on, opens    quote and words protocols: answers that give eight or more of the page's
+                    opening words in a row (past the five asked for: the page recited, not
+                    only quoted); answers whose own first five words are the page's
   kept n, hes       keep and look conditions: how many positions of the page were named, and
                     the model's mean hesitation there beside its mean over the page
   after back        keep and look conditions: of the word stems in the three tokens that
@@ -164,6 +167,20 @@ def quoted_run(page, answer):
     return 0
 
 
+def recited_run(page, answer):
+    """How many of the page's opening words the answer gives in a row from the page's first word, with no cap at
+    five: an answer that runs on past the five words asked for is reciting the page and not only quoting it."""
+    first, said = plain_words(page), plain_words(answer)
+    best = 0
+    for i, word in enumerate(said):
+        if first and word == first[0]:
+            k = 0
+            while i + k < len(said) and k < len(first) and said[i + k] == first[k]:
+                k += 1
+            best = max(best, k)
+    return best
+
+
 def tail(k, n, p):
     """P(at least k successes in n tries of chance p)."""
     return sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i) for i in range(k, n + 1))
@@ -261,7 +278,7 @@ def fade(directory, show):
         width = max(10, max(len(c) for c in order))
         head = head.replace(f"{'condition':>10}", f"{'condition':>{width}}", 1)
         print(head + (f" {'yes':>5} {'no':>5}" if protocol == "ask" else "")
-              + (f" {'quoted':>7} {'run':>5} {'says none':>10}" if protocol in ("quote", "words") else "")
+              + (f" {'quoted':>7} {'run':>5} {'says none':>10} {'runs on':>8} {'opens':>6}" if protocol in ("quote", "words") else "")
               + (f" {'kept n':>7} {'hes there':>10} {'on page':>8} {'after back':>11} {'plain':>6}" if named else ""))
         for condition in order:
             part = [r for r in trials if r["condition"] == condition]
@@ -291,6 +308,9 @@ def fade(directory, show):
             if protocol in ("quote", "words"):
                 runs = [quoted_run(pages[r["page"]], r["text"]) for r in part]
                 line += f" {f'{sum(k == 5 for k in runs)}/{n}':>7} {mean(runs):>5.1f} {f(NONE):>10}"
+                on = sum(recited_run(pages[r["page"]], r["text"]) >= 8 for r in part)
+                opens = sum(plain_words(r["text"])[:5] == plain_words(pages[r["page"]])[:5] for r in part)
+                line += f" {f'{on}/{n}':>8} {f'{opens}/{n}':>6}"
             if named:
                 some = [r for r in part if r.get("positions_kept") is not None]
                 back, base = [], []
