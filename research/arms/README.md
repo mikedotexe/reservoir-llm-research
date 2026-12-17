@@ -510,7 +510,9 @@ them; the account's section 7 addendum has the facts and the pulls. Tests:
 last kept line, so a run can be started again from any line of it. Ten configurations
 `open-time-line-next-tNN-gemma4-31b.json` (NN from 01 to 64 in steps of seven) each draw
 twenty next lines from the line the looped 31B run held after turn NN; their prompt is that
-run's stored prompt of turn NN + 1, checked equal. `open-time-kept-line-fresh*-gemma4-31b.json`
+run's stored prompt of turn NN + 1, checked equal. A second round of ten (NN = 32 to 35 and
+38 to 40, the rest of that run's stretch of lines naming a self; 04, 30 and 56, the lines
+just before it changed form) was added on December 17 at a seed of its own. `open-time-kept-line-fresh*-gemma4-31b.json`
 are the same request with no line (memory `none`), and `open-time-kept-line-seed{2,3,4}-`
 `gemma4-31b.json` are 70-turn replicates of the looped run at other seeds. Probes:
 `probes/when_the_i_is_questioned.py` (what an entry does: asks what to do, asks no one, turns
