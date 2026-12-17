@@ -23,7 +23,7 @@
     }
   ],
   "ask_at": 1,
-  "max_turns": 30,
+  "max_turns": 200,
   "max_hours": 9,
   "pace_seconds": 2,
   "deadline_seconds": 900,
