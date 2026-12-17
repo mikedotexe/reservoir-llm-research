@@ -98,6 +98,7 @@ when authorized, without turning every question into a feature.
 
 | Looking for | Start here |
 |---|---|
+| What a local model writes with almost no instructions, and what it does with a memory that returns eroded, as one kept line, as a drawing, as a direction inside the model, or from a second writer (laptop and Mini apparatus, December 15 to 17) | [Lossy memories account](analyses/2026-12-16-lossy-memories-first-look.md), [open-time first night](analyses/2026-12-15-open-time-first-look.md), [the throughline review](analyses/2026-12-16-from-what-to-do-to-the-self.md), [attention-memory anatomy](analyses/2026-12-15-attention-memory-anatomy.md), [arms and runners](research/arms/README.md) |
 | Supplied comparison content, generated choices, and the cumulative research save point | [October 25 prefix-continuation study and save-point assessment](analyses/2026-10-25-prefix-continuation.md), [S-021 protocol](research/studies/S-021-prefix-continuation.md) |
 | Reproducing a routing failure and testing when a public comparison appears | [October 25 reproduced-check study](analyses/2026-10-25-reproduced-check.md), [S-020 protocol](research/studies/S-020-reproduced-check.md) |
 | A checking comparison at ceiling, with a separate temporal-account mismatch | [October 25 check-before-action study](analyses/2026-10-25-check-before-action.md), [S-019 protocol](research/studies/S-019-check-before-action.md) |

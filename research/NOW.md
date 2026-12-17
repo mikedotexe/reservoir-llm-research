@@ -1,5 +1,25 @@
 # Current work
 
+**December 15 to 17: open time, and memories that come back changed (laptop and Mac Mini
+apparatus).** After the attention-memory reading was merged on December 15, Mike asked for
+a far less prescriptive prompt and then for stranger kinds of memory. A short note ("We
+have plenty of time to ourselves, with no work needed. Let's use this time however we
+wish.") was run for up to 150 turns on Gemma 4 12B and 31B with what returns from the
+previous turn varied: the whole entry, an eroded one, one line the writer keeps, a
+drawing, a direction added inside the model with nothing shown, and a line exchanged
+between two writers. Readings were stated before they were counted; what was added after
+a reading is marked as that.
+[The account](../analyses/2026-12-16-lossy-memories-first-look.md) opens with what was
+found in short; [the first night](../analyses/2026-12-15-open-time-first-look.md);
+[Mike's throughline, from "what should I do?" to the self](../analyses/2026-12-16-from-what-to-do-to-the-self.md);
+[everything two writers said to each other](../analyses/2026-12-16-two-writers.md);
+entries to read ([night](../analyses/2026-12-16-night-excerpts.md),
+[small hours](../analyses/2026-12-17-small-hours-excerpts.md),
+[longer](../analyses/2026-12-16-longer-excerpts.md)). Arms, runners and how to rerun one:
+[research/arms](arms/README.md). This is local model writing; none of it is evidence
+about Astrid or Minime. Next, in Mike's words: the notes-in-context build, "strongly
+suited for a planning mode and proper tranches". Not started; it waits for that plan.
+
 **November 16: API finalization.** Mike selected source publication, OS URL
 qualification and notarization. Cold/warm macOS navigation now passes through the
 registered integration handler without advancing retained runs. Apple signing
