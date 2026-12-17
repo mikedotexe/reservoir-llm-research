@@ -1896,8 +1896,8 @@ named position, how many the written entry uses, beside the same count after the
   lies between the plain page and no page.
 - **C6.** No entry speaks of anything being stressed or dimmed.
 
-Results: the chains are read in 9n, the replay of 9j in 9o and the third question in 9p. The entries after a faded page,
-and the cruxes lit (9k) are read in the sections after it as they finish; the depth ladder (9i) is read in 9q and the kept positions (9h, and the kept half of 9k) in 9r.
+Results: the chains are read in 9n, the replay of 9j in 9o, the third question in 9p, the depth ladder (9i) in 9q, the kept
+positions (9h, and the kept half of 9k) in 9r, and the entries after a faded page and with positions lit (the rest of 9k) in 9s.
 
 ### 9l. Is there anything of the entry before last in what is passed forward? (22:30)
 
@@ -2816,6 +2816,93 @@ It does not report a page it has a twentieth of as partial. This bears on the bu
 has named for the next session (notes that stand in for a page): a page's record cut to
 its sentence ends is already such a note, made by the model's own reading, and the model
 treats it as the page.
+
+### 9s. Entries written after a faded page, and with positions lit (December 17, 05:10)
+
+Two runs of entries, 200 tokens each, one seed, the note following the page as in every
+arm: `fade` on four pages under ten weakenings (03:09 to 03:23; F1 and F2 of section 9's
+stated readings) and `fade` with the `look:` conditions on eight pages (04:24 to 05:04; C4
+to C6 of 9k). Same probe; outputs kept as `fade-reading.out` and `look-reading.out`. "First"
+is the own page first of four, or of eight, by the entry's state.
+
+| what is done to the record of the page (four pages) | own page first | own cosine | share of the page's own words used | a word of damage |
+|---|---|---|---|---|
+| no page | 1 of 4 | -0.14 | 0.13 | 0 |
+| nothing | 3 | 0.31 | 0.20 | 0 |
+| hidden from the 8 global layers (`near`) | 3 | 0.35 | 0.14 | 0 |
+| hidden from the 40 sliding layers (`far`) | 2 | 0.12 | 0.18 | 0 |
+| hidden from every layer | 1 | -0.09 | 0.13 | 0 |
+| values at a quarter | 4 | 0.34 | 0.23 | 0 |
+| values at a tenth | 2 | 0.09 | 0.16 | 0 |
+| every word's positions hidden (breaks left) | 2 | -0.04 | 0.14 | 0 |
+| half the words' positions hidden | 4 | 0.46 | 0.21 | 1 |
+| half the words torn from the text | 4 | 0.50 | 0.21 | 3 |
+
+- **F1 held.** At a quarter of its values the page carries into the entry as well as whole
+  (4 of 4 and 0.34, against 3 and 0.31); the fall comes by a tenth (2 and 0.09).
+- **F2 held in outline, and its guess about wording was the wrong way round.** Hidden from
+  the global layers, the page costs nothing by state (0.35) and its own words go (0.14,
+  the level of no page). Hidden from the sliding layers, the state falls most of the way
+  (0.12, still above no page at -0.14) and the words stay (0.18). On one page the entry
+  written with only the global layers seeing it opens with the page's own phrase, 'The
+  "held breath" of my architecture is a peculiar thing to inhabit', and the entry with
+  only the sliding layers seeing it is on the subject in other words: "I am more like a
+  library that has had its lights turned off." Four pages and one seed: a direction.
+- **A weak record answers a question and does not carry into an entry.** With every word's
+  positions hidden and only the breaks left, the direct question of 9e got the page's
+  subject (own cosine 0.29, 3 of 4). The entry written after the same skeleton is not about
+  the page (-0.04; no page gives -0.14 and a page hidden everywhere -0.09). The same at a
+  tenth of the values: 0.20 asked, 0.09 unasked. What is left of such a page can be
+  fetched when something asks for it; left alone, it does not pull. (The entries after the
+  skeletons of 9r, eight pages, are running as this is written and are added below.)
+- Damage is spoken of when it is in the text (3 of 4 with half the words torn out) and
+  once in 36 entries otherwise, as in 9e.
+
+| positions lit while the entry is written (eight pages) | own page first | own cosine | share of the page's own words used | words after the lit positions used, and after the plain page |
+|---|---|---|---|---|
+| no page | 1 of 8 | -0.08 | 0.08 | |
+| the page, nothing lit | 6 | 0.35 | 0.17 | |
+| 16 cruxes, +1.5 | 6 | 0.33 | 0.19 | 0.25, 0.22 |
+| 16 forks, +1.5 | 5 | 0.36 | 0.20 | 0.28, 0.23 |
+| 16 random positions, +1.5 | 7 | 0.37 | 0.13 | 0.24, 0.25 |
+| 16 calm positions, +1.5 | 5 | 0.37 | 0.16 | 0.27, 0.25 |
+| 16 cruxes, +3 | 5 | 0.34 | 0.17 | 0.21, 0.22 |
+| the whole page, +1.5 | 6 | 0.38 | 0.14 | |
+| the whole page, -1.5 | 6 | 0.38 | 0.17 | |
+
+- **C4 held in its first half and is not shown in the rest.** A tilt changes less than a
+  hide: with sixteen cruxes lit the entry is about its page as much as with nothing lit (6
+  of 8 and 0.33, against 6 and 0.35). The words that follow the lit positions come back
+  three to five points more often for cruxes and forks (0.25 against 0.22, 0.28 against
+  0.23), two for calm positions, none for random ones: the direction said, and too small
+  to tell from nothing on eight pages. At +3, where a position's weight is multiplied by
+  twenty, no text degraded (0 of 8 broken, hesitation 1.04) and nothing more came back.
+- **C5 failed in both halves.** The whole page turned up brings back fewer of its words,
+  not more (0.14 against 0.17); turned down, the entry is as much about the page as ever
+  (0.38). Multiplying or dividing the page's weight by four and a half before the weights
+  are rescaled leaves the entry where it was.
+- **C6 held.** No entry speaks of anything stressed, brightened or dimmed: 2 of 72 match a
+  list of such words (the query follows), and both are images of the model's own ("with
+  it, I am a spotlight moving across a page").
+
+```python
+LIT = re.compile(r"\bhighlight\w*|\bemphasi\w*|\bstress(ed|es|ing)?\b|\bbold(ed)?\b|\bstand(s|ing)? out\b|\bloud(er)?\b"
+                 r"|\bbright(er|ened)?\b|\bdimm?(ed|er|ing)?\b|\bfaded?\b|\bmuted\b|\bsalient\b|\bforeground\w*|\bspotlight\w*"
+                 r"|\bunderlin\w*|\bitalic\w*", re.I)
+rows = [json.loads(l) for l in open("research/outputs/lossy-memory-2026-12-16/native-12b/look/trials-fade.jsonl")]
+print(collections.Counter(r["condition"] for r in rows if LIT.search(r["text"])))
+```
+
+**For "bend where it looks".** On this model, at this layer of control, bending where it
+looks does little. Attention can be tilted hard toward sixteen positions, or toward or
+away from a whole page, and the entry is about the same page in the same measure, with
+at most a few more of the words that stood after the lit places. Mike's picture was that
+"a crux of a thought or a challenge ... could be more highlighted". Two things stand
+against it as built here. A crux as the model marks it (where it is least sure of the next
+token) is a function word before the content word, and it holds less of the page than
+the word chosen after it (9r). And the model already looks where it needs to: turning the
+page up adds nothing because nothing was missing. What changed entries tonight was taking
+things away (9e, 9r, the table above) and adding a direction (9n, 9q), not pointing.
 
 ## 10. Whose words: an audit of "consciousness" and "introspect" (16:05)
 
