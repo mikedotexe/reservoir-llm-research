@@ -483,7 +483,14 @@ nothing returned and takes every direction from their mean (`fresh.npz` in the r
 replies to one note all point one way from the grounding mean, and a lean taken from that
 mean is mostly a constant (the `lean-ground` arm keeps that first design). `fade --ask read |
 quote | words` puts a direct question instead of the note; the first two wordings measured
-themselves and are kept for the record (account 9e, 9g). The runner never samples the
+themselves and are kept for the record (account 9e, 9g). `depth` adds the lean at one
+layer after another and reads every written entry again, clean, at one fixed layer (9i).
+A page's positions can be named by the model's own hesitation as it reads the page back
+(`crux`, `fork`, `calm`, `chosen`), and a `look:` condition tilts attention toward named
+positions instead of hiding the rest (9h, 9k). The chains keep what each arm's reservoir
+heard, token by token (`heard.npy`), so that `probes/reservoir_replay.py` can play the same
+streams to other reservoirs without the model: other leaks, a leak that follows hesitation,
+units that adapt (9j). The runner never samples the
 vocabulary's placeholder tokens and records what the model put on them (`sink`). Only one
 MLX process at a time on a 64 GB machine: the `queue-*.sh` files beside the records show the
 order things ran in. Probe: `probes/native_memory_reading.py` (its second chains table needs
