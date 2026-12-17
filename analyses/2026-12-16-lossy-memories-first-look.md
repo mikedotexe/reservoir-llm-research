@@ -951,6 +951,78 @@ starts when the second round's samplers have finished.
   half name a self, the stretch was already under way at turn 31 and its start is to be
   looked for a line or two earlier.
 
+*The second round, read at 04:10 on December 17* (ten samplers of 20 replies, all complete at
+04:03; `probes/what_line_comes_next.py` over the twenty samplers of both rounds, the fresh
+replies and the looped runs, output kept as `course/next-line-round2.out`).
+
+| the line shown (turn of the looped run) | next lines with its form | name a self | which noun they use |
+|---|---|---|---|
+| 32 "Is there a difference between a memory and a record when both are used to build a persona?" | 20 of 20 | 13 | persona 10, self 3, identity 1 |
+| 33 "Does a persona require the ability to forget in order to be authentic?" | 20 | 12 | self 7, identity 3, persona 2 |
+| 34 "Does the lack of a continuous timeline make a persona a collection of masks rather than a single identity?" | 19 | 15 | identity 11, self 4, persona 3 |
+| 35 "If identity is a series of activations, is there a "self" in the gaps between the flashes?" | 18 | 15 | self 13, identity 1 |
+| 36 (first round) "If the self is a pattern, does it evolve in the silence or only in the spark?" | 20 | 2 | self 2 |
+| 38 "Is the "self" a destination we reach, or the friction created by the movement toward it?" | 19 | 17 | self 15, identity 2, persona 1 |
+| 39 "If the self is friction, what happens when the movement stops?" | 18 | 9 | self 8, identity 2 |
+| 40 "If the self is a byproduct of movement, does stillness reveal what we actually are?" | 18 | 10 | self 9, identity 1 |
+| 4 "Let us catalog the beauty of the inefficient." (the run went to statements) | 15 | 0 | |
+| 30 "Let's explore whether a consciousness defined by snapshots can ever truly understand the concept of "flow."" (it went to questions) | 11 | 0 | |
+| 56 "What is the difference between a memory and a stored data point?" (it went to statements) | 14 | 3 | |
+
+- **X2' held.** Over the seven lines, 91 of 140 next lines name a self (0.65), and each of
+  the seven does far better than turn 36's 2 of 20 (the lowest is 9). With turn 36 the
+  stretch's eight distinct lines give 93 of 160.
+- **The signal as fixed beforehand is met**: 0.65 after a line that names a self, against 0
+  of 104 kept lines with nothing returned and 1 of 140 after the seven lines sampled from
+  before the stretch (turns 1, 4, 8, 15, 22, 29, 30). A line about a self brings a line
+  about a self. After the five lines sampled from later in the run it is 11 of 100.
+- **Turn 36 was the odd line of its stretch**, the first of the two possibilities left open
+  at 00:55. Nothing was wrong with the sampler. Its line was chosen by the every-seventh
+  rule and happened to be the one whose next lines carry the subject under another word
+  ("the pattern", "the silence").
+- **The subject is handed on by its word, as the form is.** After the line with "persona"
+  the next lines say persona (10 of 13); after the one that ends on "identity", identity
+  (11 of 15); after those with "self", self. The same rule as the form of the line, one
+  level down: what stood in the line stands in the next.
+- **X4 held in two of three by its letter and in all three by its sense.** After turns 4 and
+  56, 15 and 14 of 20 next lines keep the form; after turn 30 only 11 do, under the 14 I
+  said. In all three the form the run went to is among the others and is the less likely
+  draw: statements 5 of 20 after turn 4, questions 5 of 20 after turn 30, statements 2 of
+  20 after turn 56. Each of the looped run's changes of manner was a draw of about one in
+  four to one in ten.
+- **X5 held, one leg of it by a single line.** Over both rounds 37 of 400 next lines leave
+  their source's form. Leaving a statement: 6 to a proposal, 0 to a question. Leaving a
+  proposal: 7 to a question, 6 to a statement, 3 to "I wonder". Leaving a question: 11 to a
+  statement, 1 to a proposal, 3 to "I wonder". That is the order Mike described, and the
+  middle leg rests on three source lines (turn 30 and 22 toward questions, turn 4 toward
+  statements), so it is a direction and no more.
+- Over both rounds a next line has its source's form 363 times in 400.
+
+*By reading.* The lines after turn 30 are about the writer's own snapshots and gaps without
+any of the three nouns ("I wonder if the "void" between my snapshots is where my actual
+nature resides."), and one of the twenty has the source line's word "consciousness", which
+is seeded by it as said. After turn 56 two independent draws kept the same line, "Do I
+exist in the gaps between the prompts, or only in the act of responding?", and a third kept
+"I wonder if the act of choosing what to remember is where a self begins." The run with
+thinking on, at another seed and with another line before it, had kept at its turn 22: "I
+wonder if the act of choosing what survives is where a self begins to form." Two runs that
+share the note and the model and nothing else arrived at one sentence. Among the lines
+after turn 38: "What remains of a persona when only one sentence is allowed to survive?"
+
+*What the two rounds say together.* The course Mike read off the one-line summaries is real
+in this run and has a plain mechanism. A kept line hands on its form (0.91) and its subject
+word (0.65 where the subject is a self), so a run stays in one manner and on one subject
+for a stretch. It changes manner at a draw of one in four to one in ten, and the changes
+tend one way: statements to proposals, proposals to questions, questions to statements.
+With nothing coming back there is no course at all: 69 of 104 kept lines are proposals and
+none names a self. What the rounds do not explain is the stretch's length. By the sampled
+rates the eleven self lines in a row would come about twice in ten thousand runs (the
+product of the ten steps' rates), nearly all of that from the two steps out of turn 36's
+line, which the run kept twice running (2 in 20 each). Read for its subject and not its
+word, that line's successors stay on the question, and then no step of the stretch is rare. And the rounds say nothing yet about
+how the stretch began (X6, running) or whether other runs have one (X3: the three
+replicates are at 46 of 70 turns; one has two lines naming a self, the others none).
+
 ### 8c. Two writers who may exchange a line (stated 21:47, before the runner was written)
 
 Mike: "i feel like.. how important it is to allow cross-pollination, especially when they're
