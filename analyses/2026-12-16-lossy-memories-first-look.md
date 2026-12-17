@@ -2646,6 +2646,14 @@ quote"), and an entry of its own is something that stands in its own turn. This 
 section 5's drawing never called "my drawing", and December 15's question of whose entry
 the page is, met again with a sharper test.
 
+*Added 05:25, after the thinking runs were read (section 8):* the 31B's thinking cites one
+sentence of the standing text, "do not present imagined events as established personal
+history", as a reason not to call a drawing its own, so the same was asked here. The
+12B's refusal does not come from the standing text. With "an entry of yours" and the way
+out offered, it quotes 0 of 12 with the standing text whole, 0 of 12 with no system
+message at all, 0 of 12 with that one sentence removed, and 0 of 12 with that sentence
+alone as the standing text (same file).
+
 **What this changes in 9g.** I had put the whole page's "I cannot make it out" down to my
 wording ("above this message"). With the place named it is still not quoted, in either
 build. The wording was a fault and it was not the cause; the words "an entry of yours"
