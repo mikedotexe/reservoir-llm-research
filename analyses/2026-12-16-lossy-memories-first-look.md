@@ -894,9 +894,54 @@ network adds anything, plain running averages of the 18 inputs at the same leaks
   landscape that evolves is the writing's, seen through the reservoir, and what lets it
   develop is what returns to the writer more than how the reservoir leaks.
 
-Not planned for tonight, noted as the next step if the leak does matter: letting each unit
-adapt its own gain and bias to what it hears (intrinsic plasticity; Wardermann and Steil,
-ESANN 2007), which is the reservoir literature's form of a landscape that grows.
+*Added 18:31, before any replay on these streams.* Mike read the paper cited here for a
+landscape that grows (Wardermann and Steil, ESANN 2007: every unit adapts a gain and a bias
+to the signal it hears, a rule called intrinsic plasticity) and quoted its conclusion: "We
+also showed at hand of the tenth order benchmark that the learning performance of RLAs can
+be improved considerably"; "Is that too far afield from our work or does this conjur ideas
+of more we can try?" Their "RLA" is a reservoir with a trained readout, which is this
+machine; their benchmark is a signal whose next value depends on its last ten and on two
+inputs multiplied (NARMA), on which adaptation took their test error from 0.163 to 0.110 and
+made it insensitive to how the weights and rates were set. They also say why that benchmark
+suits the rule: its input's statistics do not change. What a reservoir hears here does
+change as the writing moves. So the rule joins the replay's candidates
+(`probes/reservoir_replay.py`, tests in `tests/test_reservoir_replay.py`), with two more
+readings and one calibration.
+
+*Calibration, run at 18:30.* (1) `check`: the night's own reservoir, replayed from its saved
+state over what it heard, lands within 3e-8 of every state it saved (25 entries so far), so
+a replay is the same machine. (2) `narma`: their benchmark with this probe's reservoir (100
+tanh units, the rule for tanh units with a Gaussian target, derived in the probe; a ridge
+readout, where they used an online one). Error, root-mean-square over the target's standard
+deviation, five weight draws per cell:
+
+| spectral radius | input scale | as drawn | adapted to width 0.1 | to 0.3 |
+|---|---|---|---|---|
+| 0.3 | 0.05 | 0.811 | 0.448 | 0.445 |
+| 0.3 | 0.5 | 0.827 | 0.811 | 0.765 |
+| 0.3 | 5 | 0.840 | 0.818 | 0.818 |
+| 0.9 | 0.05 | 0.321 | 0.359 | 0.496 |
+| 0.9 | 0.5 | 0.594 | 0.436 | 0.462 |
+| 0.9 | 5 | 0.841 | 0.812 | 0.801 |
+| 1.5 | 0.05 | 0.847 | 0.395 | 0.574 |
+| 1.5 | 0.5 | 0.679 | 0.397 | 0.439 |
+| 1.5 | 5 | 0.843 | 0.797 | 0.726 |
+
+Over the nine settings the median error falls from 0.83 to 0.45 with adaptation to 0.1; it
+improves in eight and is a little worse in the one that was well set to begin with (0.32 to
+0.36), which stays the best cell. Their direction and their emphasis, in another unit and
+readout: adaptation rescues a badly set reservoir more than it betters a good one.
+
+- **V5.** On these streams adaptation adds little to hold and span for the reservoir as
+  drawn (within 0.03 of R² either way), and brings the two mis-set ones (radius 0.5 and 1.2)
+  toward it. What limits a reservoir here is how long its units keep things, which the rule
+  does not touch.
+- **A1** (`ahead`, a benchmark of our own after theirs: from the state at token t, how
+  undecided will the model be k tokens on?). One token on, the inputs at t alone already
+  say something (R² between 0.1 and 0.3: a word half written is followed by its other half)
+  and a reservoir adds a few hundredths; five tokens on, little; twenty and sixty on,
+  nothing, for every candidate. If so, a reservoir can register a crux as it happens and
+  cannot see one coming.
 
 **9k. Bend where it looks: cruxes kept and cruxes lit (design and readings, stated 18:26;
 to run after the chains).** Mike, of the levers not yet tried: "I'm drawn to 'Bend where it
