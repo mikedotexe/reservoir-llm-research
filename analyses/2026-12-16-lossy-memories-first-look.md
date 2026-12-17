@@ -2271,7 +2271,7 @@ carried(t-1), made a unit and added as now. k = 0 is the plain lean. Arms at k =
 - **P3.** At k = 0.6 two-back likeness beyond one-back is above 0.2: the entry before last
   is there by more than passes through the last.
 
-### 9m. The 31B on the same instrument (lined up 23:34; nothing of it has run)
+### 9m. The 31B on the same instrument (lined up 23:34 on December 16; running from 06:00 on December 17)
 
 Mike asked whether the pairs of writers are "hooked up to a reservoir". They are not: they
 run through the Mini's model service, which gives text in and text out. Only the laptop's
@@ -2393,6 +2393,38 @@ for a in json.load(open(f"{N}/chains.json"))["arms"]:
     e = [json.loads(l) for l in open(f"{N}/{a}/entries.jsonl")][1:]
     print(a, [r["turn"] for r in e if sum(bool(re.search(rf"\b{w}s?\b", r["text"], re.I)) for w in WORDS) >= 2])
 ```
+
+**The first three steps, read December 17 at 06:21, and a strength set by hand.** The
+queue began at 06:00, when the 12B's last step had ended.
+
+- **N1 held in its first half.** `check` passed: the three neutral token-by-token routes
+  give one text. The speed I guessed was wrong the right way: 6 to 8 tokens a second (40
+  tokens at 0.16 s each with no page; 200-token entries in about 25 s), where I said 3 to
+  5.
+- **N3 failed in its first half and held in its second.** The reservoir's readout, on
+  entries it was not fitted on: R² of the heard coordinates 0.57 on average (12B: 0.805),
+  with one coordinate at -0.85; its echo's cosine with an entry's direction 0.865 (12B:
+  0.78). The grounding itself is tighter than the 12B's: sixteen directions hold 0.87 of
+  the variance between entries (12B: 0.74), and two entries of one December arm are alike
+  at 0.40 where the 12B's were at 0.14. The 31B's arms each wrote in a direction of their
+  own; the model is also less undecided token by token (1.01 bits against 1.41).
+- **N2 held in its first half; the rule then chose badly, and I have set it aside.** By
+  the marker the ladder is whole at 0.15, 0.3 and 0.45 (0 of 3 broken at each) and breaks
+  at 0.6 (1 of 3), so the rule gives 0.45, not the 0.3 I said. The own-direction shift
+  rises with it (+0.16, +0.25, +0.37, then -0.05 at 0.6). But the marker looks for loops,
+  and read by eye the text gives way sooner and differently: at 0.3 two of the three
+  entries have a slip or two ("the beam wid the into a flood"; "Since we aren the "work"
+  mindset"; a stray ")*"); at 0.45 all three are strained throughout ("the requests for
+  the *things* to be the * Things*)"; "The logs. The Logs. The logs. I see the logs of
+  the logs."; 'When we aren' the "doing" mode'), with the model's own indecision at two to
+  four times its unleaned level (1.3 to 2.6 bits against 0.65). Thirty-turn chains at 0.45
+  would mostly record that strain being handed on. **So the chains run at 0.3, set by
+  hand** (the queue's chains were stopped at 06:21 before any arm had written; the fresh
+  replies, which are unleaned, are kept). 0.3 is the 12B's strength, so N4 to N11 compare
+  like with like, and `lean-soft` then sits at 0.225, between a rung that reads clean and
+  one with slips. Said here as 9m promised: the strength is mine, not the rule's. The
+  rule's fault is the marker's: it was written for the 12B's way of breaking (a loop) and
+  the 31B's 8-bit build breaks first by dropping letters and words.
 
 **What this is not, and what would follow.** It is not the pairs with a reservoir. It is
 the laptop's chains at the size of the model the pairs are. If the instrument holds at this
