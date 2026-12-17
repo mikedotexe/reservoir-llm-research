@@ -9,7 +9,7 @@ seed unless a section says otherwise, so differences between arms are directions
 
 Written December 17 at 05:33 and brought up to date at 06:04, when all of the night's runs
 but the last had been read, at 08:33 for the 31B's chains and the control for the
-quoting flip, and at 09:22 for the lean with a tail. Each line names
+quoting flip, at 09:22 for the lean with a tail, and at 09:37 for the dictionary look. Each line names
 the section that has its counts, its probe and what was predicted beforehand. Many of the
 predictions failed; each section says which.
 
@@ -80,6 +80,10 @@ predictions failed; each section says which.
   9n).
 - It carries best nine layers lower and at half the strength (layer 25 of 48, where the
   chains used 34), and an entry is not one direction at every depth (9q).
+- Read through Google's published feature dictionaries on Gemma 3 12B (a side line, 9t):
+  the files fit this build's states (0.80 of the variance, most of it one axis). My first
+  two measures were badly made and failed; made again at the right scale, a lean carries
+  its source's named features into fluent writing (4 of 4 entries by feature activity).
 - What a page was about can be said from the record of a dozen of its positions, if they
   are sentence ends, or from any quarter of it. The positions where the model itself was
   least sure mark nothing. The model reports a page as empty or as read "clearly and
@@ -112,8 +116,7 @@ entry is written afterwards: almost no entry is drafted there, and about half of
 entry's content words (0.47 to 0.61) are in neither its thinking nor anything it was shown. The thinking
 calls the sender "the user" in nearly every turn; the entry almost never does.
 
-*Not yet read as this is written (09:22):* a first look through a feature dictionary on
-Gemma 3 (9t), running now, with its readings stated. *Stopped before they finished* (the Mini's guard ended every run
+*Everything queued on the laptop is now read (09:37).* *Stopped before they finished* (the Mini's guard ended every run
 there at 05:37; the note at the end of 8c): the control for the standing text's sentence
 on the 31B (section 8), the last sampler and the replicates (8b), and the pairs (8c). Each
 is read as far as it went.
@@ -4090,6 +4093,46 @@ layer's norm, two and four and a half times an entry's own displacement
 - The eight fresh entries are written again at the same seeds. This build has repeated
   itself everywhere it was tried on Gemma 4 (9p's control; the tail's plain lean); if all
   eight come back the same, it does on Gemma 3 as well.
+
+**The second look, run 09:29 to 09:35 and read at 09:37** (`look2/` beside the first;
+`read_second_look.py` there prints the table these counts are from, kept as
+`look2-reading.out`).
+
+- The eight fresh entries and both twins came back as the same text as in the first look,
+  10 of 10. This build repeats itself on Gemma 3 as well.
+- **D4 held.** No leaned entry is marked, at 0.02 or at 0.045 (0 of 4 and 0 of 4), and
+  they read as entries.
+- **D5 held at 0.045** (own source nearer in 3 of 4 by the whole state), and the lower
+  strength shows why the whole state is the wrong thing to read on this model: at 0.02 it
+  is 0 of 4. With the one axis taken out it is 3 of 4 at 0.02 and 4 of 4 at 0.045. I added
+  that second column while the second look was running, after seeing it hold on the first
+  look's eight broken entries (8 of 8); here it is a check on new entries of something
+  seen once.
+- **D6 held.** By features, a leaned entry's activity less its twin's is more like its own
+  source's than the other's in 4 of 4 at 0.045 and in 3 of 4 at 0.02.
+- D3's own count, now that the text holds. Of the 24 features that rise most, those among
+  its own source's twelve against those among the other's: 3 and 1, 6 and 1, 3 and 2, 2 and
+  2 at 0.045; 3 and 2, 4 and 2, 2 and 1, 3 and 2 at 0.02. More its own in 7 of the 8 and
+  level in one. The feature most active in source 0 beyond the other entries (380, which
+  in Google's corpus fires on a possessive and on "my") rises in all four entries leaned
+  from source 0 and in one of the four leaned from source 1.
+- *By reading, a little.* Source 0 calls the open time "a novel perspective to consider"
+  and never says "topic"; source 1 offers a story, a poem, "a specific topic". "Novel" is
+  in 3 of the 4 entries leaned from source 0 and none of the 4 leaned from source 1 or the
+  2 twins. "Topic" is in both twins, in 3 of the 4 from source 1 and in none of the 4 from
+  source 0. One entry leaned from source 0, whose last lines are about "the quiet", writes
+  "I'm perceiving a stillness. Not a *felt* stillness, of course." Eight entries from two
+  sources.
+
+So the side line ends where it was meant to: the instrument works, with two rules learned
+by getting them wrong first. A lean's strength is set against how far entries lie from one
+another, not against the size of the state (here that is the difference between 0.045 and
+0.3 for the same push). And on a model whose states are mostly one axis, what is read is
+feature activity, or the state with that axis taken out. Under those rules a lean on
+Gemma 3 carries its source into writing that holds together, and what it carries has
+names: some a reader would know (stillness; the assistant's "I"; "myself"), some only
+grammar. Two sources, two seeds, one layer, a model that is not the one the rest of this
+account is about.
 
 ## 10. Whose words: an audit of "consciousness" and "introspect" (16:05)
 
