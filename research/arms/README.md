@@ -460,7 +460,10 @@ as the assistant's turn, and the note again, with no heading and no entry in the
 message. It follows the third question of account 9p (asked to quote "an entry of yours"
 standing under "Earlier you wrote:" in the user's message, the 12B quotes it 0 times in 12;
 standing as its own earlier turn, 12 in 12). Sixty turns at the intact arm's seed; readings
-O1 to O5 are stated in 9p before the run.
+O1 to O5 are stated in 9p before the run. `open-time-own-turn-still-gemma4-12b.json` is the
+same with a later message that is not the note again ("There is still plenty of time, and
+still no work needed."), to tell "the entry is my own turn" from "the reader has said the
+same thing twice" (O6 to O8).
 
 **A direction added under the words.** `research/arms/inject_thought.py` is not a loop arm:
 it loads an open-weights model through MLX (Gemma 4 12B, `mlx-community/gemma-4-12B-it-bf16`),
