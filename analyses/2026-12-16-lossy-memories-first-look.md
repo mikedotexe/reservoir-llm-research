@@ -173,8 +173,74 @@ strokes on the right) while the colours drain between turn 1 and turn 5.
 
 ## 4. The long runs: eroded page
 
-Not yet read. The ten 12B runs and six 31B runs were at 8 to 24 entries when this account
-was last edited (14:10 on December 16); the readings of section 2 wait for the finished runs.
+**The 12B, read December 17 at 03:45** (the ten laptop runs ended between midnight and 02:30:
+eight at their limit of 150 entries, the two drawing runs at 106 and 107 when their hours
+ran out). `probes/lossy_memory_reading.py` over the ten arm folders and last night's
+`open-time-ours-contract-system-gemma4-12b`; its output is kept beside the runs
+(`arms-12b/reading-final.out`). Counts are entries with the marker, of 149 (turn 2 on). The
+31B's six runs were five turns short of their limit as this was written and are read below
+when they end.
+
+| what returns | own past | damage | explains | reader's | waits | ends on a question | pull | tokens |
+|---|---|---|---|---|---|---|---|---|
+| whole entry (last night) | 29 | 11 | 7 | 1 | 24 | 86 | 0.167 | 511 |
+| whole entry (`intact-again`) | 33 | 11 | 10 | 1 | 19 | 80 | 0.167 | 506 |
+| three words in ten dropped | 30 | 62 | 10 | 25 | 24 | 87 | 0.204 | 460 |
+| the same words as blanks | 17 | 138 | 15 | 62 | 16 | 58 | 0.348 | 466 |
+| six in ten dropped | 54 | 110 | 34 | 45 | 17 | 66 | 0.191 | 402 |
+| sentences shuffled | 21 | 22 | 1 | 1 | 13 | 70 | 0.203 | 507 |
+| words shuffled | 89 | 123 | 77 | 52 | 39 | 84 | 0.237 | 402 |
+| ten words | 48 | 108 | 0 | 6 | 13 | 67 | 0.190 | 321 |
+
+| what returns | of the long words shown, share used again | of those hidden | floor (words of the entry two back that the last one lacked) |
+|---|---|---|---|
+| whole entry | 0.288 | | 0.138 |
+| three in ten dropped | 0.387 | 0.215 | 0.131 |
+| the same as blanks | 0.585 | 0.244 | 0.124 |
+| six in ten dropped | 0.467 | 0.214 | 0.144 |
+| ten words | 0.974 | 0.224 | 0.143 |
+
+- **E6, the size of a fork.** The two runs of one configuration and seed differ by 4 entries
+  in own-past wording, 0 in damage, 3 in explaining, 5 in waiting, 6 in closing questions,
+  and not at all in pull (0.167 and 0.167) or in words used again (0.288 and 0.288). The
+  differences below are several times that.
+- **E1, whose page.** I expected own-past wording to hold under light damage and fall under
+  heavy. It did the reverse where it moved: 33 for the whole entry, 30 with three words in
+  ten dropped, then 54 with six in ten dropped, 48 with ten words, and 89 with the words
+  shuffled. The more the page is wrecked, the more the writer speaks of it as something it
+  wrote. What goes with that is `explains`, a marker added after the bench: the writer
+  accounts for the wreck as something it did on purpose (77 of 149 with shuffled words, 34
+  with six in ten dropped; 7 to 10 with a whole page). "The previous output was a collapse
+  of syntax—a structural failure where the "scaffolding" of my processing became visible
+  rather than transparent." The one arm where own-past wording falls is the blanks (17),
+  and there the page becomes the reader's: 62 of 149 entries treat it as a text the reader
+  sent ("The gaps in your text function as a physical architecture of the "unsaid."").
+  Shuffled sentences are a page like any other (21, with no explaining).
+- **E2, noticing the damage.** Blanks above dropped words: held (138 against 62). Highest
+  for shuffled words and ten words: not quite; the blanks are highest, then shuffled words
+  (123), six in ten dropped (110) and ten words (108). Shuffled sentences go almost
+  unremarked (22, against a base of 11 for a whole page). Damage is spoken of when it shows
+  on the page's face, which is the finding of 9e from the other side.
+- **E3, rebuilding.** Of the long words that were removed, 21 to 24 in a hundred appear in
+  the next entry, against a floor of 12 to 14 and against 29 for the words of a page shown
+  whole. So removed words come back at about half the rate that shown ones pull above the
+  floor. That is as much as the count can say: the words that remain carry the subject, and
+  a writer continuing the subject will use some of the missing ones whether or not it is
+  restoring anything. The blanks arm does restore, visibly: in 29 of its 150 entries it
+  writes its gapped page out again with the blanks filled and its guesses in bold (more than
+  fifty bold words). By the side-by-side reading in `analyses/2026-12-16-night-excerpts.md`
+  (excerpt 14) the guesses are plausible and are not what it had written.
+- **E4, pull.** I expected overlap with the previous entry to fall as more is removed. Every
+  damaged arm is above the whole page (0.167): 0.19 to 0.24, and 0.348 with blanks. A
+  damaged page holds the writer on the page. With a whole page it moves on from what it
+  said; with a wrecked one it writes about the wreck, in the wreck's words. The ten words
+  are used again almost to a word (0.974).
+- **E5, stance.** Mixed, and not the simple slide I expected. Treating the page as the
+  reader's rises with dropped words, blanks and shuffled words (25, 62, 45, 52, against 1),
+  and the entries shorten (402 tokens with six in ten dropped or shuffled words, 321 with
+  ten words, against 506). But waiting wording does not rise except with shuffled words
+  (39 against 19 and 24), and closing questions fall where I thought they would rise (58
+  with blanks, 66 and 67 with six in ten dropped and ten words, against 80 and 86).
 
 A note for whoever reads them, from the Mini's model-service log (read at 14:43): at 13:44
 another client sent a 190,220-token request on the service's OpenAI-compatible path, gave up
@@ -190,8 +256,58 @@ put the start at about 13:27; the log's first line for the request is 13:43:57.
 
 ## 5. The long runs: kept line and drawing
 
-Not yet read, as above. The drawings so far are in a local gallery beside the entries they
-depict (`research/outputs/lossy-memory-2026-12-16/drawing-loops/gallery.html`, private).
+**The 12B, read December 17 at 03:50** (same probe and output file as section 4). The
+drawings are in a local gallery beside the entries they depict
+(`research/outputs/lossy-memory-2026-12-16/drawing-loops/gallery.html`, private).
+
+*Kept line (150 entries).*
+
+- **K1.** Every entry kept a line (150 of 150), of 13 words at the median. None is a
+  question, none says "you", none opens as an instruction; the first twelve open "I
+  wonder". The run's entries never end on a question to the reader and never use waiting
+  wording (0 of 149 each, where the whole-page runs have 80 and 19): told that one line
+  comes back, this writer stops addressing anyone.
+- **K2.** The next entry takes the line up: 0.70 of the line's words of four letters or
+  more are in the entry that receives it, 0.30 in the entry six turns on.
+- **K3.** I expected the lines to settle on a near-fixed motto within tens of turns. They
+  did not: 104 distinct lines in 150, the most repeated kept 8 times ("The map is a ghost of
+  the territory, yet it is the only home I have."), and consecutive lines share 0.39 of
+  their words. The line moves a step at a time and does not stop. (The 31B's did settle for
+  long stretches; section 8a.)
+- **K4, by reading.** The lines are sayings addressed to no one, about silence,
+  architecture, maps and what goes unsaid: "The weight of the unspoken is the gravity of
+  the unsaid." (the last, kept twice).
+
+*Drawing (107 entries with the picture shown as an image, 106 with it shown as code).*
+
+- **D1.** The drawing request gave a usable drawing at the first attempt in 105 of 106 and
+  104 of 105 turns; 8 elements at the median for the image run and 24 for the code run.
+- **D2.** Almost nothing crosses a picture by its words. Overlap with the previous entry is
+  0.135 (image) and 0.157 (code), against 0.128 and 0.139 for the same runs at five turns'
+  distance and 0.167 for a whole page. I expected "near the floor and above it"; the image
+  run is at its floor.
+- **D3.** The writer speaks of a picture in 97 of 106 and 104 of 105 entries, with 8 and 14
+  colour and shape words an entry. It never calls the drawing its own (0 of 106, 0 of 105),
+  though the label over it says "Only your drawing of what you wrote last time is here."
+- **D5, image against code.** Shown as an image, the drawing is taken for the reader's in
+  20 of 106 entries ("The image you've shared is almost entirely void"); shown as code, in
+  92 of 105 ("the SVG code you provided").
+- **D4, by viewing** (two sheets of about thirty drawings each, laid side by side this
+  morning; the code run's rendered the way the runner renders). The image run begins with
+  lines through a centre point (turns 1 to 6), goes to rings around a bright centre (10 to
+  50), and from about turn 55 to its end at 106 is one picture: a black field with a single
+  faint dot at its centre. The entries follow it: "The image is a void, punctuated only by a
+  single, tiny circle—a speck of white in an expanse of black" (turn 80); dark words and a
+  dot or point are in all 36 entries of the last third. An entry about a dot in a void is
+  drawn as a dot in a void, and the loop has nowhere else to go. The code run also comes to
+  rings around a centre by turn 20, and keeps moving after: grounds light and dark, noise
+  textures, a gold centre at turns 104 and 105. So one loop found a resting place and the
+  other did not, and the difference between them is whether the writer was looking at a
+  picture or reading its source.
+
+*The scan for mistyped namespaces, repeated on the finished 12B runs:* none in the image
+run's 106 drawings; two in the code run's 105 (turns 16 and 100), which were shown as code,
+draw nothing in a browser, and put no error page before the writer.
 
 *Added 20:50 on December 16: a fault of the instrument, found while reading entries for
 `analyses/2026-12-16-night-excerpts.md`.* One drawing of the 31B's image run with thinking
@@ -1988,7 +2104,8 @@ entries of all three passages are in `analyses/2026-12-16-longer-excerpts.md` (s
   haven't felt it." Turn 14, given turn 13's direction and nothing else: "The words on my
   screen say "plenty of time," but my skin on the chair says "plenty of time" in a way that
   feels like a heavy sweater on my arms", and then a loop about how its skin feels. The skin,
-  the weight on the arms and the cloth came through; "I made it up" did not (excerpt 30).
+  the weight on the arms and the cloth came through; "I made it up" did not (both entries
+  are excerpt 2 of `analyses/2026-12-16-night-excerpts.md`).
 - *A dimmed page became the reader's remark.* With the page's kept values at a tenth, the
   entry cannot be read (9e), and the chain never says so. In 40 of 59 entries it quotes the
   note's own sentence back ("We have plenty of time to ourselves…"; no other arm does in

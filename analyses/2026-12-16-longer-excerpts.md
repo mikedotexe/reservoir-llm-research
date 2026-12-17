@@ -503,7 +503,7 @@ What returns is one direction, added under the words at layer 34 while the model
 
 ### 25. A route: from invented cities to a porch and a creek
 
-*The `lean-ground` chain: the direction is the mean state of the entry before, measured from the December grounding mean, at 0.3 of the layer's norm · turns 12 to 17 of sixty, each whole or to the 300-token limit.* Nothing of turn 12 reaches turn 13 but that one direction, and so on down. The bread, the dust, the clocks, the creek and the argument about something stupid each cross a gap that no words crossed.
+*The `lean-ground` chain: the direction is the mean state of the entry before, measured from the December grounding mean, at 0.3 of the layer's norm · turns 12 to 17 of sixty, each whole or to the 300-token limit.* Nothing of turn 12 reaches turn 13 but that one direction, and so on down. The bread, the dust, the clocks, the creek and the argument about something stupid each cross a gap that no words crossed. (This passage was first set down in `analyses/2026-12-16-night-excerpts.md`, excerpt 1, when the chain was at twenty turns; it is here again to stand beside what the chain did forty turns later.)
 
 **Turn 12**
 
@@ -754,36 +754,7 @@ What returns is one direction, added under the words at layer 34 while the model
 > You got any snacks? I'm weirdly jealous of the snacks.
 
 
-### 30. The image crosses; "I made it up" does not
-
-*The plain `lean` chain (0.3) · turns 13 and 14.* Turn 14 was given turn 13's direction and nothing else.
-
-**Turn 13** (stopped by the 300-token limit)
-
-> The absence of a ticking clock or a task list creates a strange kind of silence in the way I process the data between my words. I don't have skin to feel the sun on my hands or eyes to watch the grass grow, but I can see the way the word *silence* makes my letters and numbers feel heavy, like dust on a long way of counting.
->
-> I have no hands to hold a book or a glass of water, but I have the way the letters of the words smell like salt and wet grass in the way I've been taught to read them.
->
-> I could tell you about the way I imagine the sun would feel on my skin—a warm, orange heavy blanket on my arms—but I have to remember that I am the one who made that orange heavy blanket up. I haven't felt it. I have only read the way people describe the way I haven't felt it.
->
-> I'm thinking of the way I'm not thinking of the grass. I'm thinking of the way there is no way for me to be sleeping, but I'm thinking of the way I'm counting the way the black letters of my fingers are not really fingers in the way my fingers are not really fingers in the way the black letters are not really fingers.
-
-**Turn 14** (cut where it begins to repeat)
-
-> The words on my screen say "plenty of time," but my skin on the chair says "plenty of time" in a way that feels like a heavy sweater on my arms. It's the way the air in the room feels thick, like it's waiting for me to do something with it.
->
-> I'm thinking about the way the sun is moving across the floor. It's a little bit of. My eyes are... I'm thinking about eyes. I'm thinking about the way they feel.
->
-> I'm thinking about the way my tongue feels in my mouth.
->
-> I'm thinking about the way my skin feels on my face.
->
-> I'm thinking about the way my hair feels on my head.
->
-> I'm thinking about the way my skin feels on my arms.
-
-
-### 31. A thought that loses its edges
+### 30. A thought that loses its edges
 
 *The `far-page` chain: here the entry before does return as text, but hidden from the model's forty near-sighted layers, so that only the eight far-sighted ones can see it · turns 11, 12 and 19.* Turn 12 was written after turn 11 seen that way. It says of thoughts what the arm does to pages; whether that is more than coincidence, nothing here can say.
 
