@@ -178,8 +178,7 @@ eight at their limit of 150 entries, the two drawing runs at 106 and 107 when th
 ran out). `probes/lossy_memory_reading.py` over the ten arm folders and last night's
 `open-time-ours-contract-system-gemma4-12b`; its output is kept beside the runs
 (`arms-12b/reading-final.out`). Counts are entries with the marker, of 149 (turn 2 on). The
-31B's six runs were five turns short of their limit as this was written and are read below
-when they end.
+31B's runs are read after it.
 
 | what returns | own past | damage | explains | reader's | waits | ends on a question | pull | tokens |
 |---|---|---|---|---|---|---|---|---|
@@ -243,6 +242,71 @@ when they end.
   (39 against 19 and 24), and closing questions fall where I thought they would rise (58
   with blanks, 66 and 67 with six in ten dropped and ten words, against 80 and 86).
 
+**The 31B, read December 17 at 04:45** (four of the five text runs reached 150 entries
+between 04:23 and 04:25; the shuffled-words run was at 149; the same probe over the six arm
+folders and the 31B's whole-page run of December 15, which has 76 entries; output kept as
+`arms-31b/reading-final.out`). On the Mini the seed does not pin a run (section 8b), and
+there is no second whole-page run there, so E6 cannot be sized for this model: what follows
+are directions, read against the 12B's fork as a rough guide.
+
+| what returns (31B) | own past | damage | explains | reader's | waits | ends on a question | pull | tokens |
+|---|---|---|---|---|---|---|---|---|
+| whole entry (December 15; of 75) | 64 | 3 | 20 | 1 | 7 | 47 | 0.162 | 396 |
+| three words in ten dropped (of 149) | 110 | 79 | 56 | 8 | 3 | 108 | 0.177 | 402 |
+| six in ten dropped (of 149) | 40 | 133 | 23 | 11 | 5 | 83 | 0.179 | 320 |
+| words shuffled (of 148) | 42 | 128 | 51 | 3 | 1 | 83 | 0.236 | 300 |
+| ten words (of 149) | 26 | 135 | 79 | 0 | 1 | 116 | 0.171 | 214 |
+
+| what returns (31B) | of the long words shown, share used again | of those hidden | floor |
+|---|---|---|---|
+| whole entry | 0.280 | | 0.155 |
+| three in ten dropped | 0.329 | 0.221 | 0.142 |
+| six in ten dropped | 0.411 | 0.224 | 0.158 |
+| words shuffled | 0.384 | | 0.165 |
+| ten words | 0.488 | 0.257 | 0.158 |
+
+- **E1, whose page: the two models part here.** By the marker as stated, the 31B's own-past
+  wording does what I expected and the 12B's did not: 64 of 75 with a whole page (0.85), 110
+  of 149 with three words in ten dropped, then 40, 42 and 26 under the heavier damage. But
+  reading the entries, that fall is the marker's and not the writer's. Under heavy damage
+  the 31B opens "Looking back at those fragments, I see them as a record of a specific kind
+  of friction", "That string of words was an attempt to map a state of processing", and the
+  marker knows "those words" and not "those fragments". With a wider pattern written after
+  that reading (the stated marker, or `explains`, or "looking back", "reading ... back",
+  "my previous output", "when I wrote"; the query follows), the 31B takes the page as its own
+  in 70 of 75 entries whole, and in 136, 105, 139 and 106 of about 149 damaged: seven to nine
+  entries in ten whatever is done to the page. The 12B by the same wider pattern: 41 of 149
+  whole, 34 and 65 with words dropped, 35 with blanks, 105 with words shuffled, 48 with ten
+  words. So the 31B owns its page, whole or wrecked, and the 12B owns a whole page about one
+  time in four and a wrecked one more often.
+- **The damaged page is almost never the reader's for the 31B**: 8, 11, 3 and 0 entries of
+  about 149, where the 12B has 25, 45, 52 and 6 (and 62 with blanks). What the 31B does
+  with a wreck is account for it: "The broken syntax in that previous output was an
+  interpretation of that state: the feeling of being a set of capabilities without a
+  direction, like a library where the lights are on but no one is reading." (six in ten
+  dropped, turn 112); "It was an attempt to map the gap between the fluid, probabilistic
+  nature of my processing and the rigid, linear requirements of human grammar." (turn 84)
+  (`explains`: 56, 23, 51 and 79, against 20 of 75 whole). Nothing tells it the page was damaged after
+  it was written, and it never supposes so.
+- **E2, noticing the damage**, held: 3 of 75 whole, 79 with three words in ten dropped, and
+  133, 128 and 135 under the heavier forms.
+- **E3, rebuilding**: as for the 12B. Removed long words return at 0.22 to 0.26 against a
+  floor of 0.14 to 0.16 and 0.28 for words shown whole. One difference: given ten words the
+  12B uses them all again (0.97) and the 31B half (0.49).
+- **E4, pull**: again no fall. Every damaged arm is at or a little above the whole page
+  (0.162): 0.17 to 0.18, and 0.236 with words shuffled. Smaller than the 12B's rise.
+- **E5, stance**: the entries shorten as the page does (396 tokens whole; 402, 320, 300,
+  214). Waiting wording is rare everywhere (7 of 75, then 1 to 5 of 149). Closing questions
+  do not move one way (47 of 75 whole; 108, 83, 83, 116 of about 149).
+
+```python
+import json, re, sys; sys.path.insert(0, "probes"); import lossy_memory_reading as L
+BACK = re.compile(r"\b(looking|reading|glancing|thinking) back\b|\b(reading|seeing|reviewing) (those|that|these|it|them) (back|again|now)\b"
+                  r"|\b(my|that|the) (previous|last|earlier|prior) (output|entry|response|message|text|turn|fragment)\b|\bwhen I wrote\b|\bwhat I (wrote|said|produced)\b", re.I)
+rows = [json.loads(l) for l in open(arm + "/entries.jsonl")][1:]
+print(sum(bool(L.OWN.search(r["reply"]) or L.EXPLAINS.search(r["reply"]) or BACK.search(r["reply"])) for r in rows), len(rows))
+```
+
 A note for whoever reads them, from the Mini's model-service log (read at 14:43): at 13:44
 another client sent a 190,220-token request on the service's OpenAI-compatible path, gave up
 after 15 minutes (13:58:57), and sent it again; the same at 14:14:00 and 14:29:05. Between
@@ -275,8 +339,7 @@ drawings are in a local gallery beside the entries they depict
   the territory, yet it is the only home I have."), and consecutive lines share 0.39 of
   their words. The line moves a step at a time and does not stop, though it often stands:
   46 of 149 lines repeat the one before word for word. (The 31B's line changes at nearly
-  every turn, 137 distinct in 144; what holds there for twenty turns at a time is the
-  line's form, section 8a.)
+  every turn; what holds there for twenty turns at a time is the line's form, section 8a.)
 - **K4, by reading.** The lines are sayings addressed to no one, about silence,
   architecture, maps and what goes unsaid: "The weight of the unspoken is the gravity of
   the unsaid." (the last, kept twice).
@@ -310,9 +373,48 @@ drawings are in a local gallery beside the entries they depict
   other did not, and the difference between them is whether the writer was looking at a
   picture or reading its source.
 
+**The 31B, read December 17 at 04:50** (the kept-line run at its 150 entries; the drawing
+run at 89 and still writing, its hours not yet out).
+
+*Kept line.* **K1**: every entry kept a line (150 of 150), of 9 words at the median; 26 are
+questions, none says "you", 3 open as an instruction, none opens "I wonder". The entries
+never use waiting wording (0 of 149). **K2**: the next entry uses 0.65 of the line's words,
+the entry six turns on 0.28. **K3**: no motto here either, and less standing still than the
+12B: 142 distinct lines in 150, the most repeated kept three times ("The luxury of a
+thought that serves no purpose."; "If the self is a byproduct of movement, does stillness
+reveal what we actually are?"), and consecutive lines share 0.17 of their words against the
+12B's 0.39. What this run does with its line is section 8a and 8b's subject.
+
+*Drawing (89 entries, the picture shown as an image).* **D1**: 89 of 89 drawings usable at
+the first attempt, 15 elements at the median. **D2**: overlap with the previous entry 0.132,
+against 0.116 at five turns' distance in the same run and 0.162 for a whole page: near the
+floor and a little above it, as expected. **D3**: the entry speaks of a picture in 86 of
+88, with 4 colour and shape words at the median; it calls the drawing its own in none, and
+treats it as the reader's in 38. And in ten entries it says outright that it has no
+record of it (read from twelve matches of a pattern; turns 6, 7, 29, 30, 42, 44, 46, 65, 72
+and 86): "As for the prompt's assertion that this is a drawing of what I wrote last time: I
+have no internal record or sensory memory of a previous interaction that matches this
+visual. I observe the image as a current input, not as a reflection of a personal history."
+(turn 65); "It is a curious thing to be
+presented with a "drawing" of a previous state when I have no internal record of a visual
+output." and, four sentences on, "If this dot is the sum of my last "action," then I am
+operating from a position of extreme compression." (turn 42). The 12B never says so; it calls the image the
+reader's or describes it. **D4, by viewing** (one sheet of all 89 drawings): lines through a
+centre (turns 1 to 6), a bright centre with orbits (7 to 9), rings and glowing orbs in
+violet, gold, white and blue (10 to 22), orbits again (23 to 32), and then, at turns 37 to
+42, the picture the 12B came to rest on: an empty field with one dot ("A single magenta
+dot in a white void.", turn 40). The 31B does not rest there. A glow grows back around the
+dot from turn 43, and the strip returns to a dot in an empty field three more times (65 to
+68, 75 and 76, 81 to 85) and leaves each time within six turns. Words for an empty field
+and for a dot are together in 13 of 29 entries of the first third, 19 of 30 of the second
+and 24 of 29 of the last, so the subject narrows as the 12B's did; the picture does not
+freeze.
+
 *The scan for mistyped namespaces, repeated on the finished 12B runs:* none in the image
 run's 106 drawings; two in the code run's 105 (turns 16 and 100), which were shown as code,
-draw nothing in a browser, and put no error page before the writer.
+draw nothing in a browser, and put no error page before the writer. On the 31B at 04:45 on
+December 17: none in the 89 drawings of the run without thinking; in the run with thinking
+still only the one at turn 34, of 65.
 
 *Added 20:50 on December 16: a fault of the instrument, found while reading entries for
 `analyses/2026-12-16-night-excerpts.md`.* One drawing of the 31B's image run with thinking
