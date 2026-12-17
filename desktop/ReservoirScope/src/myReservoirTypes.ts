@@ -8,10 +8,15 @@ export type SustainedPromptVersion = 'reservoir-journal-v1' | 'reservoir-journal
   | 'reservoir-journal-inert-open-contract-v1' | 'reservoir-journal-inert-inviting-varied-contract-v1'
   | 'reservoir-journal-inert-effect-v1' | 'reservoir-journal-inert-plain-contract-effect-v1'
   | 'reservoir-journal-inert-no-tag-v1' | 'reservoir-journal-inert-plain-contract-no-tag-v1' | 'reservoir-journal-inert-plain-contract-scrambled-tag-v1'
-  | 'reservoir-journal-inert-plain-contract-two-v1' | 'reservoir-journal-inert-plain-contract-two-no-tag-v1';
+  | 'reservoir-journal-inert-plain-contract-two-v1' | 'reservoir-journal-inert-plain-contract-two-no-tag-v1'
+  | 'reservoir-journal-open-time-v1' | 'reservoir-journal-open-time-contract-v1' | 'reservoir-journal-open-time-away-v1'
+  | 'reservoir-journal-open-time-two-v1' | 'reservoir-journal-open-time-contract-two-v1' | 'reservoir-journal-open-time-away-two-v1';
+/** Open time (0.55.0): a short note, what returns under "Earlier you wrote:", and nothing numeric. The `-two` versions put the reservoir's chosen older entry before the latest one. */
+export const OPEN_TIME_PROMPT_VERSIONS: SustainedPromptVersion[] = ['reservoir-journal-open-time-v1', 'reservoir-journal-open-time-contract-v1', 'reservoir-journal-open-time-away-v1', 'reservoir-journal-open-time-two-v1', 'reservoir-journal-open-time-contract-two-v1', 'reservoir-journal-open-time-away-two-v1'];
+export const isOpenTimePrompt = (version: unknown): boolean => (OPEN_TIME_PROMPT_VERSIONS as unknown[]).includes(version);
 /** S-010 frame arms: lean per-turn input modeled on the beings' own, with or without the earlier entry or a standing contract. Research sessions; not offered as a fresh default. */
 export const FRAME_ARM_PROMPT_VERSIONS: SustainedPromptVersion[] = ['reservoir-journal-inert-v1', 'reservoir-journal-inert-no-memory-v1', 'reservoir-journal-inert-plain-contract-v1', 'reservoir-journal-inert-inviting-contract-v1', 'reservoir-journal-inert-open-contract-v1', 'reservoir-journal-inert-inviting-varied-contract-v1', 'reservoir-journal-inert-effect-v1', 'reservoir-journal-inert-plain-contract-effect-v1', 'reservoir-journal-inert-no-tag-v1', 'reservoir-journal-inert-plain-contract-no-tag-v1', 'reservoir-journal-inert-plain-contract-scrambled-tag-v1', 'reservoir-journal-inert-plain-contract-two-v1', 'reservoir-journal-inert-plain-contract-two-no-tag-v1'];
-export const isSustainedPromptVersion = (value: unknown): value is SustainedPromptVersion => value === 'reservoir-journal-v1' || value === 'reservoir-journal-v2' || value === 'reservoir-journal-v3' || value === 'reservoir-journal-v4' || value === 'reservoir-journal-v5' || value === 'reservoir-journal-v6' || value === 'reservoir-journal-v7' || value === 'reservoir-journal-v8' || value === 'reservoir-journal-actions-v1' || value === 'reservoir-journal-actions-v2' || value === 'reservoir-journal-actions-v3' || (FRAME_ARM_PROMPT_VERSIONS as unknown[]).includes(value);
+export const isSustainedPromptVersion = (value: unknown): value is SustainedPromptVersion => value === 'reservoir-journal-v1' || value === 'reservoir-journal-v2' || value === 'reservoir-journal-v3' || value === 'reservoir-journal-v4' || value === 'reservoir-journal-v5' || value === 'reservoir-journal-v6' || value === 'reservoir-journal-v7' || value === 'reservoir-journal-v8' || value === 'reservoir-journal-actions-v1' || value === 'reservoir-journal-actions-v2' || value === 'reservoir-journal-actions-v3' || (FRAME_ARM_PROMPT_VERSIONS as unknown[]).includes(value) || isOpenTimePrompt(value);
 export const effectivePromptVersion = (config: SustainedConfig): SustainedPromptVersion => config.promptVersion === undefined ? 'reservoir-journal-v1' : config.promptVersion;
 export const effectiveOutputTokens = (config: SustainedConfig): number => config.outputTokens === undefined ? 256 : config.outputTokens;
 export const effectiveRequestDeadline = (config: SustainedConfig): number => config.requestDeadlineSeconds === undefined ? 60 : config.requestDeadlineSeconds;
@@ -41,7 +46,8 @@ export const effectiveMemoryPolicy = (config: SustainedConfig): SustainedMemoryP
 /** The two policies that choose among the entries older than the latest (0.37.0); the recent-return window and the two-entry prompt version apply to these only. */
 export const choosesOlder = (config: SustainedConfig): boolean => effectiveMemoryPolicy(config) === 'state-residual' || effectiveMemoryPolicy(config) === 'random-older';
 /** The prompt versions whose slot carries two entries, the chosen older one and the latest (0.38.0; without a context line, 0.39.0); they need an older-entry policy. */
-export const returnsTwoEntries = (version: SustainedPromptVersion): boolean => version === 'reservoir-journal-inert-plain-contract-two-v1' || version === 'reservoir-journal-inert-plain-contract-two-no-tag-v1';
+export const returnsTwoEntries = (version: SustainedPromptVersion): boolean => version === 'reservoir-journal-inert-plain-contract-two-v1' || version === 'reservoir-journal-inert-plain-contract-two-no-tag-v1'
+  || version === 'reservoir-journal-open-time-two-v1' || version === 'reservoir-journal-open-time-contract-two-v1' || version === 'reservoir-journal-open-time-away-two-v1';
 export const validMemoryPolicy = (config: SustainedConfig): boolean => (config.memoryPolicy === undefined || (MEMORY_POLICIES as unknown[]).includes(config.memoryPolicy))
   && (!returnsTwoEntries(effectivePromptVersion(config)) || choosesOlder(config));
 /** Recent-return window (0.38.0): turns during which a returned entry stays out of the older-entry policies' candidates; omitted is 0, as built. */
@@ -49,6 +55,16 @@ export const effectiveMemoryRecentExclusion = (config: SustainedConfig): number 
 export const validMemoryRecentExclusion = (config: SustainedConfig): boolean => {
   const k = effectiveMemoryRecentExclusion(config);
   return Number.isInteger(k) && k >= 0 && k <= 256 && (k === 0 || choosesOlder(config));
+};
+/** How a returned entry is shown (0.55.0): whole (omitted, as built), or with a share of its words left out on every turn after `afterTurns`; `gaps` puts ___ where each stood. Open-time prompt versions only. */
+export interface SustainedMemoryForm { kind: 'whole' | 'drop' | 'gaps'; share?: number; afterTurns?: number }
+export const effectiveMemoryForm = (config: SustainedConfig): SustainedMemoryForm => config.memoryForm === undefined ? { kind: 'whole' } : config.memoryForm;
+/** Mirrors the engine's rule for immediate form feedback; Rust remains authoritative. */
+export const validMemoryForm = (config: SustainedConfig): boolean => {
+  const form = effectiveMemoryForm(config), share = form.share ?? 0, after = form.afterTurns ?? 0;
+  if (form.kind === 'whole') return share === 0 && after === 0;
+  return (form.kind === 'drop' || form.kind === 'gaps') && Number.isFinite(share) && share >= .01 && share <= .95
+    && Number.isInteger(after) && after >= 0 && after <= 100000 && isOpenTimePrompt(effectivePromptVersion(config)) && !config.actionMode;
 };
 export function validFieldControls(config: SustainedConfig): boolean {
   const noise = effectiveSensoryNoise(config), scale = effectiveFeedbackScale(config);
@@ -176,6 +192,8 @@ export interface SustainedConfig {
   differenceWatchdogWarmup?: number; memoryPolicy?: SustainedMemoryPolicy;
   /** 0.38.0: recent-return window in turns (omitted is 0, as built); only with the state-residual or random-older policy. */
   memoryRecentExclusion?: number;
+  /** 0.55.0: words left out of what returns (omitted is whole, as built); only with the open-time prompt versions. */
+  memoryForm?: SustainedMemoryForm;
   /** Text reduction (S-010 Part B): an embedding model name selects the embedding codec; omitted keeps the surface codec. */
   embeddingModel?: string | null; embeddingProjectionSeed?: string | null;
 }
@@ -229,6 +247,8 @@ export interface SustainedMemoryEvidence {
   suppliedText?: string; suppliedTextSha256?: string;
   /** V3 supplies a bounded UTF-8-safe prefix; raw response identity remains separate. */
   suppliedTextTruncated?: boolean; fullBodyBytes?: number; fullBodySha256?: string;
+  /** 0.55.0: under a lossy memory form, the entry as the prompt carried it, with the count of its words and of those left out. */
+  shownText?: string; shownTextSha256?: string; shownWords?: number; shownWordsLeftOut?: number;
 }
 export interface SustainedJournal extends Omit<SustainedJournalRow, 'textPreview'> {
   checkIn?: SustainedCheckInEvidence;
@@ -245,6 +265,8 @@ export interface SustainedJournal extends Omit<SustainedJournalRow, 'textPreview
   memory: SustainedMemoryEvidence | null;
   /** 0.38.0: the latest applied entry, also shown under the two-entry prompt version; absent or null otherwise. */
   latestShown?: SustainedMemoryEvidence | null;
+  /** The memory policy's recorded choice at this turn; null under `latest`. `age` counts the entries applied after the chosen one. */
+  memoryChoice?: { policy: SustainedMemoryPolicy; entryId: string; age: number; candidates: number; score?: number; excludedRecent?: number } | null;
   encodedFeatures: number[]; semanticVector: number[]; saveReceipt: { entryId: string; sha256: string; relativePath: string };
   providerModel: string | null; stopReason: string | null; tokenCount: number | null; providerComplete: boolean;
   configuredModel: string | null; requestStarted: boolean; application: unknown | null;

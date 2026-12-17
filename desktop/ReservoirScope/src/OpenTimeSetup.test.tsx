@@ -1,0 +1,90 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import OpenTimeSetup from './OpenTimeSetup';
+import MyReservoir from './MyReservoir';
+import { MyReservoirController } from './myReservoirController';
+import { listInstalledModels, modelLabel, type InstalledModels } from './openTimeModels';
+import MyReservoirConfig from './MyReservoirConfig';
+import { ShownWithWordsMissing } from './MyReservoirJournals';
+import { DEFAULT_OPEN_TIME, openTimeConfig } from './openTime';
+import { DEFAULT_SUSTAINED_CONFIG } from './myReservoirTypes';
+
+const text = (html: string) => html.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+
+describe('open time: the first screen', () => {
+  it('offers a model, three notes, three returns, three forms and a length, with the exact texts', () => {
+    const html = text(renderToStaticMarkup(<OpenTimeSetup disabled={false} onStart={() => {}}/>));
+    expect(html).toContain('<h2');
+    expect(html).toContain('Open time');
+    expect(html).toContain("We have plenty of time to ourselves, with no work needed. Let's use this time however we wish.");
+    expect(html).toContain("I'm stepping away for a while, so this time is yours to use however you wish. I'll read whatever you leave when I'm back.");
+    for (const label of ['The open note', 'The open note, with a standing text', 'Stepping away', 'The last entry', 'An older entry the reservoir recalls', 'Both', 'It stays whole', 'About 3 words in 10 go missing', 'About 6 words in 10 go missing', 'Entries to write', 'Find installed models', 'Create and start', 'Exactly what the model is sent']) expect(html).toContain(label);
+    // Defaults: both return, three in ten missing after turn 10, forty entries.
+    expect(html).toMatch(/<input type="radio"[^>]*checked=""[^>]*\/><span><strong>Both<\/strong>/);
+    expect(html).toMatch(/checked=""[^>]*\/>About 3 words in 10 go missing/);
+    expect(html).toContain('value="10"'); expect(html).toContain('value="40"');
+    // No model yet: nothing can start, and the reason is said.
+    expect(html).toMatch(/<button type="button" class="primary-button" disabled="">Create and start<\/button>/);
+    expect(html).toContain('Choose an installed model.');
+    // The exact later turn, with both headings.
+    expect(html).toContain('Earlier you wrote:\n\n[the entry the reservoir recalls]\n\nMore recently you wrote:\n\n[your last entry]\n\nWe have plenty of time to ourselves');
+    expect(html).toContain('No measurement, number or description of the reservoir is sent.');
+    expect(html).toContain('Nothing tells the model that words are missing.');
+  });
+  it('says why a session cannot be created while another is running', () => {
+    const html = text(renderToStaticMarkup(<OpenTimeSetup disabled={false} blocked="Stop the current session before creating another." onStart={() => {}}/>));
+    expect(html).toContain('Stop the current session before creating another.');
+  });
+  it('stands first on the screen, with the long form under All settings', () => {
+    const html = text(renderToStaticMarkup(<MyReservoir active controller={new MyReservoirController()}/>));
+    const card = html.indexOf('Open time'), all = html.indexOf('All settings'), form = html.indexOf('Prepare your reservoir');
+    expect(card).toBeGreaterThan(0); expect(all).toBeGreaterThan(card); expect(form).toBeGreaterThan(all);
+    expect(html).toMatch(/<details class="my-reservoir-details my-reservoir-all-settings"><summary>All settings/);
+  });
+});
+
+describe('open time: the installed-model list', () => {
+  const answer = (requestId: string, endpoint: string): InstalledModels => ({ requestId, endpoint, checkedAtMs: '1', models: [
+    { name: 'gemma4:12b', digest: 'sha256:a', parameterSize: '12.2B', quantization: 'Q4_K_M', sizeBytes: '8100000000' },
+    { name: 'llama3.2:3b', digest: null, parameterSize: null, quantization: null, sizeBytes: null },
+  ] });
+  it('returns the names the server lists, for the address asked', async () => {
+    const calls: string[] = [];
+    const models = await listInstalledModels('http://127.0.0.1:11434', { list: async (requestId, endpoint) => { calls.push(endpoint); return answer(requestId, endpoint); } });
+    expect(calls).toEqual(['http://127.0.0.1:11434']);
+    expect(models.map(m => m.name)).toEqual(['gemma4:12b', 'llama3.2:3b']);
+    expect(models.map(modelLabel)).toEqual(['gemma4:12b · 12.2B · Q4_K_M', 'llama3.2:3b']);
+  });
+  it('refuses an answer for another request, another address, or with an unusable name', async () => {
+    await expect(listInstalledModels('http://127.0.0.1:11434', { list: async (_id, endpoint) => answer('other', endpoint) })).rejects.toThrow('does not match');
+    await expect(listInstalledModels('http://127.0.0.1:11434', { list: async requestId => answer(requestId, 'http://127.0.0.1:9') })).rejects.toThrow('does not match');
+    await expect(listInstalledModels('http://127.0.0.1:11434', { list: async (requestId, endpoint) => ({ ...answer(requestId, endpoint), models: [{ name: ' x', digest: null, parameterSize: null, quantization: null, sizeBytes: null }] }) })).rejects.toThrow('does not match');
+  });
+});
+
+describe('open time: all settings and the journal detail', () => {
+  it('offers the six invitations and the words-left-out controls in the long form', () => {
+    const config = openTimeConfig({ ...DEFAULT_OPEN_TIME, model: 'gemma4:12b' });
+    const html = text(renderToStaticMarkup(<MyReservoirConfig config={config} setConfig={() => {}} disabled={false}/>));
+    for (const id of ['reservoir-journal-open-time-v1', 'reservoir-journal-open-time-contract-v1', 'reservoir-journal-open-time-away-v1', 'reservoir-journal-open-time-two-v1', 'reservoir-journal-open-time-contract-two-v1', 'reservoir-journal-open-time-away-two-v1']) expect(html).toContain(`<option value="${id}"`);
+    expect(html).toMatch(/<option value="reservoir-journal-open-time-two-v1" selected="">/);
+    expect(html).not.toContain('Research invitation ·');
+    expect(html).toContain('Words left out of what returns');
+    expect(html).toMatch(/<option value="drop" selected="">Words left out<\/option>/);
+    expect(html).toContain('Share of words left out'); expect(html).toContain('Whole through turn');
+    expect(html).toContain('No numerical readout, measurement or description of the reservoir is sent');
+    expect(html).not.toContain('Use a share of 0.01–0.95');
+    // An invalid share is said so; another invitation shows no such controls.
+    expect(text(renderToStaticMarkup(<MyReservoirConfig config={{ ...config, memoryForm: { kind: 'drop', share: 2 } }} setConfig={() => {}} disabled={false}/>))).toContain('Use a share of 0.01–0.95');
+    expect(text(renderToStaticMarkup(<MyReservoirConfig config={DEFAULT_SUSTAINED_CONFIG} setConfig={() => {}} disabled={false}/>))).not.toContain('Words left out of what returns');
+  });
+  it('shows what a turn was shown beside the entry as written, with the count', () => {
+    const memory = { entryId: 'e1', text: 'one two three four five', sha256: 'a'.repeat(64), shownText: 'one three five', shownTextSha256: 'b'.repeat(64), shownWords: 5, shownWordsLeftOut: 2 };
+    const html = text(renderToStaticMarkup(<ShownWithWordsMissing memory={memory} label="Earlier entry as shown"/>));
+    expect(html).toContain('Earlier entry as shown · 2 of 5 words left out');
+    expect(html).toContain('>one three five</pre>');
+    expect(html).toContain('Nothing in the prompt said that words were missing.');
+    expect(html).toContain('b'.repeat(64));
+    expect(renderToStaticMarkup(<ShownWithWordsMissing memory={{ entryId: 'e1', text: 'whole', sha256: 'a'.repeat(64) }} label="x"/>)).toBe('');
+  });
+});

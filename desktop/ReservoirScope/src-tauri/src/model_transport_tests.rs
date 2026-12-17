@@ -90,6 +90,88 @@ fn operational_endpoint_boundary_is_loopback_only() {
     }
 }
 #[test]
+fn installed_models_are_read_with_one_get_and_listed_as_named() {
+    let (url, worker) = server(|stream, request| {
+        assert!(request.starts_with("GET /api/tags HTTP/1.1\r\n"));
+        assert!(!request.to_lowercase().contains("authorization:"));
+        respond(stream,200,br#"{"models":[
+            {"name":"gemma4:12b","model":"gemma4:12b","digest":"aaa","size":8100000000,"details":{"parameter_size":"12.2B","quantization_level":"Q4_K_M","family":"gemma4"}},
+            {"name":"llama3.2:3b"},
+            {"name":"gemma4:12b","digest":"repeated"},
+            {"name":" padded "},
+            {"name":""}
+        ]}"#);
+    });
+    let found = installed(&url, &AtomicBool::new(false)).unwrap();
+    worker.join().unwrap();
+    assert_eq!(
+        found,
+        vec![
+            InstalledModel {
+                name: "gemma4:12b".into(),
+                digest: Some("aaa".into()),
+                parameter_size: Some("12.2B".into()),
+                quantization: Some("Q4_K_M".into()),
+                size_bytes: Some("8100000000".into()),
+            },
+            InstalledModel {
+                name: "llama3.2:3b".into(),
+                digest: None,
+                parameter_size: None,
+                quantization: None,
+                size_bytes: None,
+            },
+        ]
+    );
+    assert_eq!(
+        serde_json::to_value(&found[0]).unwrap(),
+        json!({"name":"gemma4:12b","digest":"aaa","parameterSize":"12.2B","quantization":"Q4_K_M","sizeBytes":"8100000000"})
+    );
+}
+#[test]
+fn installed_models_need_a_loopback_address_and_a_valid_inventory() {
+    for address in [
+        "https://localhost:11434",
+        "http://example.org:11434",
+        "http://localhost:80/path",
+        "http://user@localhost:80",
+        "",
+    ] {
+        let refused = installed(address, &AtomicBool::new(false)).unwrap_err();
+        assert_eq!(refused.category, "configuration", "{address}");
+    }
+    assert_eq!(decode_installed(b"{}").unwrap_err().category, "inventory");
+    assert_eq!(
+        decode_installed(br#"{"models":"none"}"#)
+            .unwrap_err()
+            .category,
+        "inventory"
+    );
+    assert!(decode_installed(br#"{"models":[]}"#).unwrap().is_empty());
+    let many =
+        json!({"models": (0..600).map(|i| json!({"name": format!("m:{i}")})).collect::<Vec<_>>()});
+    assert_eq!(
+        decode_installed(&serde_json::to_vec(&many).unwrap())
+            .unwrap()
+            .len(),
+        MAXIMUM_INSTALLED_MODELS
+    );
+    assert_eq!(
+        installed("http://127.0.0.1:11434", &AtomicBool::new(true))
+            .unwrap_err()
+            .category,
+        "cancelled"
+    );
+    let (url, worker) = server(|stream, _| respond(stream, 500, b"{}"));
+    assert_eq!(
+        installed(&url, &AtomicBool::new(false))
+            .unwrap_err()
+            .category,
+        "http-status"
+    );
+    worker.join().unwrap();
+}
+#[test]
 fn inventory_uses_only_explicit_get_and_exact_identity() {
     let (url, worker) = server(|stream, request| {
         assert!(request.starts_with("GET /api/tags HTTP/1.1\r\n"));

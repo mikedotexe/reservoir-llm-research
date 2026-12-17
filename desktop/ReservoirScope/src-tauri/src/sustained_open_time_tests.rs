@@ -151,7 +151,8 @@ fn an_open_time_session_records_what_each_turn_showed_and_exports() {
         .unwrap();
     let epoch = arm(&s);
     let sent = write_all(&s, epoch);
-    assert!(sent.len() >= 15, "{}", sent.len());
+    // A turn is due at every third step below the limit of 60: steps 3 to 57.
+    assert_eq!(sent.len(), 19);
     // The note alone opens the run; no standing text under this version.
     assert_eq!(sent[0], (OPEN_TIME_NOTE_V1.to_string(), None));
     assert!(sent.iter().all(|(_, system)| system.is_none()));
@@ -325,4 +326,53 @@ fn the_standing_text_and_the_gaps_reach_the_provider() {
         shown.matches("___").count()
     );
     assert!(latest["latestShown"].is_null());
+}
+
+/// The first screen's settings, as its own tests generate them (src/openTime.test.ts keeps
+/// this file equal to `openTimeConfig`): each decodes strictly, validates, and creates.
+#[test]
+fn the_first_screens_settings_are_accepted_as_written() {
+    let fixture: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../src/openTimeConfigs.fixture.json")).unwrap();
+    assert_eq!(fixture.len(), 6);
+    let mut versions = std::collections::BTreeSet::new();
+    for row in &fixture {
+        let config: SustainedConfig = serde_json::from_value(row["config"].clone()).unwrap();
+        config.validate().unwrap();
+        let spec = config.specification().unwrap();
+        assert!(spec.prompt_version.is_open_time());
+        versions.insert(spec.prompt_version.as_str());
+        let entries = row["choices"]["entries"].as_u64().unwrap();
+        // A turn at every `turnEvery` steps below the limit: exactly the entries asked for.
+        assert_eq!((spec.maximum_steps - 1) / spec.turn_every, entries);
+        assert!(spec.maximum_turns > entries);
+        assert_eq!(
+            spec.prompt_version.returns_two_entries(),
+            row["choices"]["returns"] == "both"
+        );
+        assert_eq!(
+            spec.memory_policy.is_latest(),
+            row["choices"]["returns"] == "latest"
+        );
+        assert_eq!(
+            spec.memory_form.is_whole(),
+            row["choices"]["loss"] == "whole"
+        );
+        if !spec.memory_form.is_whole() {
+            assert_eq!(
+                spec.memory_form.after_turns,
+                row["choices"]["lossAfterTurn"].as_u64().unwrap()
+            );
+            assert_eq!(
+                spec.memory_form.kind == SustainedMemoryFormKind::Gaps,
+                row["choices"]["markGaps"] == true
+            );
+        }
+        assert_eq!(config.language.thinking, Some(false));
+        assert_eq!(config.output_tokens, 2048);
+        let d = tempfile::tempdir().unwrap();
+        let s = SustainedState::new(d.path().join("store"));
+        s.create("create".into(), config).unwrap();
+    }
+    assert!(versions.len() >= 5, "{versions:?}");
 }

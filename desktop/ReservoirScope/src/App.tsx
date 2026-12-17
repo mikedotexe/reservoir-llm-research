@@ -37,7 +37,8 @@ export default function App() {
   const exampleSequence = useRef(0);
   const [openRequest,setOpenRequest]=useState<RecordOpenRequest|null>(null);
   const [experimentView,setExperimentView]=useState<'library'|'recording'|'fresh'>('library');
-  const [workspace, setWorkspace] = useState<Workspace>('Study');
+  // 0.55.0: the app opens on My reservoir, whose first card is Open time. The study stays one tab away.
+  const [workspace, setWorkspace] = useState<Workspace>('My reservoir');
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [observatoryView, setObservatoryView] = useState<ObservatoryView>('recordings');
   const main = useRef<HTMLElement>(null);

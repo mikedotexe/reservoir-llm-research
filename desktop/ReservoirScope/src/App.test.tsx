@@ -10,14 +10,17 @@ vi.mock('./RecordedExperiments', () => ({ default: ({ active }: { active: boolea
 
 // Startup route wiring; controller tests separately exercise attachment and navigation.
 describe('application entry point', () => {
-  it('opens the study walkthrough without creating or starting a session', () => {
+  it('opens My reservoir on the open-time card without creating or starting a session', () => {
     const create = vi.spyOn(myReservoirApi, 'create'), action = vi.spyOn(myReservoirApi, 'action');
     const html = renderToStaticMarkup(<App/>);
-    expect(html).toContain('<button aria-current="page">Study</button>');
-    expect(html).toContain('aria-labelledby="study-title"');
-    expect(html).toContain('Does a supplied comparison');
-    expect(html).toContain('<button>My reservoir</button>');
-    expect(html).not.toContain('Create my reservoir');
+    // 0.55.0: the first screen is the open-time card; the study walkthrough is one tab away.
+    expect(html).toContain('<button aria-current="page">My reservoir</button>');
+    expect(html).toContain('<button>Study</button>');
+    expect(html).toContain('<section class="study-walkthrough" hidden="" aria-labelledby="study-title">');
+    expect(html.indexOf('Open time')).toBeGreaterThan(0);
+    expect(html.indexOf('Create and start')).toBeGreaterThan(html.indexOf('Open time'));
+    // The long form is present but folded under All settings, after the card.
+    expect(html.indexOf('Create my reservoir')).toBeGreaterThan(html.indexOf('All settings'));
     expect(html).not.toContain('aria-label="Experiment views"');
     expect(html).not.toContain('class="preparation-history"');
     expect(html).not.toContain('<canvas');

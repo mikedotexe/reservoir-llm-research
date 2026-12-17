@@ -1,5 +1,7 @@
 //! Explicit HTTP-only loopback requests. No discovery, service startup, model pull,
 //! proxy, redirect, retry, credentials or provider substitution is available here.
+//! `installed` (0.55.0) reads one named loopback address's own inventory when a person
+//! asks for it; it scans nothing and selects nothing.
 use reservoir_core::{
     session::{LanguageResponse, ProviderPromptEvaluation, ProviderPromptEvaluationIssue},
     stage::{LanguageConfiguration, LanguageKind},
@@ -51,7 +53,10 @@ pub fn validate_configuration(configuration: &LanguageConfiguration) -> Result<(
             "Select an explicit local model configuration.",
         ));
     }
-    let endpoint = configuration.endpoint.as_deref().unwrap_or_default();
+    validate_endpoint(configuration.endpoint.as_deref().unwrap_or_default())
+}
+/// The loopback address rule on its own, for a request that names no model.
+pub fn validate_endpoint(endpoint: &str) -> Result<()> {
     let authority = endpoint.strip_prefix("http://").unwrap_or_default();
     let authority = authority.strip_suffix('/').unwrap_or(authority);
     let (host, port) = authority.rsplit_once(':').ok_or_else(|| {
@@ -256,6 +261,78 @@ fn decode_inventory(bytes: &[u8], model: &str) -> Result<InventoryMatch> {
     Ok(InventoryMatch {
         name: found.name,
         digest: found.digest,
+    })
+}
+/// One model of a local service's inventory, as the service names it. Integers cross
+/// IPC as strings.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstalledModel {
+    pub name: String,
+    pub digest: Option<String>,
+    pub parameter_size: Option<String>,
+    pub quantization: Option<String>,
+    pub size_bytes: Option<String>,
+}
+/// At most this many inventory rows are returned.
+pub const MAXIMUM_INSTALLED_MODELS: usize = 512;
+fn decode_installed(bytes: &[u8]) -> Result<Vec<InstalledModel>> {
+    #[derive(Deserialize)]
+    struct Details {
+        parameter_size: Option<String>,
+        quantization_level: Option<String>,
+    }
+    #[derive(Deserialize)]
+    struct Model {
+        name: String,
+        digest: Option<String>,
+        size: Option<u64>,
+        details: Option<Details>,
+    }
+    #[derive(Deserialize)]
+    struct Inventory {
+        models: Vec<Model>,
+    }
+    let inventory: Inventory = serde_json::from_slice(bytes).map_err(|_| {
+        error(
+            "inventory",
+            "The endpoint did not return a valid model inventory.",
+        )
+    })?;
+    // A name that could not be configured exactly (empty, padded or overlong) is left
+    // out, as is a repeated one; short descriptive fields are kept only when bounded.
+    let short = |value: Option<String>| value.filter(|v| !v.is_empty() && v.len() <= 64);
+    let mut seen = std::collections::BTreeSet::new();
+    Ok(inventory
+        .models
+        .into_iter()
+        .filter(|row| {
+            !row.name.is_empty()
+                && row.name.len() <= 256
+                && row.name == row.name.trim()
+                && seen.insert(row.name.clone())
+        })
+        .take(MAXIMUM_INSTALLED_MODELS)
+        .map(|row| InstalledModel {
+            name: row.name,
+            digest: row.digest.filter(|d| !d.is_empty() && d.len() <= 128),
+            parameter_size: short(row.details.as_ref().and_then(|d| d.parameter_size.clone())),
+            quantization: short(row.details.and_then(|d| d.quantization_level)),
+            size_bytes: row.size.map(|n| n.to_string()),
+        })
+        .collect())
+}
+/// Every model the named loopback service lists. An inventory read only: nothing is
+/// loaded, started or pulled, and no text is generated.
+pub fn installed(endpoint: &str, cancel: &AtomicBool) -> Result<Vec<InstalledModel>> {
+    validate_endpoint(endpoint)?;
+    let configuration = LanguageConfiguration {
+        backend: LanguageKind::Ollama,
+        endpoint: Some(endpoint.to_owned()),
+        ..Default::default()
+    };
+    bounded(cancel, INVENTORY_TIMEOUT, async {
+        decode_installed(&request(&configuration, None, INVENTORY_TIMEOUT).await?)
     })
 }
 pub fn inventory(

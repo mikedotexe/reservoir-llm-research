@@ -1139,6 +1139,7 @@ fn main() {
             cancel_sustained_close,
             model_readiness::check_local_model,
             model_readiness::cancel_local_model_check,
+            model_readiness::list_local_models,
             session_commands::create_session,
             session_commands::get_session,
             session_commands::step_session,

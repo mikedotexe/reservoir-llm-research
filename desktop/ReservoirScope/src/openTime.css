@@ -1,0 +1,47 @@
+/* Open time (0.55.0): the first screen's setup card and the progression panel. */
+.open-time-setup { max-width: 860px; margin: 0 0 28px; padding: 0 0 22px; border-bottom: 1px solid var(--line, #2b3a52); }
+.open-time-setup > header h2 { margin: 0 0 8px; font-size: 24px; font-weight: 500; }
+.open-time-setup > header p { max-width: 68ch; margin: 0 0 18px; }
+.open-time-setup fieldset { margin: 0 0 18px; padding: 0; border: 0; min-width: 0; }
+.open-time-setup legend { padding: 0; margin-bottom: 10px; font-size: 12px; letter-spacing: .3px; color: var(--muted, #9aaac0); }
+.open-time-model { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: end; }
+.open-time-model label { display: grid; gap: 6px; font-size: 12px; }
+.open-time-setup :is(input[type="text"], input:not([type]), input[type="number"], select) { background: #0c1720; color: #dcebef; border: 1px solid var(--line, #2b3a52); padding: 9px; min-width: 0; font-size: 13px; }
+.open-time-model :is(input, select) { width: 100%; box-sizing: border-box; }
+.open-time-option { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 12px; margin-bottom: 6px; border: 1px solid var(--line, #2b3a52); cursor: pointer; }
+.open-time-option:has(input:checked) { border-color: var(--accent, #91baff); background: #14243c; }
+.open-time-option input { width: auto; margin-top: 3px; }
+.open-time-option span { display: grid; gap: 5px; min-width: 0; }
+.open-time-option q { color: #dfe8f5; font-size: 14px; line-height: 1.5; quotes: "“" "”"; }
+.open-time-option small { color: var(--muted, #9aaac0); font-size: 12px; line-height: 1.5; }
+.open-time-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 8px; }
+.open-time-chip { display: inline-flex; gap: 7px; align-items: center; padding: 7px 11px; border: 1px solid var(--line, #2b3a52); font-size: 13px; cursor: pointer; }
+.open-time-chip:has(input:checked) { border-color: var(--accent, #91baff); background: #14243c; }
+.open-time-chip input, .open-time-inline input { width: auto; }
+.open-time-inline { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; }
+.open-time-inline input { max-width: 84px; }
+.open-time-preview { margin-top: 14px; }
+.open-time-preview h3 { margin: 14px 0 6px; font-size: 12px; font-weight: 500; color: var(--muted, #9aaac0); }
+.open-time-preview pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; padding: 12px; background: var(--surface-raised, #101b2d); border: 1px solid var(--line, #2b3a52); font-size: 12px; line-height: 1.55; }
+@media (max-width: 760px) { .open-time-model { grid-template-columns: 1fr; } }
+
+/* Progression: one row per entry, read beside the journal. */
+.open-time-progression { margin: 18px 0; padding: 14px 0 0; border-top: 1px solid var(--line, #2b3a52); }
+.open-time-progression > summary { cursor: pointer; font-size: 14px; }
+.open-time-progression-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0; padding: 0; list-style: none; font-size: 12px; color: var(--muted, #9aaac0); }
+.open-time-progression-key li { display: inline-flex; gap: 6px; align-items: center; }
+.open-time-mark { display: inline-block; width: 10px; height: 10px; border: 1px solid var(--line, #2b3a52); background: transparent; }
+.open-time-mark[data-on="true"][data-kind="toDo"] { background: #d9ad78; border-color: #d9ad78; }
+.open-time-mark[data-on="true"][data-kind="asksNoOne"] { background: #7fc8a9; border-color: #7fc8a9; }
+.open-time-mark[data-on="true"][data-kind="theI"] { background: #91baff; border-color: #91baff; }
+.open-time-mark[data-on="true"][data-kind="asksReader"] { background: #c79bd8; border-color: #c79bd8; }
+.open-time-progression table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.open-time-progression th { text-align: left; font-weight: 500; font-size: 11px; color: var(--muted, #9aaac0); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line, #2b3a52); }
+.open-time-progression td { padding: 7px 8px 7px 0; border-bottom: 1px solid #1c293d; vertical-align: top; }
+.open-time-progression td.open-time-marks { white-space: nowrap; }
+.open-time-progression td.open-time-marks .open-time-mark { margin-right: 3px; }
+.open-time-progression tr[data-loss-begins="true"] td { border-top: 2px solid var(--warning, #d9ad78); }
+.open-time-progression tr[data-selected="true"] td { background: #14243c; }
+.open-time-progression td button { all: unset; cursor: pointer; color: #dfe8f5; line-height: 1.5; }
+.open-time-progression td button:focus-visible { outline: 2px solid var(--accent, #91baff); }
+.open-time-progression .open-time-note { color: var(--muted, #9aaac0); font-size: 11px; }
