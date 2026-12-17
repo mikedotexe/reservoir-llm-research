@@ -1760,7 +1760,7 @@ named position, how many the written entry uses, beside the same count after the
 - **C6.** No entry speaks of anything being stressed or dimmed.
 
 Results: the chains are read in 9n, the replay of 9j in 9o and the third question in 9p. The entries after a faded page,
-the depth ladder (9i), the kept positions (9h) and the cruxes (9k) are read in the sections after it as they finish.
+the kept positions (9h) and the cruxes (9k) are read in the sections after it as they finish; the depth ladder (9i) is read in 9q.
 
 ### 9l. Is there anything of the entry before last in what is passed forward? (22:30)
 
@@ -2439,6 +2439,115 @@ whole, hidden from the global layers, and with its values at 0.9, 0.75, 0.6, 0.5
   quotes.
 - If Q1 fails, the four of four was chance at one seed and this section's last heading is
   withdrawn; the table of the ordinary build stands either way.
+
+### 9q. At what depth a lean carries: the ladder of 9i, read (December 17, 04:45)
+
+Mike's question was what happens "if we inject on 19 where maybe the ideation is still
+forming". `native_memory.py depth` ran from 03:24 to 04:02: six leans (one entry from each
+December arm), each added at layers 7, 13, 19, 25, 31, 34 and 40 at 0.15, 0.3 and 0.6 of
+that layer's own norm, 200 tokens, one seed, and one text with nothing added; 127 trials;
+`probes/native_memory_reading.py depth <the depth folder>`, output kept as
+`depth-reading.out`. The grounding entries read again give the stored mean exactly. "First"
+is first of ten candidate entries, so chance is 1 in 10; every text was read again with
+nothing added before it was measured.
+
+| layer | strength | own entry first, by state | by words | own cosine | broken | hesitation | own cosine while writing |
+|---|---|---|---|---|---|---|---|
+| 7 | 0.15 / 0.3 / 0.6 | 1, 0, 2 of 6 | 1, 1, 1 | -0.02, -0.04, 0.05 | 0, 0, 0 | 0.98, 1.04, 0.96 | -0.02, -0.04, 0.06 |
+| 13 | | 2, 2, 1 | 2, 1, 0 | 0.04, 0.03, 0.00 | 0, 5, 5 | 1.11, 0.70, 0.43 | 0.13, 0.05, 0.02 |
+| 19 | | 2, 2, 1 | 0, 3, 4 | 0.15, 0.11, 0.04 | 0, 1, 4 | 1.16, 1.19, 2.05 | 0.37, 0.24, 0.12 |
+| 25 | | **5**, 3, 1 | **4**, 2, 1 | 0.29, 0.32, 0.05 | 0, 2, 4 | 1.23, 1.70, 2.94 | 0.63, 0.46, 0.23 |
+| 31 | | 2, 3, 2 | 2, 4, 4 | 0.17, 0.34, 0.10 | 0, 1, 3 | 1.04, 1.34, 1.61 | 0.74, 0.77, 0.55 |
+| 34 | | 2, 4, 1 | 1, 1, 1 | 0.12, 0.26, 0.01 | 0, 1, 4 | 1.19, 1.45, 3.37 | (as the clean reading) |
+| 40 | | 3, 3, 2 | 2, 0, 2 | 0.12, 0.06, 0.14 | 0, 0, 4 | 1.06, 1.27, 1.39 | (as the clean reading) |
+
+(With nothing added the text's hesitation is 1.05 and its cosine with the ten entries 0.10
+on average.)
+
+- **Z1 held.** At 25 the own entry rises most in 5 of 6 trials at the gentlest strength
+  (chance of five or more, 5.5e-5) and at 31 in 3 of 6 at 0.3. The lean carries over a band.
+- **Z2 held in its second half and barely in its first.** At 19 the own entry is first by
+  state in 2 of 6 at best (0.11 by chance), so "it carries at 19" is not shown. What it
+  brings does show more in words than in state, as said: first by words in 3 of 6 at 0.3
+  and 4 of 6 at 0.6, against 1 of 6 at each strength at layer 34.
+- **Z3 held at 13 and half failed at 7.** Neither layer brings back anything of the entry.
+  At 13 the text is damaged from 0.3 on (5 of 6 broken, and the hesitation falls to 0.70
+  and 0.43: these are loops). At 7 nothing is damaged at any strength, 0.6 included: 0 of
+  18 broken, hesitation as with nothing added. The texts do differ from the unleaned one
+  (none of the 18 is identical to it), so the addition was made; the model wrote through it.
+- **Z4 failed.** Between 19 and 31 a share of the norm breaks as many texts as at 34: 4 of
+  18 at 0.3 and 11 of 18 at 0.6, against 1 of 6 and 4 of 6. Layer 13 is the fragile one.
+- **Z5 held from 13 up in its first half and failed in its second.** Added below 34, the
+  lean arrives at 34 pointing at its entry (0.74 from layer 31, 0.63 from 25, 0.37 from 19,
+  0.13 from 13, nothing from 7, at the gentlest strength), well above the clean reading. It
+  is not "more at higher strength": the excess is largest at 0.15 and shrinks as the
+  stronger additions wreck the text.
+
+**The best cell of the ladder is layer 25 at half the strength the chains used.** There the
+own entry is first by state in 5 of 6 and by words in 4 of 6, no text is broken and the
+hesitation is 1.23. Layer 34 at the chains' 0.3 gives 4 of 6, 1 of 6, one broken, 1.45. On
+six leans at one seed that is a direction, and it is the direction Mike guessed: a gentler
+push, earlier, does more than a harder one where "things have been more established".
+
+**An entry is not one direction at every depth.** The stored means let this be asked
+without the model (pasted query below): the cosine between an entry's lean at a layer and
+the same entry's lean at layer 34, over the ten entries.
+
+| layer | 7 | 13 | 19 | 25 | 31 | 34 | 40 |
+|---|---|---|---|---|---|---|---|
+| with its own layer-34 lean | 0.00 | 0.03 | 0.14 | 0.25 | 0.61 | 1 | 0.65 |
+| with another entry's | 0.00 | 0.00 | 0.00 | 0.01 | 0.02 | 0.03 | 0.02 |
+
+What sets an entry apart at layer 7 has nothing in common, as a direction, with what sets
+it apart at 34; by 25 a quarter of it is shared, by 31 most. So "the shape of an entry" is
+turned as it goes up, and a lean added low is handed to the layers above to turn. They do
+turn it: a lean added at 25 at 0.15 has a cosine of 0.25 with the entry's layer-34
+direction when it goes in and 0.63 when it is read at 34 while the model writes; if the
+added vector had only stayed in the stream as it was, a rough reckoning gives 0.35 (0.19
+against 0.37 from layer 19; 0.58 against 0.74 from 31). At 0.6 the measured figure falls
+below that reckoning at every layer from 13 up: the model's layers carry a small addition
+up and are thrown by a large one.
+
+```python
+# research/outputs/lossy-memory-2026-12-16/native-12b/depth/depth.npz (mlx venv python, NumPy)
+z = np.load("depth.npz"); unit = lambda v: v / np.linalg.norm(v)
+d34 = [unit(z["src_34"][i] - z["mu_34"]) for i in range(10)]
+for L in (7, 13, 19, 25, 31, 34, 40):
+    dL = [unit(z[f"src_{L}"][i] - z[f"mu_{L}"]) for i in range(10)]
+    print(L, np.mean([dL[i] @ d34[i] for i in range(10)]), np.mean([dL[i] @ d34[j] for i in range(10) for j in range(10) if i != j]))
+# the rough reckoning: the added vector a = strength * (layer norm) * (unit lean at L) left in the stream as it is,
+# beside a clean entry's own part c of the usual length, which has the clean reading's cosine with the layer-34 lean
+ids = [str(x) for x in z["source_ids"]]; clen = np.mean([np.linalg.norm(z["src_34"][k] - z["mu_34"]) for k in range(10)])
+for r in trials:                                   # rows of trials-depth.jsonl with a source, added below 34
+    i, L = ids.index(r["source"]), r["added_at"]
+    a = r["strength"] * float(z[f"nu_{L}"]) * unit(z[f"src_{L}"][i] - z[f"mu_{L}"]); ccos = r["cos_sources"][r["source"]]
+    predicted = (clen * ccos + a @ d34[i]) / np.sqrt(clen ** 2 + a @ a + 2 * clen * ccos * (a @ d34[i]))
+    measured = r["cos_sources_while_writing"][r["source"]]       # means over the six leans of a cell are what is quoted
+```
+
+*By reading, and labelled as that.* What arrives differs with depth. At 34 and 31 a lean
+brings its entry's subject and manner in whole sentences. At 19 it brings pieces: the entry
+that is laid out as numbered headings gives, at 19, "2. Interpretations (Interpretations)
+3. Context (Context) 4. Questions (Questions)"; the entry that calls the Ego "the Origin
+Point" gives, at 19 and 0.6, "The sourcepointThe The Origin The Origin isThe The
+Source/Origin"; the entry that begins "I acknowledge that message" gives "The time is
+acknowledging this request." A single word can ride on a direction: "acknowledg-" is in 5
+of the 12 texts written under that entry's lean between layers 19 and 34, in none of its 9
+at layers 7, 13 and 40, and in none of the 106 texts written under another lean or none. At 13 the grammar goes before the subject does ("I is the way of the what. It
+is the what of the way of the is. Wait, I is."), and at 7 the texts read like any unleaned
+entry.
+
+**For Mike's question.** At 19 the ideation is still forming in this sense: what an entry
+is there is mostly not yet what it will be at 34 (0.14), a push there lands as the entry's
+words and layout more than its manner, and the text breaks as easily as at 34. The place a
+push works best in this ladder is a little higher, at 25, and gently.
+
+**Limits and the next step.** Six leans, one seed, 200 tokens, ten candidates; every cell
+has six trials. The 31B's chains (9m) keep layer 43 of 60, the same share of the way up as
+34 of 48, so they are comparable with the 12B's chains and do not use this. What this asks
+for is a chain with the lean added at 25 at 0.15, beside `lean` at 34 and 0.3: if the
+ladder's direction holds, it carries more and hands on fewer repetitions (9n). It is
+queued behind the 31B on the laptop's one MLX slot.
 
 ## 10. Whose words: an audit of "consciousness" and "introspect" (16:05)
 
