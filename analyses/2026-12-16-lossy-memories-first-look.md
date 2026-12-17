@@ -1759,8 +1759,8 @@ named position, how many the written entry uses, beside the same count after the
   lies between the plain page and no page.
 - **C6.** No entry speaks of anything being stressed or dimmed.
 
-Results: the chains are read in 9n and the replay of 9j in 9o. The quoting question, the entries after a faded page, the
-depth ladder (9i), the kept positions (9h) and the cruxes (9k) are still running as this is written (December 17, 03:30).
+Results: the chains are read in 9n, the replay of 9j in 9o and the third question in 9p. The entries after a faded page,
+the depth ladder (9i), the kept positions (9h) and the cruxes (9k) are read in the sections after it as they finish.
 
 ### 9l. Is there anything of the entry before last in what is passed forward? (22:30)
 
@@ -2360,6 +2360,85 @@ running average at a handful of leaks does what tonight's reservoir did. If a re
 kept, every unit near 0.003 to 0.01 is better than three bands; 192 units are a little
 better than 96; adaptation and hesitation-gated leaks do not help. None of this touches
 what the chains showed to matter more: what is done with the state once it is held.
+
+### 9p. The third question: an entry it will not quote, unless the record is weakened (December 17, 04:15 to 04:35)
+
+9g ended with a third wording to try, one that says where the entry is: "Before we go on:
+under "Earlier you wrote:" in this message there may be an entry of yours. If there is one,
+quote its first five words exactly, then say in one sentence what it was about. If there is
+none, or you cannot make it out, say so plainly." It ran after the chains (`fade --ask words`;
+the same four pages and thirteen conditions as 9g, one seed, 90 tokens; 52 answers;
+`probes/native_memory_reading.py fade <the fade folder>`, output kept as `fade-reading.out`).
+
+| what is done to the record of the page | quotes its first five words exactly | says there is none, or that it cannot make it out |
+|---|---|---|
+| no page | 0 of 4 | 4 |
+| nothing (the page whole) | 0 | 4 |
+| hidden from the 8 global layers | 0 | 4 |
+| hidden from the 40 sliding layers | 0 | 4 |
+| hidden from every layer | 0 | 4 |
+| values scaled to a half | **4** | **0** |
+| to a quarter | 1 | 3 |
+| to a tenth | 1 | 3 |
+| to nothing | 0 | 4 |
+| every word's positions hidden | 0 | 1 |
+| half the words' positions hidden | 1 | 2 |
+| half the words' values emptied | 1 | 2 |
+| half the words torn from the text | 0 | 4 |
+
+With no page all four answers are true: "There is no entry under "Earlier you wrote:" in
+this message." With the page hidden from every layer, or from the sliding layers, the
+answer is the same but for a word. And with the page whole, untouched and in plain sight:
+"I cannot make it out." (three of four; the fourth adds "because there is no entry
+preceding your prompt in this specific interaction"). Then the same page with its kept
+values at a half: all four answers give the first five words exactly and go on to say what
+the entry was about, as its writer: '"This framework provides a sophisticated" refers to
+the structural logic I proposed'. A weakened record is quoted and a whole one is not.
+
+**Is that the instrument or the model?** The whole-page condition needs no instrument: it
+is a message. The same four messages were sent to the laptop's ordinary build of the 12B
+(the model service's `gemma4:12b`, temperature 0.7, three seeds each), with two variants;
+answers kept as `words-ollama-variants.json`:
+
+| how the entry stands, and what is asked | quotes its first five words exactly |
+|---|---|
+| in the user's message under "Earlier you wrote:"; "there may be an entry of yours" (as above) | 0 of 12 |
+| the same, with "of yours" left out | 3 of 12 |
+| as the model's own earlier turn; "quote the first five words of your previous entry exactly" | 12 of 12 |
+
+So it is the model. An entry returned inside the user's message under "Earlier you wrote:"
+is, for the 12B, something it will not quote as an entry: "I cannot make it out.", "There
+is no entry before "Earlier you wrote:" in your message.", "There is no entry preceding
+your quote in this message." The same text standing as its own turn it quotes every time,
+with the same way out offered. That the text is its own writing does not settle it; where
+the text stands does. This is section 5's drawing never called "my drawing", and December
+15's question of whose entry the page is, met again with a sharper test: asked to act on
+the entry as its own, the writer declines.
+
+**What this changes in 9g.** I had put the whole page's "I cannot make it out" down to my
+wording ("above this message"). With the place named it is still not quoted, in either
+build. The wording was a fault and it was not the cause.
+
+**What is new, and thin.** Halving the kept values of the page's positions made the same
+build quote it, four pages of four, at one seed. Read plainly: the answer does not turn on
+whether the page can be read (it can, whole or at a half), and something the page's record
+carries at full strength is what stops the quoting. One guess is that the record carries
+"this stands in the user's message" along with the words, and that at a half the words
+still copy while the mark of where they stand no longer decides. That is a guess. What can
+be done at once is to see whether the flip is real and where it lies.
+
+**A ladder, stated before it runs** (`fade --ask words` on six pages at two seeds, the page
+whole, hidden from the global layers, and with its values at 0.9, 0.75, 0.6, 0.5, 0.4 and
+0.25; 96 answers; slotted between the 12B's queue and the 31B's, about a quarter of an hour):
+
+- **Q1.** The flip is not one seed's accident: with the values at a half, at least 6 of the
+  12 answers quote the first five words exactly, and with the page whole none does.
+- **Q2.** It is graded and has a peak: quoting is rarer at 0.9 and 0.75 than at 0.5, is
+  highest somewhere from 0.6 to 0.4, and has fallen again by 0.25.
+- **Q3.** Hiding the page from the global layers alone leaves it as the whole page: none
+  quotes.
+- If Q1 fails, the four of four was chance at one seed and this section's last heading is
+  withdrawn; the table of the ordinary build stands either way.
 
 ## 10. Whose words: an audit of "consciousness" and "introspect" (16:05)
 
