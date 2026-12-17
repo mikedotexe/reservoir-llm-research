@@ -183,6 +183,8 @@ def tear(text, picks):
 
 
 STOP_PIECE = re.compile(r"^[.!?…]+[\"'”’)\]*_]*$")
+UNCOUNTED = ("breaks", "stops", "page")                      # ways of naming positions of a page that need no count
+COUNTED = ("last", "first", "random", "crux", "fork", "calm", "chosen")
 
 
 def parse_condition(name):
@@ -195,14 +197,29 @@ def parse_condition(name):
     whole page from every layer except the positions named: the spaces and line breaks
     (breaks, which is mask:1), the tokens that end a sentence (stops), the last or first so
     many positions, or so many positions of words drawn at random; the count b is as many as
-    the page has breaks."""
+    the page has breaks. Positions can also be named by the model's own hesitation as it
+    reads the page: crux, the positions where it is most undecided about the next token;
+    fork, the same but only inside sentences (no break, no sentence end); calm, where it is
+    least undecided; chosen, the token that follows each crux.
+
+    look:<bias>:<which>[:<count>] hides nothing: every later token's attention to the named
+    positions is tilted by the bias (added to the attention scores of every head, so a
+    position's weight is multiplied by e to the bias before the weights are rescaled).
+    look:1.5:crux:16 lights the sixteen cruxes; look:-1.5:page turns the whole page down."""
     kind, _, value = name.partition(":")
-    if kind == "keep":
+    if kind in ("keep", "look"):
+        out = {"name": name, "kind": kind}
+        if kind == "look":                       # look:<bias>:<which>[:<count>]
+            bias, _, value = value.partition(":")
+            try:
+                out["bias"] = float(bias)
+            except ValueError:
+                raise SystemExit(f"unknown condition {name!r}") from None
         which, _, count = value.partition(":")
-        if which in ("breaks", "stops") and not count:
-            return {"name": name, "kind": kind, "which": which}
-        if which in ("last", "first", "random") and (count == "b" or (count.isdigit() and int(count) > 0)):
-            return {"name": name, "kind": kind, "which": which, "count": count if count == "b" else int(count)}
+        if which in UNCOUNTED and not count and (which != "page" or kind == "look"):
+            return dict(out, which=which)
+        if which in COUNTED and (count == "b" or (count.isdigit() and int(count) > 0)):
+            return dict(out, which=which, count=count if count == "b" else int(count))
         raise SystemExit(f"unknown condition {name!r}")
     if kind in ("none", "intact", "far", "near", "gone") and not value:
         return {"name": name, "kind": kind}
@@ -213,18 +230,34 @@ def parse_condition(name):
     raise SystemExit(f"unknown condition {name!r}")
 
 
-def kept_positions(which, count, positions, word_positions, pieces, seed_tag):
-    """The positions of a page left visible under a keep condition.
+def kept_positions(which, count, positions, word_positions, pieces, seed_tag, hesitation=None):
+    """The positions of a page named by a keep or look condition.
 
     positions: the page's token positions in order; word_positions: those holding any part
     of a word; pieces: each position's text; count: a number, or "b" for as many as the page
-    has positions that hold no part of a word."""
+    has positions that hold no part of a word; hesitation: at each position, how undecided
+    the model is about the token that follows (needed for crux, fork, calm and chosen)."""
     breaks = [i for i in positions if i not in word_positions]
+    if which == "page":
+        return list(positions)
     if which == "breaks":
         return breaks
+    stops = [i for i, piece in zip(positions, pieces) if STOP_PIECE.match(piece.strip())]
     if which == "stops":
-        return [i for i, piece in zip(positions, pieces) if STOP_PIECE.match(piece.strip())]
+        return stops
     n = len(breaks) if count == "b" else int(count)
+    if which in ("crux", "fork", "calm", "chosen"):
+        if hesitation is None or len(hesitation) != len(positions):
+            raise ValueError(f"{which} needs the hesitation at each of the page's positions")
+        pool = range(len(positions))
+        if which == "fork":                      # undecided inside a sentence: not at a break, not at a sentence's end
+            outside = set(breaks) | set(stops)
+            pool = [k for k in pool if positions[k] not in outside]
+        sign = 1.0 if which == "calm" else -1.0
+        picked = sorted(sorted(pool, key=lambda k: (sign * float(hesitation[k]), k))[:n])
+        if which == "chosen":                    # the token chosen at each of those moments
+            picked = sorted({min(k + 1, len(positions) - 1) for k in picked})
+        return [positions[k] for k in picked]
     if which == "last":
         return list(positions[len(positions) - n:]) if n else []
     if which == "first":
@@ -334,7 +367,8 @@ def load_ground(path):
 
 def load_model(name, layer=LAYER):
     """The model with every decoder layer able to record or add to its output (TAPS) and to
-    be shown a narrower view of its own attention record (HIDE)."""
+    be shown a narrower or a tilted view of its own attention record (HIDE: a boolean mask
+    hides positions; a float one is added to the attention scores)."""
     import mlx.core as mx
     from mlx_lm import load
     from mlx_lm.models.gemma4_text import DecoderLayer
@@ -345,7 +379,7 @@ def load_model(name, layer=LAYER):
             if hidden is not None:
                 if x.shape[1] != 1 or mask is not None:
                     raise RuntimeError("positions can be hidden only one token at a time, inside the sliding window")
-                mask = hidden
+                mask = hidden if hidden.dtype == mx.bool_ else hidden.astype(x.dtype)   # a float mask is added to the scores
             h, kv, off = DecoderLayer.__call__(self, x, mask, cache, per_layer_input=per_layer_input,
                                                shared_kv=shared_kv, offset=offset)
             tap = TAPS.get(self.layer_idx)
@@ -401,6 +435,25 @@ def locate(env, messages, part):
     return ids, inside[0], inside[-1] + 1, spans, start
 
 
+PAGE_HESITATION = {}
+
+
+def page_hesitation(env, ids, a, b):
+    """At each position of ids[a:b], how undecided the model is about the token that follows
+    (bits), reading ids[:b] in one pass with nothing changed. Placeholder tokens are left out
+    of the distribution, as when it writes."""
+    key = sha(json.dumps([list(map(int, ids[:b])), a]))
+    if key not in PAGE_HESITATION:
+        mx = env.mx
+        TAPS.clear()
+        HIDE["sliding"] = HIDE["global"] = None
+        logits = env.model(mx.array(list(map(int, ids[:b])))[None])[0, a:b, :].astype(mx.float32)
+        logits = mx.where(env.never[0], -1e9, logits)
+        logp = logits - mx.logsumexp(logits, axis=-1, keepdims=True)
+        PAGE_HESITATION[key] = np.array(-(mx.exp(logp) * logp).sum(axis=-1) / math.log(2))
+    return PAGE_HESITATION[key]
+
+
 def lost_positions(spans, start, picks, a, b):
     lost = [(start + wa, start + wb) for wa, wb, gone in picks if gone]
     return [i for i in range(a, b) if any(spans[i][1] > wa and spans[i][0] < wb for wa, wb in lost)]
@@ -418,7 +471,9 @@ def write(env, ids, max_tokens, seed, lean=None, fade=None, read_upto=None, temp
                token at a time (the route every page condition takes, faded or not)
     fade       {"dim": {"positions", "factor", "layers"}} scales the kept values at those
                positions after the first pass; {"hide": {"positions", "layers"}} keeps
-               those positions out of attention from then on. layers: all, sliding, global
+               those positions out of attention from then on; {"look": {"positions",
+               "bias", "layers"}} adds the bias to every head's attention score for those
+               positions from then on. layers: all, sliding, global
     """
     from mlx_lm.models.cache import make_prompt_cache
     from mlx_lm.sample_utils import make_sampler
@@ -426,8 +481,10 @@ def write(env, ids, max_tokens, seed, lean=None, fade=None, read_upto=None, temp
     sampler = make_sampler(temp=temperature, top_p=0.95, top_k=64) if temperature > 0 else make_sampler(temp=0.0)
     n = len(ids)
     first = read_upto if read_upto is not None else n - 1
-    hide, dim = (fade or {}).get("hide"), (fade or {}).get("dim")
-    if hide and env.window and n + max_tokens > env.window:
+    hide, dim, look = (fade or {}).get("hide"), (fade or {}).get("dim"), (fade or {}).get("look")
+    if hide and look:
+        raise ValueError("a fade hides positions or tilts attention toward them, not both")
+    if (hide or look) and env.window and n + max_tokens > env.window:
         raise SystemExit(f"{n} prompt tokens and {max_tokens} to write do not fit the sliding window of {env.window}")
     cache = make_prompt_cache(model)
     tokens = mx.array(ids)
@@ -464,6 +521,12 @@ def write(env, ids, max_tokens, seed, lean=None, fade=None, read_upto=None, temp
             for kind in ("sliding", "global"):
                 if hide["layers"] in ("all", kind):
                     visible[kind] = mx.array(flags)
+        if look:
+            tilt = np.zeros((1, n + max_tokens + 1), dtype=np.float32)
+            tilt[0, look["positions"]] = look["bias"]
+            for kind in ("sliding", "global"):
+                if look["layers"] in ("all", kind):
+                    visible[kind] = mx.array(tilt)
         TAPS[env.layer] = tap
         if vec is not None and add_at != env.layer:
             TAPS[add_at] = push
@@ -862,14 +925,28 @@ def faded(env, page, condition, closing, seed_tag):
         kw["fade"] = {"hide": {"positions": everything, "layers": "all"}}
     elif c["kind"] == "dim":
         kw["fade"] = {"dim": {"positions": everything, "factor": c["amount"], "layers": "all"}}
-    elif c["kind"] == "keep":
+    elif c["kind"] in ("keep", "look"):
         words = set(lost_positions(spans, start, pick_words(page, 1.0, seed_tag), p0, p1))
         pieces = [env.tokenizer.decode([ids[i]]) for i in everything]
-        kept = kept_positions(c["which"], c.get("count"), everything, words, pieces, seed_tag)
+        hes = page_hesitation(env, ids, p0, p1) if c["which"] in ("crux", "fork", "calm", "chosen") else None
+        kept = kept_positions(c["which"], c.get("count"), everything, words, pieces, seed_tag, hes)
         info["positions_kept"] = len(kept)
-        info["kept_pieces"] = [pieces[i - p0] for i in kept][:80]
-        stay = set(kept)
-        kw["fade"] = {"hide": {"positions": [i for i in everything if i not in stay], "layers": "all"}}
+        info["which"] = c["which"]
+        if c["which"] != "page":
+            info["kept_pieces"] = [pieces[i - p0] for i in kept][:80]
+            info["kept_breaks"] = sum(i not in words for i in kept)
+            info["kept_stops"] = sum(bool(STOP_PIECE.match(pieces[i - p0].strip())) for i in kept)
+            # the three tokens after each named position: what the page went on to say there
+            info["after_kept"] = [env.tokenizer.decode(ids[i + 1:min(i + 4, p1)]) for i in kept][:80]
+        if hes is not None:
+            info["hesitation_page"] = round(float(np.mean(hes)), 3)
+            info["hesitation_kept"] = round(float(np.mean([hes[i - p0] for i in kept])), 3) if kept else None
+        if c["kind"] == "keep":
+            stay = set(kept)
+            kw["fade"] = {"hide": {"positions": [i for i in everything if i not in stay], "layers": "all"}}
+        else:
+            info["bias"] = c["bias"]
+            kw["fade"] = {"look": {"positions": kept, "bias": c["bias"], "layers": "all"}}
     elif c["kind"] in ("mask", "blank"):
         some = lost_positions(spans, start, picks, p0, p1)
         info["positions_lost"] = len(some)

@@ -898,6 +898,40 @@ Not planned for tonight, noted as the next step if the leak does matter: letting
 adapt its own gain and bias to what it hears (intrinsic plasticity; Wardermann and Steil,
 ESANN 2007), which is the reservoir literature's form of a landscape that grows.
 
+**9k. Bend where it looks: cruxes kept and cruxes lit (design and readings, stated 18:26;
+to run after the chains).** Mike, of the levers not yet tried: "I'm drawn to 'Bend where it
+looks' because I could see times where there's a crux of a thought or a challenge and that
+could be more highlighted."
+
+A crux is defined here by the model itself: the positions of a page where, reading it back
+in place, it is most undecided about the token that follows (`crux`); the same inside
+sentences only, with breaks and sentence ends left out (`fork`); where it is least undecided
+(`calm`); and the tokens that followed each crux (`chosen`). Two uses. *Kept*, as in 9h: the
+page is hidden from every layer except sixteen positions named this way (and, for `crux`, as
+many as the page has breaks). *Lit*: nothing is hidden; a number is added to every head's
+attention score for the named positions, for every token after the page (`look:`). At +1.5
+a position's weight is multiplied by 4.5 before the weights are rescaled, at +3 by 20; the
+whole page is also turned up by 1.5 and down by 1.5. (That a float mask is added to the
+scores was checked on the library with a three-key case: weights 1, 1, 3 where 1, 1, 1 gave
+the plain mean.) Eight pages; the question of 9e for the kept positions; 200-token entries
+for both; one seed. The probe also counts, of the word stems in the three tokens after each
+named position, how many the written entry uses, beside the same count after the plain page.
+
+- **C1.** Kept: sixteen cruxes put the own page first more often than sixteen random
+  positions of words, and sixteen calm positions less often. Where the model was undecided
+  is where its record of the page is thickest; the breaks of 9e are cruxes.
+- **C2.** Forks, the cruxes inside sentences, still beat random positions. Held at about 55
+  to 45: if they do not, it is punctuation and not indecision that marks the place.
+- **C3.** The position before a decision holds more of the page than the token chosen there
+  (`crux` above `chosen`). About 60 to 40.
+- **C4.** Lit: a tilt changes less than a hide. With sixteen cruxes lit at +1.5 the entry is
+  about the page as much as after the plain page, within the spread between pages; the words
+  that follow the lit positions come back somewhat more often than after the plain page, and
+  more for cruxes than for calm positions. At +3 some texts degrade.
+- **C5.** The whole page turned up brings back more of its words; turned down, the entry
+  lies between the plain page and no page.
+- **C6.** No entry speaks of anything being stressed or dimmed.
+
 Results of the quoting question, of entries after a faded page, and of `chains`: not yet.
 
 ## 10. Whose words: an audit of "consciousness" and "introspect" (16:05)

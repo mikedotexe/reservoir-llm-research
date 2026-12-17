@@ -51,6 +51,12 @@ Columns
                     the run of those words they do give
   says none         quote protocol: answers that say there is no earlier entry or that it
                     cannot be made out
+  kept n, hes       keep and look conditions: how many positions of the page were named, and
+                    the model's mean hesitation there beside its mean over the page
+  after back        keep and look conditions: of the word stems in the three tokens that
+                    follow each named position on the page, the share the written entry
+                    uses; "plain" is the same share for the entry written after the whole,
+                    untouched page (the same stems, the same page and seed)
 
 Chains, second table (from the stored directions)
   lag 1, 2, 5, 10   mean cosine between an entry's direction and the direction of the arm's
@@ -227,8 +233,13 @@ def fade(directory, show):
         print(f"{protocol}: {len(trials)} trials; {len(pages)} pages; model {trials[0]['model']}")
         head = (f"  {'condition':>10} {'n':>3} {'cos own':>8} {'other':>7} {'first by state':>15} {'words own':>10} {'other':>7} "
                 f"{'kept back':>10} {'lost back':>10} {'own past':>9} {'damage':>7} {'faint':>6} {'hes':>5} {'broken':>7} {'tokens':>7}")
+        named = any(r.get("positions_kept") is not None for r in trials)
+        plain = {(r["page"], r["seed"]): r for r in trials if r["condition"] == "intact"}
+        width = max(10, max(len(c) for c in order))
+        head = head.replace(f"{'condition':>10}", f"{'condition':>{width}}", 1)
         print(head + (f" {'yes':>5} {'no':>5}" if protocol == "ask" else "")
-              + (f" {'quoted':>7} {'run':>5} {'says none':>10}" if protocol in ("quote", "words") else ""))
+              + (f" {'quoted':>7} {'run':>5} {'says none':>10}" if protocol in ("quote", "words") else "")
+              + (f" {'kept n':>7} {'hes there':>10} {'on page':>8} {'after back':>11} {'plain':>6}" if named else ""))
         for condition in order:
             part = [r for r in trials if r["condition"] == condition]
             n = len(part)
@@ -248,7 +259,7 @@ def fade(directory, show):
                     kept_back.append(share(found, kept))
                     lost_back.append(share(found, lost - kept))
             f = lambda rx: f"{sum(bool(rx.search(r['text'])) for r in part)}/{n}"
-            line = (f"  {condition:>10} {n:>3} {mean(own_cos):>8.3f} {mean(other_cos):>7.3f} {f'{by_state}/{len(own_cos)}':>15} "
+            line = (f"  {condition:>{width}} {n:>3} {mean(own_cos):>8.3f} {mean(other_cos):>7.3f} {f'{by_state}/{len(own_cos)}':>15} "
                     f"{mean(own_w):>10.3f} {mean(other_w):>7.3f} {mean(kept_back):>10.3f} {mean(lost_back):>10.3f} {f(OWN):>9} "
                     f"{f(DAMAGE):>7} {f(FAINT):>6} {mean([r['hesitation_mean'] for r in part]):>5.2f} "
                     f"{count(broken, part):>7} {statistics.median(r['tokens'] for r in part):>7.0f}")
@@ -257,6 +268,17 @@ def fade(directory, show):
             if protocol in ("quote", "words"):
                 runs = [quoted_run(pages[r["page"]], r["text"]) for r in part]
                 line += f" {f'{sum(k == 5 for k in runs)}/{n}':>7} {mean(runs):>5.1f} {f(NONE):>10}"
+            if named:
+                some = [r for r in part if r.get("positions_kept") is not None]
+                back, base = [], []
+                for r in some:
+                    stems = long_words(" ".join(r.get("after_kept") or []))
+                    if stems:
+                        back.append(share(long_words(r["text"]), stems))
+                        if (r["page"], r["seed"]) in plain:
+                            base.append(share(long_words(plain[(r["page"], r["seed"])]["text"]), stems))
+                line += (f" {mean([r['positions_kept'] for r in some]):>7.1f} {mean([r.get('hesitation_kept') for r in some]):>10.2f} "
+                         f"{mean([r.get('hesitation_page') for r in some]):>8.2f} {mean(back):>11.3f} {mean(base):>6.3f}") if some else ""
             print(line)
         if show:
             for r in trials[:show * len(order)]:

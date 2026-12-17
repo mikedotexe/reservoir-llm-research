@@ -46,6 +46,14 @@ class TextHandling(unittest.TestCase):
         self.assertEqual(nm.parse_condition("keep:breaks"), {"name": "keep:breaks", "kind": "keep", "which": "breaks"})
         self.assertEqual(nm.parse_condition("keep:last:8")["count"], 8)
         self.assertEqual(nm.parse_condition("keep:random:b")["count"], "b")
+        self.assertEqual(nm.parse_condition("keep:crux:16"), {"name": "keep:crux:16", "kind": "keep", "which": "crux", "count": 16})
+        self.assertEqual(nm.parse_condition("look:1.5:crux:16"),
+                         {"name": "look:1.5:crux:16", "kind": "look", "bias": 1.5, "which": "crux", "count": 16})
+        self.assertEqual(nm.parse_condition("look:-1.5:page"), {"name": "look:-1.5:page", "kind": "look", "bias": -1.5, "which": "page"})
+        self.assertEqual(nm.parse_condition("look:2:breaks")["which"], "breaks")
+        for bad in ("look", "look:crux:16", "look:1.5", "look:1.5:crux", "look:1.5:page:3", "keep:page", "keep:crux", "look:x:page"):
+            with self.assertRaises(SystemExit):
+                nm.parse_condition(bad)
 
     def test_positions_kept_when_the_rest_of_a_page_is_hidden(self):
         positions = list(range(100, 112))
@@ -61,6 +69,23 @@ class TextHandling(unittest.TestCase):
         self.assertTrue(set(some) <= words)
         self.assertNotEqual(some, nm.kept_positions("random", 4, positions, words, pieces, "another page"))
         self.assertEqual(len(nm.kept_positions("random", 50, positions, words, pieces, "p")), 10)
+
+    def test_positions_named_by_the_models_own_hesitation(self):
+        positions = list(range(100, 112))
+        pieces = ["The", " cage", ".", "\n\n", "It", " holds", "!", "”", " ", "And", " more", "."]
+        words = {100, 101, 102, 104, 105, 106, 107, 109, 110, 111}
+        #          The  cage   .   \n\n   It  holds   !    ”   sp   And  more   .
+        hes = [0.2, 0.1, 2.5, 3.0, 0.4, 1.9, 2.2, 0.3, 0.05, 0.6, 0.0, 1.0]
+        crux = nm.kept_positions("crux", 3, positions, words, pieces, "p", hes)
+        self.assertEqual(crux, [102, 103, 106])                          # after the stop, at the break, after the "!"
+        self.assertEqual(nm.kept_positions("chosen", 3, positions, words, pieces, "p", hes), [103, 104, 107])   # what followed each
+        self.assertEqual(nm.kept_positions("fork", 2, positions, words, pieces, "p", hes), [105, 109])          # inside sentences only
+        self.assertEqual(nm.kept_positions("calm", 2, positions, words, pieces, "p", hes), [108, 110])
+        self.assertEqual(nm.kept_positions("crux", "b", positions, words, pieces, "p", hes), [102, 103])        # as many as the breaks
+        self.assertEqual(nm.kept_positions("page", None, positions, words, pieces, "p"), positions)
+        self.assertEqual(nm.kept_positions("chosen", 1, positions, words, pieces, "p", [0] * 11 + [9.0]), [111])  # nothing follows the last
+        with self.assertRaises(ValueError):
+            nm.kept_positions("crux", 3, positions, words, pieces, "p")
 
     def test_which_entries_may_be_recalled(self):
         self.assertEqual(nm.candidates(2), [0])            # only the latest exists
