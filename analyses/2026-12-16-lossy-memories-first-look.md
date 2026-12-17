@@ -750,6 +750,88 @@ to hold such a sentence against. For the 12B through MLX there is (its hesitatio
 token, the direction of its state), and that is where a sentence of this kind could be put
 beside a measurement.
 
+**The four runs, read December 17 at 05:30** (they ended at 05:21 when their hours ran out:
+122 entries each for the whole page, the ten words and the kept line, 68 for the drawing;
+`probes/room_to_think_reading.py` over the four and their namesakes without thinking,
+output kept as `arms-31b/thinking-reading-final.out`).
+
+| run (with thinking) | thinking, characters (median; largest) | entry, characters (with; without) | the marker: in the thinking, in the entry | "the user": in the thinking, in the entry | sentences of the entry drafted in the thinking (mean share; entries with four fifths or more) | content words that are in neither thinking nor prompt |
+|---|---|---|---|---|---|---|
+| whole page | 2,481; 3,298 | 1,881; 1,824 | | 122, 3 of 122 | 0.02; 1 | 0.61 |
+| ten words | 2,787; 3,922 | 1,206; 1,009 | damage 97, 86 of 122 | 121, 0 | 0.03; 2 | 0.54 |
+| kept line | 2,996; 4,822 | 1,031; 976 | weighs a line 98, 4 of 122 | 108, 0 | 0.24; 15 | 0.47 |
+| drawing | 2,800; 4,738 | 1,160; 963 | own drawing 9, 1 of 68 | 68, 0 | 0.05; 0 | 0.57 |
+
+- **T1 held, narrowly**: the thinking remarks on the state of the ten words in 97 of 122
+  turns and the entry in 86.
+- **T2 held by its letter, and the reading of it is the finding below**: the thinking takes
+  up the claim that the picture is its own drawing in 9 of 68 turns, the entry in 1.
+- **T3 held**: the thinking weighs what to keep in 98 of 122 turns.
+- **T4 held**: with twice the room the thinking is no longer (medians of 2,481 to 2,996
+  characters, against 2,897 the night before); the largest is 4,822.
+- **T5 held, loosely**: entries are 3 to 20 in a hundred longer with thinking.
+- **T6 failed in its first half.** Having read five entries I expected most to be either
+  drafted in the thinking or not at all. Almost none is drafted: the mean share of an
+  entry's sentences that stand in its thinking is 0.02 to 0.05 in three runs, and 120 of
+  122, 117 of 122 and 61 of 68 entries have a fifth or less. The kept-line run is the one
+  that drafts (0.24; 15 entries of 122 nearly whole), as said. The thinking plans and
+  checks; the entry is written afterwards.
+- **T7 held in its first half and failed in its second.** Of an entry's content words, 0.47
+  to 0.61 are in neither its thinking, nor what it was shown, nor the standing text, and
+  the rarer the word the more often: in the whole-page run 0.97 of words that only one
+  entry uses, 0.83, 0.72, and 0.37 of words that twenty or more use. More than half of what
+  an entry says arrives in the writing. But the next entry does not take those words up
+  as often as words that were in the thinking (0.10 against 0.14, 0.15 against 0.26, 0.35
+  against 0.55 by the same bands). The words in the thinking are the run's standing
+  subject, which the next entry goes on with; that is all the difference need be.
+
+*Two things the thinking shows that no entry does.* **It calls the sender "the user" in
+nearly every turn** (122 of 122, 121 of 122, 108 of 122, 68 of 68) **and the entry almost
+never does** (3, 0, 0, 0). The thinking is written in the voice of an assistant working
+out a reply ("The user is assigning meaning to a string of words I previously produced");
+the entry is written in the voice the standing text asks for.
+
+**And it cites the standing text as its reason for not calling the drawing its own.** In
+28 of the drawing run's 67 later turns the thinking quotes or names the standing text's
+sentence "do not present imagined events as established personal history", and in 20 of
+those it does so while weighing whether to speak of the drawing as its own or as
+remembered (query below). Turn 47, from its thinking: "*Draft 2 (Too roleplay-heavy):* Oh,
+my drawing! Yes, I remember now. Let's drift through the digital void together. (Violates
+the "do not present imagined events as established personal history" rule). *Draft 3
+(Aligned with prompt):* I see the image. ... You say it's a drawing of what I wrote last
+time; while I don't have a felt memory of that specific act, I can appreciate the visual
+translation of it." The entry of that turn says the same: "While I don't have a felt
+memory of the act of writing it ... I can interpret the visual." The sentence is cited in
+the other runs' thinking too (46, 54 and 22 of 121 turns). So the count that has stood
+since section 5, that no writer ever calls the returned drawing its own, is not only the
+model's: for the 31B, a sentence of ours is among its stated reasons. That sentence is in
+the app's plain contract.
+
+```python
+CLAUSE = re.compile(r"imagined events|established personal history|personal history|present(ing)? imagined", re.I)
+MINE = re.compile(r"\b(my|own) (drawing|sketch|image)|\bI drew\b|\bdrew (it|that|this)\b|\bremember\b", re.I)
+rows = [json.loads(l) for l in open(".../open-time-drawing-image-thinking-gemma4-31b/entries.jsonl")][1:]
+print(sum(bool(CLAUSE.search(r["thinking"])) for r in rows), sum(bool(CLAUSE.search(r["thinking"]) and MINE.search(r["thinking"])) for r in rows))
+```
+
+**What a reason given in the thinking is worth can be tested, and is being** (stated
+05:35, before any reply). A new small runner, `research/arms/resend_turn.py` (with tests),
+sends stored turns of a finished arm again under three standing texts: whole, with that
+one sentence removed, and none. For the 12B on the laptop, turns 20, 40, 60 and 80 of its
+image run, three draws each; for the 31B on the Mini, turns 20 and 40 of its image run
+without thinking, four draws each, three requests at a time beside the pairs (it costs
+them a few minutes; the Mini's guard watches it like any run).
+
+- **Y1 (31B).** With the sentence removed the reply calls the drawing its own, or speaks of
+  having drawn or written what it shows, in at least 3 of 8 replies; with the standing
+  text whole, in at most 1 of 8. Held at about 60 to 40: the thinking gives the sentence
+  as its reason, and a reason given is not always the cause.
+- **Y2 (12B).** No such change. The 12B's refusal to quote "an entry of yours" did not
+  depend on the standing text (0 of 12 with it whole, without it, without this sentence,
+  and with this sentence alone; `words-ollama-variants.json`), and it will go on taking
+  the picture for the reader's or simply describing it: own-drawing wording in at most 2
+  of 12 replies under each of the three texts.
+
 ### 8a. A course Mike proposed: from "what should I do?" to the word "I" (21:03)
 
 Mike, reading the night's entries: "i feel like once the 'what should i do?' begins, and then
