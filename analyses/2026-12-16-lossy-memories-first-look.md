@@ -7,7 +7,8 @@ seed unless a section says otherwise, so differences between arms are directions
 
 ## What was found, in short
 
-Written December 17 at 05:33, when most of the night's runs had been read. Each line names
+Written December 17 at 05:33 and brought up to date at 06:04, when all of the night's runs
+but the last had been read. Each line names
 the section that has its counts, its probe and what was predicted beforehand. Many of the
 predictions failed; each section says which.
 
