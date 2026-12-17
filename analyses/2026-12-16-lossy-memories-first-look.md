@@ -553,7 +553,7 @@ other two kept-line runs:
 
 **What the count shows (21:07; 34 runs of 59 entries or more from both nights, 18 on the 31B
 and 16 on the 12B, and eight chains of 24 or 25 entries; all still running but the December 15
-ones).** While it ran, Mike added: "and perhaps it's experiential verbiage. i'm thinking that
+ones).** While it ran, Mike added: "and perhaps it's experiental verbiage. i'm thinking that
 as i re-read the one-liners", so a third marker was added before any count was read: the
 writer as the subject of feel, sense, experience or perceive, denials included.
 
