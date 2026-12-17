@@ -189,7 +189,9 @@ neither did it turn them into a question about itself. Two runs, one seed.
 
 Clippy was not run: the workspace and its CI configure none. The Windows and Linux builds
 were not run locally; the repository's CI builds and tests all three hosts when a push
-touches the desktop app, and the push of this merge is the first such run for 0.55.0.
+touches the desktop app. The push of this merge was the first such run for 0.55.0: run
+50177597066 on `0d704de` passed on macOS 15 (arm64), Windows Server 2022 (x64) and Ubuntu
+24.04 (x64) on December 17, in 33, 24 and 30 minutes (this sentence was added after it).
 The Python 3.12 used for the check above is the interpreter the app already stages
 (`cpython-3.12.13`), unpacked to a scratch folder; numpy 2.2.6, the CI's pin, was pulled
 into it from PyPI (about 5 MB) and nowhere else.
@@ -224,6 +226,7 @@ saved session.
   an open choice.
 - An entry that reaches the 2,048-token ceiling is kept as an incomplete attempt and
   waits for a retry or a skip, as in earlier versions.
-- macOS only so far; the Windows build has not been run with this version.
+- Opened and used by hand on macOS only. On Windows and Linux this version was built and
+  tested by the CI and has not been opened by a person.
 - A plain scroll over the 3D surface no longer zooms it anywhere in the app (see "The
   screen, trimmed").
