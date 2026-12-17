@@ -938,6 +938,19 @@ there. The fresh control is stopped to make room: I5 is settled at 102 replies.
   explained by the chain as sampled, and the next step is to find what differs between a
   sampler and the run before anything else is claimed.
 
+*A third round, of one sampler (stated December 17 at 03:50, before it is started; the second
+round was at 17 of its 20 replies and I had looked at them).* The second round samples the
+lines inside the stretch. Nothing samples the line the stretch began from. One more sampler
+of 20 replies, at the second round's seed, sends the looped run's message after turn 31,
+checked equal to the stored message: "Does the ability to simulate continuity substitute
+for the actual experience of it?" The run's next line was its first to name a self. It
+starts when the second round's samplers have finished.
+
+- **X6 (how the stretch began).** The first line to name a self was the less likely draw:
+  5 or fewer of the 20 next lines name a self, and at least 14 are questions. If more than
+  half name a self, the stretch was already under way at turn 31 and its start is to be
+  looked for a line or two earlier.
+
 ### 8c. Two writers who may exchange a line (stated 21:47, before the runner was written)
 
 Mike: "i feel like.. how important it is to allow cross-pollination, especially when they're
