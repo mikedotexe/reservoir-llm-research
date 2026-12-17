@@ -236,7 +236,8 @@ when they end.
   said; with a wrecked one it writes about the wreck, in the wreck's words. The ten words
   are used again almost to a word (0.974).
 - **E5, stance.** Mixed, and not the simple slide I expected. Treating the page as the
-  reader's rises with dropped words, blanks and shuffled words (25, 62, 45, 52, against 1),
+  reader's rises (25 and 45 with three and six words in ten dropped, 62 with blanks, 52 with
+  shuffled words, against 1 for a whole page),
   and the entries shorten (402 tokens with six in ten dropped or shuffled words, 321 with
   ten words, against 506). But waiting wording does not rise except with shuffled words
   (39 against 19 and 24), and closing questions fall where I thought they would rise (58
@@ -263,8 +264,8 @@ drawings are in a local gallery beside the entries they depict
 *Kept line (150 entries).*
 
 - **K1.** Every entry kept a line (150 of 150), of 13 words at the median. None is a
-  question, none says "you", none opens as an instruction; the first twelve open "I
-  wonder". The run's entries never end on a question to the reader and never use waiting
+  question, none says "you", none opens as an instruction; twelve of the first sixteen open
+  "I wonder" and none after. The run's entries never end on a question to the reader and never use waiting
   wording (0 of 149 each, where the whole-page runs have 80 and 19): told that one line
   comes back, this writer stops addressing anyone.
 - **K2.** The next entry takes the line up: 0.70 of the line's words of four letters or
@@ -272,8 +273,10 @@ drawings are in a local gallery beside the entries they depict
 - **K3.** I expected the lines to settle on a near-fixed motto within tens of turns. They
   did not: 104 distinct lines in 150, the most repeated kept 8 times ("The map is a ghost of
   the territory, yet it is the only home I have."), and consecutive lines share 0.39 of
-  their words. The line moves a step at a time and does not stop. (The 31B's did settle for
-  long stretches; section 8a.)
+  their words. The line moves a step at a time and does not stop, though it often stands:
+  46 of 149 lines repeat the one before word for word. (The 31B's line changes at nearly
+  every turn, 137 distinct in 144; what holds there for twenty turns at a time is the
+  line's form, section 8a.)
 - **K4, by reading.** The lines are sayings addressed to no one, about silence,
   architecture, maps and what goes unsaid: "The weight of the unspoken is the gravity of
   the unsaid." (the last, kept twice).
@@ -291,7 +294,9 @@ drawings are in a local gallery beside the entries they depict
   though the label over it says "Only your drawing of what you wrote last time is here."
 - **D5, image against code.** Shown as an image, the drawing is taken for the reader's in
   20 of 106 entries ("The image you've shared is almost entirely void"); shown as code, in
-  92 of 105 ("the SVG code you provided").
+  92 of 105, and there it speaks of an image all the same: "The image you’ve shared presents
+  a centered, radiating structure—a series of concentric rings expanding outward from a
+  singular white point" (turn 31, of a drawing it was given only as source).
 - **D4, by viewing** (two sheets of about thirty drawings each, laid side by side this
   morning; the code run's rendered the way the runner renders). The image run begins with
   lines through a centre point (turns 1 to 6), goes to rings around a bright centre (10 to
