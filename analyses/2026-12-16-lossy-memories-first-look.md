@@ -1463,7 +1463,8 @@ given the echo arm's directions as the control.
 **Choices, and why.**
 
 - *The build.* The 8-bit MLX build, 33.8 GB in 16 files, pulled to the laptop's cache from
-  23:29 (512 GB were free). The full-precision build would be about 62 GB and the laptop has
+  23:29 (512 GB were free) and complete at 00:03: every published file is on disk at its
+  published size, at revision f5f3dc92ab4a. The full-precision build would be about 62 GB and the laptop has
   64 GB of memory; 8 bits is the finest that fits. The Mini's writers run a 4-bit build
   (its model service reports `nvfp4`). So this is the same model in a finer arithmetic, and
   its entries are not comparable draw for draw with the Mini's.
