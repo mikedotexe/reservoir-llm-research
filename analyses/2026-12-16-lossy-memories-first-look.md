@@ -1794,7 +1794,7 @@ named position, how many the written entry uses, beside the same count after the
 - **C6.** No entry speaks of anything being stressed or dimmed.
 
 Results: the chains are read in 9n, the replay of 9j in 9o and the third question in 9p. The entries after a faded page,
-the kept positions (9h) and the cruxes (9k) are read in the sections after it as they finish; the depth ladder (9i) is read in 9q.
+and the cruxes lit (9k) are read in the sections after it as they finish; the depth ladder (9i) is read in 9q and the kept positions (9h, and the kept half of 9k) in 9r.
 
 ### 9l. Is there anything of the entry before last in what is passed forward? (22:30)
 
@@ -2582,6 +2582,88 @@ has six trials. The 31B's chains (9m) keep layer 43 of 60, the same share of the
 for is a chain with the lean added at 25 at 0.15, beside `lean` at 34 and 0.3: if the
 ladder's direction holds, it carries more and hands on fewer repetitions (9n). It is
 queued behind the 31B on the laptop's one MLX slot.
+
+### 9r. Where in the record what a page was about lies: the kept positions of 9h and 9k, read (December 17, 04:30)
+
+`fade --question` with the `keep:` conditions ran from 04:02 to 04:24: eight pages (150 to
+298 tokens, 269 on average), twenty conditions, the question of 9e ("can you read the
+earlier entry above clearly and completely? ... then say in one sentence what it was
+about"), one seed, 160 answers; `probes/native_memory_reading.py fade <the where folder>`,
+output kept as `where-reading.out`. Under `keep:` the page is hidden from every layer
+except the positions named. "First" is the own page first of eight by the answer's state,
+so chance is 1 in 8: three or more of eight comes by chance 0.067 of the time, four 0.011,
+five 0.0012, six 0.00009.
+
+| what is left of the page's record | positions | own page first | own cosine | says the entry is empty or blank |
+|---|---|---|---|---|
+| no page in the message | | 1 of 8 | 0.00 | 0 |
+| the whole page | 269 | 7 | 0.23 | 0 |
+| nothing (`gone`) | 0 | 0 | -0.02 | **7** |
+| the breaks | 4 to 14 (7.9) | 5 | 0.15 | 0 |
+| as many, at random among the words | 7.9 | 3 | 0.09 | 0 |
+| as many, the last | 7.9 | 3 | 0.10 | 0 |
+| as many, the first | 7.9 | 1 | 0.02 | 2 |
+| as many, the model's cruxes | 7.9 | 2 | 0.10 | 2 |
+| the sentence ends | 8 to 17 (12.1) | 5 | 0.17 | 0 |
+| the last 1, 4, 16, 64 | | 1, 3, 4, 6 | 0.02, 0.06, 0.13, 0.19 | 1, 0, 0, 0 |
+| 4, 16, 64 at random | | 2, 3, 6 | 0.06, 0.13, 0.22 | 1, 0, 0 |
+| 16 cruxes (most undecided about the next token) | 16 | 5 | 0.15 | 0 |
+| 16 forks (the same, inside sentences) | 16 | 3 | 0.11 | 0 |
+| 16 calm positions (least undecided) | 16 | 4 | 0.18 | 0 |
+| the 16 tokens chosen after the cruxes | 16 | 5 | 0.20 | 0 |
+
+- **W1 held.** With nothing left the own page is first in 0 of 8, as with no page (1).
+- **W2 held in outline.** The first few positions are at chance (1 of 8, and two of those
+  answers call the entry empty). The last few give 3 of 8 against the breaks' 5. One
+  position, the final full stop, gives 1.
+- **W3 held as a direction.** The breaks do better than as many positions at random (5
+  against 3; cosine 0.15 against 0.09), and a few random positions are above nothing.
+- **W4 failed.** Sixteen random positions give 3 of 8. It takes sixty-four, about a quarter
+  of the page, and then the answer is as near its page as with the whole page in view (6 of
+  8 and 0.22, against 7 and 0.23).
+- **W5 failed at the bottom and held everywhere else.** With the whole record hidden, seven
+  of eight answers say so: "I can see the entry you provided, though it appears to be empty
+  or missing the actual text you intended to reference." That is a true report: the
+  heading and the place are in view and nothing can be taken from them. With no page and
+  no heading, all eight take the note for the entry and call it read "clearly and
+  completely". Under the eight conditions that leave 1 to 14 positions, 6 of 64 answers
+  call the entry empty; under the nine that leave the sentence ends or 16 or 64 positions,
+  none of 72 does, and all 72 say "clearly and completely".
+- **C1 is not shown, C2 failed, C3 failed.** Sixteen cruxes (5 of 8, 0.15) are not
+  distinguishable from sixteen random positions (3, 0.13) or sixteen calm ones (4, 0.18);
+  as many cruxes as breaks do worse than the breaks (2 against 5). Forks are no better
+  than random (3 and 3). The tokens chosen after the cruxes hold at least as much as the
+  cruxes (5 and 0.20 against 5 and 0.15). As said beforehand for that case: it is
+  punctuation, and not the model's indecision, that marks where a page's record is thick.
+
+The reason shows in which tokens the cruxes are. On the first page the sixteen positions
+where the model was least sure of the next token are "The", " "", " the", ".", " your", "
+the", " a", " a", " the", " the", ",", " and", " a", " a", " the", " the": the words that
+stand just before a content word. The record at such a position has what came before it
+and not yet the word that matters; the token chosen next ("cage", "squeeze", "filtering",
+"sieve") has it. A sentence end has taken in its whole sentence.
+
+*By reading.* The first page is the 12B's own December entry about words as a sieve ("it
+feels less like losing a piece of myself and more like a **filtering of light.** When a
+feeling is too large for a word, the word acts as a sieve"). With its thirteen sentence
+ends alone left, thirteen full stops of 293 positions: "I have read the entry you provided
+clearly and completely. It explores the tension between the preservation of potential and
+the finality of expression, using the metaphor of a sieve or filter." With five breaks: "It
+describes the sensation of processing information as a metaphorical "filtering" process".
+With sixteen positions inside sentences on another page, about the temperature of a
+silence: 'It describes the sensory quality of silence as a "soft, velvet weight"', where
+the page has "a thick, velvet weight". With the last position alone the answers are about
+some other entry altogether.
+
+**What this says.** What a page was about can be said from the record of a dozen of its
+positions if they are the ones where a sentence or a paragraph closes, and from any
+quarter of it. How many positions matters more than which, the closing ones aside. And the
+writer's account of its own reading has two states only: "empty", when nearly nothing is
+left, and "clearly and completely" for everything from a dozen positions to the whole page.
+It does not report a page it has a twentieth of as partial. This bears on the build Mike
+has named for the next session (notes that stand in for a page): a page's record cut to
+its sentence ends is already such a note, made by the model's own reading, and the model
+treats it as the page.
 
 ## 10. Whose words: an audit of "consciousness" and "introspect" (16:05)
 
