@@ -53,6 +53,9 @@ describe('progression markers: a line to read an entry by', () => {
     expect(progressionLine('Rain again. I feel no hurry about it. None at all.')).toEqual({ marker: 'iFeel', line: 'I feel no hurry about it.' });
     expect(progressionLine('**A list of harbours.** Then more.')).toEqual({ marker: null, line: 'A list of harbours.' });
     expect(progressionLine('')).toEqual({ marker: null, line: '' });
+    // A closing quote left by the sentence before, and emphasis marks inside the line, are not shown.
+    expect(progressionLine('It tests the word "individual." If a forest can share, **where does the tree end and the forest begin?**').line).toBe('If a forest can share, where does the tree end and the forest begin?');
+    expect(progressionLine('"Is anyone ever one thing only?" the page asks.').line).toBe('"Is anyone ever one thing only?');
   });
   it('flattens whitespace and shortens a long line', () => {
     const long = `Is ${'very '.repeat(80)}long?`;

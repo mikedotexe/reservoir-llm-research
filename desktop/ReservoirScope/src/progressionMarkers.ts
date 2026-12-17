@@ -80,7 +80,8 @@ export const progressionMarkers = (text: string): ProgressionMarkers => ({
 });
 
 const tidy = (text: string, limit = 240): string => {
-  const flat = strip(text.replace(rx(`${S}+`, 'g'), ' ')).replace(/^[*_#>\- ]+/, '');
+  // For display: one line, without the closing quote a sentence before it left behind, and without emphasis marks.
+  const flat = strip(text.replace(rx(`${S}+`, 'g'), ' ')).replace(/^["”’')\]]+ +/, '').replace(/\*\*|__/g, '').replace(/^[*_#>\- ]+/, '');
   return flat.length > limit ? `${flat.slice(0, limit - 1).trimEnd()}…` : flat;
 };
 /** The sentence around a position: back to the previous sentence end, on to the next. */
