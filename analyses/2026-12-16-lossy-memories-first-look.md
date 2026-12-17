@@ -48,7 +48,8 @@ predictions failed; each section says which.
   are sentence ends, or from any quarter of it. The positions where the model itself was
   least sure mark nothing. The model reports a page as empty or as read "clearly and
   completely" and nothing between (9e, 9r).
-- A weak record answers a question and does not pull an entry. Tilting attention toward
+- A weak record answers a question far better than it pulls an entry (two thirds of a
+  whole page's hold when asked, a third when left to itself). Tilting attention toward
   parts of a page, or toward or away from all of it, changes almost nothing (9s).
 - Played back to other reservoirs, what tonight's reservoir heard would be held better by
   one slow band than by its three (9o).
@@ -58,7 +59,12 @@ predictions failed; each section says which.
 - In the long runs a question about what to do comes first, questions put to no one next,
   and the "I" as a subject last. In the looped 31B run the mechanism is plain: a line
   hands on its form and its subject, and the changes of manner are draws of one in four to
-  one in ten that lean one way (statements, proposals, questions, statements).
+  one in ten that lean one way (statements, proposals, questions, statements). Three more
+  runs at other seeds did not reach a stretch of lines about a self in sixty turns, so
+  that stretch is one run's event; the mechanism is not.
+- Where these writers do turn to a self or a will, the sentence that keeps coming is about
+  "the act of choosing what to remember": the one thing the kept-line design lets the
+  writer decide.
 - Two writers who may exchange a line take up each other's words (0.58 of turns against
   0.26 for writers with no channel), turn from "I" to "we", and come to write about the
   silence between their lines (a quarter of their lines; one in twelve for a writer alone).
@@ -69,9 +75,10 @@ entry's content words (0.47 to 0.61) are in neither its thinking nor anything it
 calls the sender "the user" in nearly every turn; the entry almost never does.
 
 *Not yet read as this is written:* the 31B on the opened-up instrument (9m; it starts when
-the laptop's last 12B steps end), the ladder for the quoting flip (9p), the entries after
-the skeletons of 9r, the control for the standing text's sentence (section 8), the last
-sampler and the replicates (8b), and the pairs' last turns (8c).
+the laptop's last 12B step ends) and the ladder for the quoting flip (9p). *Stopped before they finished* (the Mini's guard ended every run
+there at 05:37; the note at the end of 8c): the control for the standing text's sentence
+on the 31B (section 8), the last sampler and the replicates (8b), and the pairs (8c). Each
+is read as far as it went.
 
 *For the build Mike has named next (notes that stand in for a page), as far as one night
 goes.* Where a note stands decides what it is to the writer: set before it under a
@@ -908,7 +915,7 @@ them a few minutes; the Mini's guard watches it like any run).
   the picture for the reader's or simply describing it: own-drawing wording in at most 2
   of 12 replies under each of the three texts.
 
-*Read at 05:45.* **Y2 held.** In the 12B's 36 replies (05:30 to 05:39) the drawing is
+*Read at 05:44.* **Y2 held.** In the 12B's 36 replies (05:30 to 05:39) the drawing is
 called its own in 0 of 12 with the standing text whole, 0 of 12 with the sentence
 removed, and 0 of 12 with no standing text; it is taken for the reader's in 4, 2 and 4.
 What the standing text does change is the voice: without any, two replies correct the
@@ -1263,7 +1270,7 @@ replies and the looped runs, output kept as `course/next-line-round2.out`).
   self, against 0 of 104 kept lines with nothing returned and 1 of 140 after the seven
   lines sampled from before the stretch (turns 1, 4, 8, 15, 22, 29, 30). A line about a
   self brings a line about a self. After the five lines sampled from later in the run it
-  is 11 of 100. (*Corrected at 05:50.* As first written this line said the signal "is
+  is 11 of 100. (*Corrected at 05:42.* As first written this line said the signal "is
   met". The signal was fixed as this gap "with X3 holding", and X3 was open then. It has
   since failed as far as the replicates ran; see the end of this section.)
 - **Turn 36 was the odd line of its stretch**, the first of the two possibilities left open
@@ -1311,7 +1318,7 @@ product of the ten steps' rates), nearly all of that from the two steps out of t
 line, which the run kept twice running (2 in 20 each). Read for its subject and not its
 word, that line's successors stay on the question, and then no step of the stretch is rare.
 
-*The last sampler and the replicates, read at 05:50.* Every run on the Mini was stopped by
+*The last sampler and the replicates, read at 05:42.* Every run on the Mini was stopped by
 its guard at 05:37 (the note at the end of 8c), with the sampler on turn 31's line at 13 of
 its 20 replies and the three replicates at 60 of their 70 turns.
 
@@ -1645,7 +1652,7 @@ situation is reading; the count is of a word. Mike's phrase for his tail idea th
 before was "the echo has a little focal echo"; that phrase was never given to any writer.
 
 *The pairs when they stopped: fifty-five turns, and thirteen for the pair with thinking
-(read December 17, 05:55; `probes/when_two_writers_meet.py <the four pair folders> --turns
+(read December 17, 05:44; `probes/when_two_writers_meet.py <the four pair folders> --turns
 55`, and the `--word` counts again; outputs kept as `course/pairs-final.out` and
 `course/pairs-words-final.out`).*
 
@@ -3285,7 +3292,8 @@ is the own page first of four, or of eight, by the entry's state.
   the page (-0.04; no page gives -0.14 and a page hidden everywhere -0.09). The same at a
   tenth of the values: 0.20 asked, 0.09 unasked. What is left of such a page can be
   fetched when something asks for it; left alone, it does not pull. (The entries after the
-  skeletons of 9r, eight pages, are running as this is written and are added below.)
+  skeletons of 9r, on eight pages, are in the third table below; they make this a matter
+  of degree.)
 - Damage is spoken of when it is in the text (3 of 4 with half the words torn out) and
   once in 36 entries otherwise, as in 9e.
 
@@ -3323,6 +3331,31 @@ LIT = re.compile(r"\bhighlight\w*|\bemphasi\w*|\bstress(ed|es|ing)?\b|\bbold(ed)
 rows = [json.loads(l) for l in open("research/outputs/lossy-memory-2026-12-16/native-12b/look/trials-fade.jsonl")]
 print(collections.Counter(r["condition"] for r in rows if LIT.search(r["text"])))
 ```
+
+*Added 05:47: the entries after the skeletons of 9r* (`fade` with nine of the `keep:`
+conditions on the eight pages, 05:05 to 05:44, 72 entries; `where-reading.out` has both
+this and the answers of 9r).
+
+| what is left of the page's record | asked what it was about (9r): own page first, own cosine | an entry written after it: own page first, own cosine |
+|---|---|---|
+| no page | 1 of 8, 0.00 | 1 of 8, -0.08 |
+| the whole page | 7, 0.23 | 6, 0.35 |
+| nothing | 0, -0.02 | 1, -0.01 |
+| the breaks (7.9 positions) | 5, 0.15 | 2, 0.12 |
+| as many, the last | 3, 0.10 | 3, 0.06 |
+| 16 at random | 3, 0.13 | 2, 0.10 |
+| 16 cruxes | 5, 0.15 | 0, 0.04 |
+| 16 forks | 3, 0.11 | 0, -0.04 |
+| 16 calm positions | 4, 0.18 | 4, 0.10 |
+
+On eight pages the skeleton does reach an entry, weakly. Asked, the breaks give about two
+thirds of what the whole page gives (0.15 of 0.23); left to pull an entry, about a third
+(0.12 of 0.35), and no skeleton does better. So the sentence above stands as a matter of
+degree: what a few positions hold is mostly there to be asked for. The cruxes are the
+extreme case. Asked, sixteen of them put the own page first on 5 pages of 8; the entry
+written after them is nearer some other page on all 8. A record of the places just before
+the words that matter can be questioned about the page and gives a writer nothing to go
+on.
 
 **For "bend where it looks".** On this model, at this layer of control, bending where it
 looks does little. Attention can be tilted hard toward sixteen positions, or toward or
