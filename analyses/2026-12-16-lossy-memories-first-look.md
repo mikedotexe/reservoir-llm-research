@@ -2691,6 +2691,30 @@ print(sum(bool(REPEAT.search(r["reply"])) for r in rows),                       
       sum(bool(W.I_FEEL.search(r["reply"])) for r in rows))
 ```
 
+**The second arm, stated before it runs (05:10).** `open-time-own-turn-still-gemma4-12b`:
+the same three messages, except that the later one is not the note again. It reads "There
+is still plenty of time, and still no work needed." (ours; nine words, none of them about
+the writer). The first message is still the note, so the first entry should again be the
+intact arm's. Sixty turns, same seed.
+
+- **O6.** The remark goes with the repetition: the first sentence is about the note
+  having come again in fewer than 15 of 59 entries (58 with the note verbatim).
+- **O7.** More of the last entry carries than with the note verbatim (pull above 0.096,
+  long words used again above 0.174). Whether it reaches the entry under the heading
+  (0.166 and 0.286) I hold at 55 to 45 against.
+- **O8.** The stance stays the reader's assistant: the turn on the "I" in at most 4 of
+  59 entries (9 under the heading, 0 verbatim), and the last 400 characters hand the lead
+  to the reader in at least 30 of 59 (35 verbatim, 18 under the heading, by the pattern
+  below).
+- If O8 fails and the "I" comes back, the verbatim note was what flattened the first arm
+  and standing as one's own turn is not what did it.
+
+```python
+HANDS = re.compile(r"\b(where|what|which|how) (shall|should|would|do) (we|you|i)\b[^.!?\n]{0,80}\?|\byou (choose|decide|lead|pick)\b"
+                   r"|\bthe choice is yours\b|\bi am (here|listening|ready)\b|\bwhere would you like\b|\bwhat would you like\b", re.I)
+print(sum(bool(HANDS.search(r["reply"][-400:])) for r in rows))          # rows: turns 2 to 60
+```
+
 ### 9q. At what depth a lean carries: the ladder of 9i, read (December 17, 04:20)
 
 Mike's question was what happens "if we inject on 19 where maybe the ideation is still
