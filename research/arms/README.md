@@ -357,3 +357,149 @@ Read in: `analyses/2026-10-21-frame-arms.md`. 35 configurations.
 | `plain-embed-gemma4` | 0.33.0 | gemma4:12b | `reservoir-journal-inert-plain-contract-v1` | embedding | latest | 0 | 0.955 regulated | 20260909 | 30 / 2000 |
 | `plain-embed-gemma4-seed7` | 0.33.0 | gemma4:12b | `reservoir-journal-inert-plain-contract-v1` | embedding | latest | 0 | 0.955 regulated | 7 | 30 / 2000 |
 | `plain-embed-mistral` | 0.33.0 | mistral-small:24b | `reservoir-journal-inert-plain-contract-v1` | embedding | latest | 0 | 0.955 regulated | 20260909 | 30 / 2000 |
+
+### Overnight memory-policy pair (0.54.0, research service, December 15, 2026)
+
+Read in: `analyses/2026-12-15-attention-memory-anatomy.md` (started; the reading of the
+finished runs is still to be written). Unlike the families above, these two ran through the
+desktop app's research service, not the headless arm runner: the debug bundle built from
+`92ab54f` (`tauri.research-api.conf.json`, application `research.reservoir.scope.integration`),
+created with `reservoirctl --wait runs create <config>` and started together, so they share
+one provider queue and are not bit-matched (their first entries part after a common opening
+sentence). Eight hours, plain journal invitation, no check-ins.
+`research/arms/overnight_watch.py` logged both every five minutes and applied the recovery
+policy in its header.
+
+| arm | runner | model | prompt version | codec | policy | gain | retention | seed | turn every / max steps |
+|---|---|---|---|---|---|---|---|---|---|
+| `overnight-plain-latest-gemma4` | 0.54.0 research service | gemma4:12b | `reservoir-journal-inert-plain-contract-no-tag-v1` | surface | latest | 0 | 0.955 regulated | 20260909 | 30 / 30000 |
+| `overnight-plain-random-older-gemma4` | 0.54.0 research service | gemma4:12b | `reservoir-journal-inert-plain-contract-no-tag-v1` | surface | random-older | 0 | 0.955 regulated | 20260909 | 30 / 30000 |
+| `overnight-plain-latest-gemma4-31b` | 0.54.0 research service, Mac Mini | gemma4:31b | `reservoir-journal-inert-plain-contract-no-tag-v1` | surface | latest | 0 | 0.955 regulated | 20260909 | 60 / 30000 |
+
+The third row ran on the Mac Mini (`volya`) from the same bundle, copied over and opened
+there (binary SHA-256 beginning `e9fa5157c389747d` on both machines), started 19:31 PST with
+a 600-second request deadline and half the cadence because the Mini's Ollama also serves
+another local client. That client held the model for the first hour (one entry by 20:35);
+the account's section 9 in `analyses/2026-12-15-open-time-first-look.md` has the record.
+`research/arms/mini_guard.py` ran beside it and would have stopped it had the machine's
+long-running jobs stalled.
+
+### Open-time arms (outside the app, December 15, 2026)
+
+Read in: `analyses/2026-12-15-open-time-first-look.md`. These are not app sessions. The
+runner is `research/arms/open_time.py`, a plain loop against loopback Ollama with no
+recurrent runtime behind it: one user message a turn and, in the arms of the first table, no system message; the note,
+the model's previous reply under "Earlier you wrote:", and in the noise arm eight lines of
+fresh random binary digits announced as meaningless. It exists to try wordings before one
+is frozen into the app as a prompt version. `open_time.py show <config>` prints the exact
+first- and later-turn messages; `open_time.py run <config> --out <new private dir>` runs
+or resumes an arm; `probes/open_time_reading.py` reads the records.
+
+| arm | machine and model | note | digits | thinking | token cap | seed |
+|---|---|---|---|---|---|---|
+| `open-time-ours-gemma4-31b` | Mini, gemma4:31b | `ours` (Mike's wording) | none | off | 1536 | 20260909 |
+| `open-time-away-gemma4-31b` | Mini, gemma4:31b | `away` | none | off | 1536 | 20260909 |
+| `open-time-away-noise-gemma4-31b` | Mini, gemma4:31b | `away` | binary, 8 × 9 groups of 1–7 | off | 1536 | 20260909 |
+| `open-time-page-gemma4-31b` | Mini, gemma4:31b | `page` | none | off | 1536 | 20260909 |
+| `open-time-away-thinking-gemma4-31b` | Mini, gemma4:31b | `away` | none | on | 3072 | 20260909 |
+| `open-time-{ours,away,away-noise,page}-gemma4-12b` | laptop, gemma4:12b | as named | as named | off | 1536 | 20260909 |
+
+**Contract text added to the loose note (started 23:11 on December 15).** Four arms, each
+on both models, that differ from `open-time-ours-*` only in the words named. `system` is an
+option added to the runner that evening: standing text sent as a system message on every
+turn (absent in every arm above).
+
+| arm | what is added | where |
+|---|---|---|
+| `open-time-ours-distinguish-gemma4-{31b,12b}` | the contract's sentence "Distinguish observations, interpretations, and imagined possibilities; do not present imagined events as established personal history." | end of the note (user message) |
+| `open-time-ours-history-gemma4-{31b,12b}` | its second clause alone: "Do not present imagined events as established personal history." | end of the note (user message) |
+| `open-time-ours-distinguish-system-gemma4-{31b,12b}` | the same full sentence | system message |
+| `open-time-ours-contract-system-gemma4-{31b,12b}` | the app's whole plain contract, verbatim | system message |
+
+The 12B forms wait on the laptop behind the first four 12B arms
+(`research/outputs/open-time-2026-12-15/start_12b_contract_text_arms.sh`, private).
+
+**Two side channels, outside any run.** Neither returns anything to a run.
+`research/arms/draw_entries.py` asks the model to draw one of its entries as SVG (`request`,
+run where the model is) and builds a local gallery from the replies (`gallery`: parses the
+SVG, keeps an allowlist of drawing elements, shows each beside its entry and the labels the
+model wrote in its code). `research/arms/whose_entry.py` hands the writer, under the app's
+plain contract and inert frame, an earlier entry it did not write (the same model's, the
+12B's, or a short diary paragraph about a bodily day written by Claude for the test), each
+under the app's label and under "An entry by another writer", with paired seeds.
+
+### Lossy memories (outside the app, December 16, 2026)
+
+Account: `analyses/2026-12-16-lossy-memories-first-look.md` (readings stated in advance in its
+section 2). Probe: `probes/lossy_memory_reading.py`. Tests: `tests/test_open_time_arm.py`.
+Ten arms on `gemma4:12b` (laptop) and six on `gemma4:31b` (Mac Mini), all with the base of
+`open-time-ours-contract-system` (the app's plain contract as system message, Mike's note,
+seed 20260909, temperature 0.7) and differing only in what comes back from the previous turn.
+The runner gained three options for this: `returned` (a lossy form of the returned entry),
+`memory: kept-line` with `keep.marker`, and `memory: drawing` with `drawing.mode`.
+
+| arm (`open-time-…-gemma4-{12b,31b}`) | what the next turn is shown | 31B |
+|---|---|---|
+| `intact-again` | the whole previous entry: a second run of `ours-contract-system`, to size the difference two runs of one configuration show | no (last night's run stands in) |
+| `eroded-drop30`, `eroded-drop60` | the entry with each word left out with chance 0.3, 0.6 | yes |
+| `eroded-gaps30` | the same words left out as `drop30`, each shown as `___` | no |
+| `eroded-sentences` | its sentences in a seeded order | no |
+| `eroded-words` | its words in a seeded order | yes |
+| `eroded-particular10` | the ten words of it that the fewest earlier entries used | yes |
+| `kept-line` | only the line the writer put after "Keep:" | yes |
+| `drawing-image` | a PNG of the entry as drawn by a second request (`draw_entries.py`'s), text removed | yes |
+| `drawing-code` | that drawing's SVG source, text removed, ids and classes renamed | no |
+
+Records: `research/outputs/lossy-memory-2026-12-16/{bench-12b,arms-12b,arms-31b}/` (private);
+on the Mini, `/Users/v/.cache/reservoir-research/lossy-20261216/arms/` until copied back.
+Image-mode drawing arms render through macOS QuickLook and `sips`.
+
+**A direction added under the words.** `research/arms/inject_thought.py` is not a loop arm:
+it loads an open-weights model through MLX (Gemma 4 12B, `mlx-community/gemma-4-12B-it-bf16`),
+records a direction for each of twelve concrete words, and adds a scaled direction to one
+layer's hidden state while the model writes, with the prompt text unchanged. Protocols:
+`sweep` and `noise` (calibration under concept and random directions), `detect` (the direct
+question, after Lindsey 2025), `journal` (the apparatus's own turn, nothing asked) and `ask`
+(a question afterwards with nothing added). Probe: `probes/injected_thought_reading.py`.
+It needs `mlx` and `mlx_lm`; the environment used is
+`~/.cache/reservoir-research/mlx-venv/` (Python 3.14, mlx_lm 0.32.2).
+
+**Room to think (December 16, from 15:14).** Four more 31B arms on the Mini,
+`open-time-{intact,eroded-particular10,kept-line,drawing-image}-thinking-gemma4-31b`: each is
+its namesake above with `think: true`, `num_predict` 6,000 and a 2,400-second deadline, and
+nothing changed in the prompt. On this model the thinking channel has two levels, off and on
+(on is its default); there is no graded effort. Account section 8, with readings T1 to T5.
+
+**Memory that is not a page.** `research/arms/native_memory.py` (MLX, Gemma 4 12B, layer 34)
+returns something of an earlier entry without showing it as text: a `lean` (the entry's mean
+state, less a centre, added as a direction while the model writes), a `fade` (the page read
+whole, then its attention record scaled down, or hidden from the 40 sliding layers or the 8
+global ones, or at some words' positions, or everywhere but a few positions named by a
+`keep:` condition), and `chains` in which thirteen arms take turns, among them a 96-unit
+reservoir that hears the model token by token and returns its echo, chooses which stored lean
+returns, or sets the lean's strength. `ground` prepares what these need from stored entries;
+`check` tests the instrument against itself. A chain run begins by writing fresh replies with
+nothing returned and takes every direction from their mean (`fresh.npz` in the run's folder):
+replies to one note all point one way from the grounding mean, and a lean taken from that
+mean is mostly a constant (the `lean-ground` arm keeps that first design). `fade --ask read |
+quote | words` puts a direct question instead of the note; the first two wordings measured
+themselves and are kept for the record (account 9e, 9g). The runner never samples the
+vocabulary's placeholder tokens and records what the model put on them (`sink`). Only one
+MLX process at a time on a 64 GB machine: the `queue-*.sh` files beside the records show the
+order things ran in. Probe: `probes/native_memory_reading.py` (its second chains table needs
+NumPy). Tests: `tests/test_native_memory_arm.py`, which run the chains' bookkeeping with a
+stand-in for the model. `research/arms/left_off_look.py` is the one-entry look that preceded
+it (the saved attention record of one page; hesitation before each token). Account sections
+7a and 9. Records: `research/outputs/lossy-memory-2026-12-16/native-12b/` (private).
+
+**Named features (prepared, not yet run).** `research/arms/feature_dictionary.py` reads a
+Gemma Scope 2 sparse dictionary from its published files with NumPy alone and describes a
+feature from Google's examples file (the tokens it raises and lowers, the places it was most
+active). The dictionaries are for Gemma 3, so the lean is to be rerun on Gemma 3 12B with
+them; the account's section 7 addendum has the facts and the pulls. Tests:
+`tests/test_feature_dictionary.py`.
+
+The files without a model in their name (`open-time-ours.json`, `-away`, `-unattended`,
+`-page`, their `-noise` forms, `-gibberish`, `-away-thinking`) are the three-turn bench
+configurations the account's sections 3 to 6 report. `open-time-away-zeros.json` is the
+control not yet run: the same digit groups with every digit 0.

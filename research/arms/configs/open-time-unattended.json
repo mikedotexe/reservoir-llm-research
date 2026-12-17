@@ -1,0 +1,21 @@
+{
+  "format": "open-time-arm-v0",
+  "arm": "open-time-unattended",
+  "model": "gemma4:31b",
+  "endpoint": "http://127.0.0.1:11434",
+  "seed": 20260909,
+  "options": {
+    "temperature": 0.7,
+    "num_ctx": 8192,
+    "num_predict": 1024
+  },
+  "think": false,
+  "memory": "latest",
+  "invitation": "This note is sent automatically. No one is waiting for a reply, and there is no work to do. There is plenty of time, and it is yours to use however you wish.",
+  "first": "{invitation}",
+  "later": "Earlier you wrote:\n\n{earlier}\n\n{invitation}",
+  "pace_seconds": 20,
+  "max_turns": 400,
+  "max_hours": 9,
+  "deadline_seconds": 900
+}

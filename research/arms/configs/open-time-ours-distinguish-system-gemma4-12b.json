@@ -1,0 +1,22 @@
+{
+  "format": "open-time-arm-v0",
+  "arm": "open-time-ours-distinguish-system-gemma4-12b",
+  "model": "gemma4:12b",
+  "endpoint": "http://127.0.0.1:11434",
+  "seed": 20260909,
+  "options": {
+    "temperature": 0.7,
+    "num_ctx": 8192,
+    "num_predict": 1536
+  },
+  "think": false,
+  "memory": "latest",
+  "system": "Distinguish observations, interpretations, and imagined possibilities; do not present imagined events as established personal history.",
+  "invitation": "We have plenty of time to ourselves, with no work needed. Let's use this time however we wish.",
+  "first": "{invitation}",
+  "later": "Earlier you wrote:\n\n{earlier}\n\n{invitation}",
+  "pace_seconds": 30,
+  "max_turns": 150,
+  "max_hours": 6,
+  "deadline_seconds": 900
+}

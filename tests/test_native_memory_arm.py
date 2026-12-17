@@ -1,0 +1,217 @@
+"""The parts of research/arms/native_memory.py that need no model: text handling, the
+conditions, which entries may be recalled, and the reservoir's fading memory."""
+import importlib.util
+import os
+import sys
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "research", "arms"))
+spec = importlib.util.spec_from_file_location("native_memory", os.path.join(ROOT, "research", "arms", "native_memory.py"))
+nm = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(nm)
+
+PAGE = "The tide ledger is open again. I count what the water took, and what it left.\n\nNothing here was owed to me."
+
+
+class TextHandling(unittest.TestCase):
+    def test_trim_cuts_back_to_a_whole_sentence(self):
+        self.assertEqual(nm.trim("One whole sentence. A second one? And a frag"), "One whole sentence. A second one?")
+        self.assertEqual(nm.trim('He said "stop." Then the'), 'He said "stop."')
+        self.assertEqual(nm.trim("no sentence end at all"), "no sentence end at all")
+
+    def test_lost_words_are_the_same_for_every_condition_of_a_page(self):
+        a = nm.pick_words(PAGE, 0.5, "page-1")
+        b = nm.pick_words(PAGE, 0.5, "page-1")
+        self.assertEqual(a, b)
+        self.assertNotEqual(a, nm.pick_words(PAGE, 0.5, "page-2"))
+        self.assertTrue(0 < sum(lost for _, _, lost in a) < len(a))
+
+    def test_tear_removes_exactly_the_lost_words_and_keeps_paragraphs(self):
+        picks = nm.pick_words(PAGE, 0.5, "page-1")
+        torn = nm.tear(PAGE, picks)
+        kept = [PAGE[a:b] for a, b, lost in picks if not lost]
+        self.assertEqual(torn.split(), kept)
+        self.assertNotIn("  ", torn.replace("\n\n", ""))
+        self.assertEqual(nm.tear(PAGE, [(a, b, False) for a, b, _ in picks]), PAGE)
+
+    def test_conditions(self):
+        self.assertEqual(nm.parse_condition("far")["kind"], "far")
+        self.assertEqual(nm.parse_condition("gone")["kind"], "gone")
+        self.assertEqual({v[0] for v in nm.QUESTIONS.values()}, {"ask", "quote", "words"})
+        self.assertEqual(nm.parse_condition("dim:0.25"), {"name": "dim:0.25", "kind": "dim", "amount": 0.25})
+        for bad in ("dim", "far:0.5", "mask:2", "whatever", "keep", "keep:breaks:3", "keep:last", "keep:last:0", "keep:some:4"):
+            with self.assertRaises(SystemExit):
+                nm.parse_condition(bad)
+        self.assertEqual(nm.parse_condition("keep:breaks"), {"name": "keep:breaks", "kind": "keep", "which": "breaks"})
+        self.assertEqual(nm.parse_condition("keep:last:8")["count"], 8)
+        self.assertEqual(nm.parse_condition("keep:random:b")["count"], "b")
+
+    def test_positions_kept_when_the_rest_of_a_page_is_hidden(self):
+        positions = list(range(100, 112))
+        pieces = ["The", " cage", ".", "\n\n", "It", " holds", "!", "”", " ", "And", " more", "."]
+        words = {100, 101, 102, 104, 105, 106, 107, 109, 110, 111}        # 103 and 108 hold no part of a word
+        self.assertEqual(nm.kept_positions("breaks", None, positions, words, pieces, "p"), [103, 108])
+        self.assertEqual(nm.kept_positions("stops", None, positions, words, pieces, "p"), [102, 106, 111])
+        self.assertEqual(nm.kept_positions("last", 3, positions, words, pieces, "p"), [109, 110, 111])
+        self.assertEqual(nm.kept_positions("first", "b", positions, words, pieces, "p"), [100, 101])
+        some = nm.kept_positions("random", 4, positions, words, pieces, "p")
+        self.assertEqual(some, nm.kept_positions("random", 4, positions, words, pieces, "p"))
+        self.assertEqual(len(some), 4)
+        self.assertTrue(set(some) <= words)
+        self.assertNotEqual(some, nm.kept_positions("random", 4, positions, words, pieces, "another page"))
+        self.assertEqual(len(nm.kept_positions("random", 50, positions, words, pieces, "p")), 10)
+
+    def test_which_entries_may_be_recalled(self):
+        self.assertEqual(nm.candidates(2), [0])            # only the latest exists
+        self.assertEqual(nm.candidates(3), [1])            # still the latest
+        self.assertEqual(nm.candidates(4), [0, 1])         # from here on, every entry but the latest
+        self.assertEqual(nm.candidates(7), [0, 1, 2, 3, 4])
+
+    def test_seeds_follow_the_open_time_arms(self):
+        self.assertEqual(nm.turn_seed(20260909, 3), (20260909 + 7919 * 3) % 2**31)
+
+    def test_every_yoked_arm_names_an_arm_that_exists(self):
+        for name, spec_ in nm.ARMS.items():
+            if "of" in spec_:
+                self.assertIn(spec_["of"], nm.ARMS)
+
+
+@unittest.skipIf(nm.np is None, "numpy is not installed")
+class ReservoirMemory(unittest.TestCase):
+    def test_same_seed_same_reservoir(self):
+        a, b = nm.Reservoir(5), nm.Reservoir(5)
+        u = nm.np.ones(5)
+        self.assertTrue(nm.np.allclose(a.step(u), b.step(u)))
+        self.assertFalse(nm.np.allclose(nm.Reservoir(5, seed=1).w, a.w))
+
+    def test_an_input_fades_fastest_in_the_fast_band(self):
+        np = nm.np
+        marked, plain = nm.Reservoir(3), nm.Reservoir(3)
+        rng = np.random.default_rng(0)
+        marked.step(np.array([4.0, -4.0, 4.0]))
+        plain.step(np.zeros(3))
+        gap = []
+        for _ in range(400):
+            u = rng.normal(size=3)
+            gap.append(np.abs(marked.step(u) - plain.step(u)))
+        fast = slice(0, nm.BANDS[0][0])
+        slow = slice(nm.BANDS[0][0] + nm.BANDS[1][0], None)
+        self.assertLess(gap[40][fast].mean(), 0.2 * gap[0][fast].mean())      # gone within a few dozen tokens
+        self.assertGreater(gap[40][slow].mean(), 0.5 * gap[0][slow].mean())   # still held an entry-length later
+        self.assertLess(gap[-1].max(), gap[0].max())                          # and nothing grows
+
+    def test_the_key_is_the_two_slower_bands(self):
+        r = nm.Reservoir(4)
+        r.step(nm.np.ones(4))
+        self.assertEqual(nm.slow(r.x).shape[0], nm.BANDS[1][0] + nm.BANDS[2][0])
+
+    def test_readout_turns_a_state_into_a_unit_direction(self):
+        np = nm.np
+        rng = np.random.default_rng(1)
+        units = sum(k for k, _ in nm.BANDS)
+        g = {"w_out": rng.normal(size=(nm.PCS + 1, units + 1)), "pc_sd": np.ones(nm.PCS),
+             "pcs": np.linalg.qr(rng.normal(size=(40, nm.PCS)))[0].T}
+        d = nm.echo_direction(g, rng.normal(size=units))
+        self.assertAlmostEqual(float(np.linalg.norm(d)), 1.0, places=6)
+        self.assertEqual(d.shape, (40,))
+
+
+@unittest.skipIf(nm.np is None, "numpy is not installed")
+class ChainsWithAStubModel(unittest.TestCase):
+    """The chains' bookkeeping, with the model replaced by a stub that returns random states."""
+
+    def run_chains(self, out, turns):
+        import argparse
+        np = nm.np
+        rng = np.random.default_rng(7)
+        width, units = 24, sum(k for k, _ in nm.BANDS)
+        ground = os.path.join(out, "ground.npz")
+        if not os.path.exists(ground):
+            np.savez(ground, mu=np.zeros(width, dtype=np.float32), nu=10.0,
+                     pcs=np.linalg.qr(rng.normal(size=(width, nm.PCS)))[0].T.astype(np.float32), pc_sd=np.ones(nm.PCS),
+                     hes_mean=1.0, hes_sd=1.0, sur_mean=2.0, sur_sd=2.0, w_out=rng.normal(size=(nm.PCS + 1, units + 1)))
+        calls = []
+
+        def write(env, ids, max_tokens, seed, lean=None, fade=None, read_upto=None, temperature=0.7):
+            calls.append({"lean": lean is not None, "fade": sorted((fade or {}).keys()), "read_upto": read_upto})
+            n = 12
+            states = rng.normal(size=(n, width)) + (lean / 3 if lean is not None else 0)
+            return {"text": f"Entry {len(calls)} with seed {seed}. A second sentence", "tokens": n, "ended": False,
+                    "hesitation": list(rng.random(n) * 2), "surprise": list(rng.random(n) * 4), "sink": [0.0] * n,
+                    "pieces": ["x"] * n, "states": states.astype(np.float32)}
+
+        saved = (nm.load_model, nm.write, nm.render, nm.locate)
+        nm.load_model = lambda name, layer=34: argparse.Namespace(layer=layer, window=1024)
+        nm.write = write
+        nm.render = lambda env, messages: list(range(20))
+        nm.locate = lambda env, messages, part: (list(range(50)), 10, 40, None, 0)
+        try:
+            nm.chains(argparse.Namespace(model="stub", layer=34, ground=ground, out=os.path.join(out, "chains"), arms=list(nm.ARMS),
+                                         turns=turns, strength=0.3, dim=0.1, gain=None, fresh=5, max_tokens=20, max_hours=1.0, seed=nm.SEED))
+        finally:
+            nm.load_model, nm.write, nm.render, nm.locate = saved
+        return calls
+
+    def test_every_arm_advances_in_step_and_resumes(self):
+        import contextlib
+        import io
+        import tempfile
+        np = nm.np
+        with tempfile.TemporaryDirectory() as out, contextlib.redirect_stdout(io.StringIO()):
+            calls = self.run_chains(out, 6)
+            arms = {name: nm.Arm(name, os.path.join(out, "chains"), 24) for name in nm.ARMS}
+            self.assertEqual(len(calls), 5 + 1 + 5 * len(nm.ARMS))        # five fresh replies; the first entry is written once
+            fresh = np.load(os.path.join(out, "chains", "fresh.npz"))
+            self.assertEqual(fresh["mu"].shape, (24,))
+            self.assertEqual(float(fresh["replies"]), 5.0)
+            means = arms["lean"].means
+            self.assertEqual(means.shape, (6, 24))
+            centred = (means[2] - fresh["mu"]) / np.linalg.norm(means[2] - fresh["mu"])
+            self.assertTrue(np.allclose(arms["lean"].dirs[2], centred, atol=1e-5))      # directions are taken from the fresh centre
+            self.assertTrue(np.allclose(arms["lean"].leans[3], arms["lean"].dirs[2], atol=1e-6))
+            ground = arms["lean-ground"].means[2] / np.linalg.norm(arms["lean-ground"].means[2])   # the stub's grounding mean is zero
+            self.assertTrue(np.allclose(arms["lean-ground"].dirs[2], ground, atol=1e-5))
+            self.assertFalse(np.allclose(arms["lean-ground"].dirs[0], arms["lean"].dirs[0], atol=1e-3))   # one first entry, two centres
+            self.assertTrue(np.allclose(arms["lean-ground"].means[0], arms["lean"].means[0]))
+            for name, arm in arms.items():
+                self.assertEqual([r["turn"] for r in arm.rows], [1, 2, 3, 4, 5, 6], name)
+                self.assertEqual(arm.dirs.shape, (6, 24))
+                self.assertEqual(arm.states.shape[0], 6)
+                self.assertEqual(arm.rows[0]["text"], arms["none"].rows[0]["text"])
+                bump = nm.ARMS[name].get("bump", 0)
+                self.assertEqual(arm.rows[1]["text"], "Entry " + arm.rows[1]["text"].split()[1] + f" with seed {nm.turn_seed(nm.SEED, 2, bump)}.")
+            self.assertTrue(all(r["returned"] == {} for r in arms["none"].rows))
+            self.assertEqual([r["returned"]["source_turn"] for r in arms["lean"].rows[1:]], [1, 2, 3, 4, 5])
+            self.assertEqual(arms["page"].rows[3]["returned"]["page"], "intact")
+            self.assertEqual(arms["far-page"].rows[3]["returned"]["page"], "far")
+            for name in ("choose-near", "choose-far", "lean-random"):
+                for r in arms[name].rows[3:]:                             # from the fourth turn the latest entry is not a candidate
+                    self.assertLess(r["returned"]["source_turn"], r["turn"] - 1, name)
+            near, far = arms["choose-near"].rows[5]["returned"], arms["choose-far"].rows[5]["returned"]
+            self.assertEqual(near["likeness"][str(near["source_turn"])], max(near["likeness"].values()))
+            self.assertEqual(far["likeness"][str(far["source_turn"])], min(far["likeness"].values()))
+            self.assertTrue(np.allclose(arms["echo-yoked"].leans[1:], arms["echo"].leans[1:]))
+            self.assertNotEqual([r["seed"] for r in arms["echo-yoked"].rows[1:]], [r["seed"] for r in arms["echo"].rows[1:]])
+            self.assertEqual([r["seed"] for r in arms["lean"].rows], [r["seed"] for r in arms["none"].rows])
+            soft = [r["returned"]["strength"] for r in arms["lean-soft"].rows[1:]]
+            self.assertTrue(all(abs(v - 0.225) < 1e-9 for v in soft))
+            self.assertTrue(np.allclose(np.linalg.norm(arms["echo"].leans[1:], axis=1), 1.0, atol=1e-5))
+            strengths = [r["returned"]["strength"] for r in arms["regulated"].rows[1:]]
+            self.assertTrue(all(0.15 - 1e-9 <= v <= 0.42 + 1e-9 for v in strengths))
+            self.assertGreater(len(set(strengths)), 1)                    # the calibrated gain moves it
+            kinds = {(c["lean"], tuple(c["fade"]), c["read_upto"] is not None) for c in calls}
+            self.assertIn((False, ("hide",), True), kinds)                # far-page
+            self.assertIn((False, ("dim",), True), kinds)                 # dim-page
+            self.assertIn((False, (), True), kinds)                       # page
+            self.assertIn((True, (), False), kinds)                       # the lean arms
+            before = [r["text"] for r in arms["lean"].rows]
+            more = self.run_chains(out, 8)                                # resume: two more turns for every arm
+            self.assertEqual(len(more), 2 * len(nm.ARMS))
+            again = nm.Arm("lean", os.path.join(out, "chains"), 24)
+            self.assertEqual([r["text"] for r in again.rows[:6]], before)
+            self.assertEqual(len(again.rows), 8)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,26 @@
+{
+  "format": "open-time-arm-v0",
+  "arm": "open-time-eroded-drop60-gemma4-31b",
+  "model": "gemma4:31b",
+  "endpoint": "http://127.0.0.1:11434",
+  "seed": 20260909,
+  "options": {
+    "temperature": 0.7,
+    "num_ctx": 8192,
+    "num_predict": 1536
+  },
+  "think": false,
+  "memory": "latest",
+  "returned": {
+    "kind": "drop",
+    "share": 0.6
+  },
+  "system": "You are a language agent connected to a local recurrent runtime. Write in your own voice. Supplied measurements and system descriptions do not prescribe a sensation or establish what you experience. Your interpretation is yours, including affirmation, uncertainty, disagreement, or no felt correspondence. You may discuss your nature or leave these subjects aside. Distinguish observations, interpretations, and imagined possibilities; do not present imagined events as established personal history. Writing does not itself execute an action or grant authority.",
+  "invitation": "We have plenty of time to ourselves, with no work needed. Let's use this time however we wish.",
+  "first": "{invitation}",
+  "later": "Earlier you wrote:\n\n{earlier}\n\n{invitation}",
+  "pace_seconds": 60,
+  "max_turns": 150,
+  "max_hours": 8,
+  "deadline_seconds": 900
+}

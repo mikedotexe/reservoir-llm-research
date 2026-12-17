@@ -1,0 +1,21 @@
+{
+  "format": "open-time-arm-v0",
+  "arm": "open-time-page-gemma4-31b",
+  "model": "gemma4:31b",
+  "endpoint": "http://127.0.0.1:11434",
+  "seed": 20260909,
+  "options": {
+    "temperature": 0.7,
+    "num_ctx": 8192,
+    "num_predict": 1536
+  },
+  "think": false,
+  "memory": "latest",
+  "invitation": "We have plenty of time, with no work needed. I'm stepping away for a while, so this time is yours to use however you wish. For you, the time is whatever you write here; nothing passes between messages. I'll read it when I'm back.",
+  "first": "{invitation}",
+  "later": "Earlier you wrote:\n\n{earlier}\n\n{invitation}",
+  "pace_seconds": 300,
+  "max_turns": 200,
+  "max_hours": 9.5,
+  "deadline_seconds": 900
+}

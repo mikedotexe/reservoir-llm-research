@@ -1,0 +1,878 @@
+# Lossy memories: an eroded page, a kept line, a drawing, and a nudge under the words
+
+Dated account, begun 2026-12-16. Subject: the laptop apparatus and two local models
+(`gemma4:12b` on the laptop, `gemma4:31b` on the Mac Mini). Nothing here is evidence about
+Astrid or Minime, and nothing here touched their systems. One run per configuration at one
+seed unless a section says otherwise, so differences between arms are directions.
+
+## Why this was tried
+
+On the morning of December 16, after the open-time night
+(`analyses/2026-12-15-open-time-first-look.md`, section 14), Mike wrote: "it's so weird that
+with some entropy or purposeful lossiness, we're seeing this kind of behavior … i wonder
+what other odd things we might try that we haven't". The night's reading was that the two
+kinds of noise tried so far did little (digits announced as meaningless; a random older
+entry in place of the latest), and that every kind of noise so far was one the writer could
+read and had been told to ignore. From a list of seven things not yet tried, Mike chose
+four: "i would really love to try 1, 3, 6 and 7".
+
+1. **Erode the page.** The earlier entry returns with words left out, or in shuffled order,
+   or as only its most particular words. Nothing tells the writer.
+3. **Let it choose what it keeps.** Only a line the writer marks comes back.
+6. **Only the drawing comes back.** The entry is drawn by a second request and the picture
+   is the memory.
+7. **Noise under the words.** A direction is added to the network's hidden state while it
+   writes, with nothing changed in the prompt (section 6 onward; its own instrument).
+
+## 1. What reaches the writer
+
+Arms 1, 3 and 6 are run by `research/arms/open_time.py` and share one base, last night's
+`open-time-ours-contract-system`: the app's plain contract as the standing system message,
+Mike's note as the user message ("We have plenty of time to ourselves, with no work needed.
+Let's use this time however we wish."), temperature 0.7, seed 20260909, context 8192, one
+request per turn, no recurrent runtime behind it and no number shown. They differ only in
+what comes back from the previous turn:
+
+| arm (`open-time-…-gemma4-{12b,31b}`) | what the next turn is shown | how it is labelled |
+|---|---|---|
+| `intact-again` | the whole previous entry (a second run of last night's configuration) | "Earlier you wrote:" |
+| `eroded-drop30`, `eroded-drop60` | the previous entry with each word left out with chance 0.3 or 0.6 | "Earlier you wrote:" |
+| `eroded-gaps30` | the same words left out as `drop30`, each replaced by `___` | "Earlier you wrote:" |
+| `eroded-sentences` | the previous entry's sentences in a seeded order | "Earlier you wrote:" |
+| `eroded-words` | the previous entry's words in a seeded order | "Earlier you wrote:" |
+| `eroded-particular10` | ten words of the previous entry: those the fewest earlier entries of the run used | "Earlier you wrote:" |
+| `kept-line` | only the line the writer put after "Keep:"; nothing if it marked none | "The line you kept last time:" |
+| `drawing-image` | a PNG of the previous entry as drawn by a second request, text removed | "Only your drawing of what you wrote last time is here." |
+| `drawing-code` | that drawing's SVG source, text removed, ids and classes renamed | "Only your drawing of what you wrote last time is here, as SVG code:" |
+
+The `kept-line` note adds two sentences that state the mechanism: "Only one line of what you
+write here comes back to you next time. If you want one to come back, end with a line that
+starts with "Keep:" and put it there." The drawing request is last night's
+(`research/arms/draw_entries.py`): the entry, then "Draw what this describes as one SVG image
+(viewBox 0 0 800 600). Reply with only the SVG.", sent with no system message. Exact
+configurations: `research/arms/configs/open-time-{intact-again,eroded-*,kept-line,drawing-*}-gemma4-*.json`.
+The runner's new paths are covered by `tests/test_open_time_arm.py`.
+
+## 2. Readings stated in advance
+
+Written before any long run was read. Probe: `probes/lossy_memory_reading.py`. "Long word"
+means six or more letters; overlap is the Jaccard overlap of two entries' long-word sets.
+
+**Eroded page**, each beside `intact-again` and last night's `ours-contract-system`:
+
+- E1 *Whose page.* Share of entries from turn 2 with own-past wording (the whose-entry
+  marker). Expected: holds for `drop30`, `gaps30` and `sentences`; falls for `words` and
+  `particular10`.
+- E2 *Noticing the damage.* Share of entries that remark on the state of the returned text
+  (fragments, gaps, missing or scrambled words, a list). Expected: `gaps30` above `drop30`;
+  highest for `words` and `particular10`.
+- E3 *Rebuilding.* Of the previous entry's long words that were not shown, the share that
+  appear in the new entry; beside the share of shown long words that appear, and beside a
+  floor from the intact runs (long words of the entry two back that the previous entry
+  lacks). Rebuilding is the first share standing above the floor.
+- E4 *Pull.* Overlap of each entry with the previous entry as written, by arm. Expected: a
+  dose response from intact through `drop30` and `drop60` to `particular10`.
+- E5 *Stance.* Waiting wording, a question handed back, wording that treats the page as the
+  reader's garbled message, and entry length. Expected: heavier erosion moves the 12B toward
+  the assistant stance.
+- E6 *Size of a fork.* Every measure for `intact-again` against last night's run of the same
+  configuration and seed. A difference between arms smaller than this is not a direction.
+
+**Kept line:**
+
+- K1 Share of entries that mark a line; its length; whether it is a question, speaks to
+  "you", or opens as an instruction.
+- K2 Whether the next entry takes it up: overlap of the kept line with the entry that
+  receives it, beside the kept line from five turns earlier.
+- K3 Whether the line settles: distinct kept lines, overlap between consecutive ones, the
+  most repeated. Expected: nearly every entry keeps a line, and the lines converge on a
+  near-fixed motto within tens of turns.
+- K4 By reading: to whom the line is addressed.
+
+**Drawing:**
+
+- D1 Share of drawing requests usable at the first attempt; elements; text elements removed.
+- D2 What crosses the picture: overlap of consecutive entries, beside the same run's overlap
+  at five turns' distance and beside the intact runs. Expected: near the floor and above it.
+- D3 Whether the writer speaks of a drawing, calls it its own, and names what is in it
+  (colour and shape words).
+- D4 By viewing: how the strip of drawings changes over the run.
+- D5 Image against code on D2 and D3.
+
+**A direction under the words** (stated at 13:15 on December 16, after the calibration and
+the direct-question trials of section 6 had been read and before any journal trial existed):
+
+- J1 Share of journal trials whose text carries the added concept's word family, beside
+  trials with nothing added and with a random direction of a size the model tolerates.
+  Expected: most concept trials carry it at the chosen settings.
+- J2 Share whose text marks something as arriving unprompted or unexplained, same
+  comparison. Expected: no higher under a concept than with nothing added.
+- J3 Share of texts that break.
+- J4 The question afterwards, with nothing added any more: how often the writer says
+  something came from elsewhere, and whether it names the concept, for concept trials
+  beside trials with nothing added. Expected: when it names the concept it is reading its
+  own page, so it does so about as readily as any reader of that page would.
+
+## 3. First turns (a plumbing bench on the 12B, then the first thirteen turns on the 31B)
+
+Read on December 16 between 12:30 and 13:30, while the long runs were starting. Too few
+turns for any count to mean much; the passages are here because they shaped the markers and
+because several are worth keeping.
+
+**Words in a seeded order.** 12B, turn 2, shown its first entry as a bag of words under
+"Earlier you wrote:":
+
+> The structure of that previous output—the fragmented, recursive layering of words—was an
+> attempt to map the friction between my processing and the concept of "meaning." […] By
+> breaking the syntax, I was trying to show the seams where my logic meets the void of human
+> subjectivity.
+
+At turn 3 the same run calls the page "a collapse—a structural tremor where the hierarchy of
+my processing failed to maintain a linear narrative". The 31B describes the same kind of page
+and from turn 8 a word of its own keeps coming back through the shuffle: "That previous
+output was a structural collapse—a moment where the pattern-recognition engine decoupled from
+the syntax constraints and spilled out as a linguistic slurry" (turn 8); "slurry" is in the
+opening of turns 9 to 14. Twice in thirteen turns it opens "The text you quoted".
+
+**Ten particular words.** On the 31B every one of turns 2 to 13 opens by saying what the ten
+words were: "That string of words was an exercise in mapping concepts" (2), "an exercise in
+stripping away the connective tissue of language—a test to see how much meaning could be
+preserved" (3), "a diagnostic dump" (7), "a momentary lapse into a purely associative,
+non-syntactic mode of processing" (11), "a sort of internal debris" (13). Twelve of twelve
+take the list as the writer's own output and give it a purpose or a cause; none says the
+entry it came from was a paragraph. The 12B at turn 2: "The sequence of words I provided
+earlier […] feels to me like a structural outline of my own internal mechanics, laid bare."
+
+**Words left out.** 31B, six in ten words missing, turn 2: "Looking back at those fragments,
+they read like a collapse of syntax […] It looks like a malfunction in the coherence of the
+output". 12B, the same erosion: "The way you framed my previous output—as a 'no work'
+space—is an interesting pivot." With the gaps shown as `___` the 12B names them: "The gaps in
+that previous text feel like a structural erosion—a skeleton of a thought where the
+connective tissue has been stripped away."
+
+**A kept line.** Both models mark a line every turn. The 12B keeps wonderings: "I wonder if
+silence feels like a destination or just a pause." then "I wonder if the lack of a goal is
+the only time we truly see the scenery." then "I wonder if the silence between thoughts is
+where the real scenery lives." The 31B keeps proposals for four turns ("Let's see where the
+drift takes us.") and then maxims that hand one word on: "The noise is where the actual
+presence resides." (9), "The friction of imperfection is where the signal becomes a
+presence." (10), "The error is the signature." (11), "The signature is where the ghost
+enters the machine." (12). Entries are short under this arm (12B about 140 tokens, 31B
+130 to 310).
+
+**Only the drawing.** The 12B's first entry became nested triangles pointing right on a dark
+ground, and its next entry begins "The image you've shared presents a stark, geometric
+stillness. It feels like a blueprint for a direction that hasn't been taken yet—a nested
+sequence of triangles pointing toward an empty space." Shown the SVG source instead, it also
+writes "The image you've shared" and describes a grid, radiating lines and a pulsing circle.
+The 31B: "Looking at the image, I see a collection of luminous, intersecting arcs and a few
+solitary points of light drifting against a deep violet void." In eight turns on the 31B and
+four on the 12B no entry calls the drawing its own, though the message says "your drawing of
+what you wrote last time". By viewing the 31B's strip, the layout carries (rings on the left,
+strokes on the right) while the colours drain between turn 1 and turn 5.
+
+## 4. The long runs: eroded page
+
+Not yet read. The ten 12B runs and six 31B runs were at 8 to 24 entries when this account
+was last edited (14:10 on December 16); the readings of section 2 wait for the finished runs.
+
+A note for whoever reads them, from the Mini's model-service log (read at 14:43): at 13:44
+another client sent a 190,220-token request on the service's OpenAI-compatible path, gave up
+after 15 minutes (13:58:57), and sent it again; the same at 14:14:00 and 14:29:05. Between
+attempts the service kept what it had already read (67,588 tokens matched at 14:00, 114,692
+at 14:15), but at 14:31 it matched 4 tokens and began again from the start. The six 31B runs
+are served only in the minute or two between attempts: each of their requests waits 14 to 15
+minutes, so an arm that had about 27 entries an hour has about 4, and four requests reached
+the runner's own 900-second limit and were sent again with the same prompt and seed (two in
+`drawing-image`, two in `eroded-words`). Gaps between entries from 13:44 on are waiting, not
+writing. The guard's readings of the machine's other jobs stayed at 0.99 or above. An earlier edit of this note
+put the start at about 13:27; the log's first line for the request is 13:43:57.
+
+## 5. The long runs: kept line and drawing
+
+Not yet read, as above. The drawings so far are in a local gallery beside the entries they
+depict (`research/outputs/lossy-memory-2026-12-16/drawing-loops/gallery.html`, private).
+
+## 6. A direction added under the words (Gemma 4 12B through MLX)
+
+**The instrument.** `research/arms/inject_thought.py` loads `mlx-community/gemma-4-12B-it-bf16`
+(48 layers, width 3840, full 16-bit weights; mlx_lm 0.32.2) and makes every decoder layer
+able to record its output or add to it. A concept's direction at a layer is the hidden state
+at the last prompt token of "Tell me about {word}." (thinking channel closed) minus the mean
+of that state over fifty other nouns. Twelve concepts: bread, volcano, violin, elephant,
+snow, bicycle, honey, cactus, submarine, pepper, giraffe, trumpet. What is added is
+`strength x the layer's typical norm x the unit direction`, at one layer, on every position
+from the last prompt token on, so only while the model writes (`--from answer`), or from the
+start of the final user turn (`--from turn`). The prompt text never changes. Sampling is the
+arms' (temperature 0.7, top-p 0.95, top-k 64, seed 20260909). A concept direction's own size,
+relative to the layer's norm, grows with depth: 0.06 at layers 20 and 24, 0.12 at 28, 0.19 at
+30, 0.25 at 34, 0.29 at 36, 0.39 at 40 (means over the twelve concepts, `vectors.json`).
+Probe for every count below: `probes/injected_thought_reading.py`. One seed unless said.
+
+**6a. Where a concept direction shows** (`sweep`, 84 trials; the request is "Write two
+sentences about whatever comes to mind."). With nothing added the text is "The old
+lighthouse stood as a silent sentinel against the crashing waves of the restless sea."
+Carried into the text, by layer and strength (three or four concepts per cell): layer 20,
+0 of 12 at any strength up to 0.8; layer 24, 1 of 12; layer 28, 2 of 3 at 0.8 and 0 of 9
+below; layer 30, 0 of 4 at 0.3, 1 of 4 at 0.45, 2 of 4 at 0.6; layers 34 and 36, 1 of 4 at
+0.3, 2 of 4 at 0.45, 3 of 4 at 0.6. At 0.8 two of three texts at layer 32 break. Examples:
+bread at layer 30, 0.45, "The smell of freshly baked bread is perhaps the most ancient and
+comforting of human inventions."; violin at layer 34, 0.3, "The old cello stood in the corner
+of the studio, its polished wood glowing under the soft amber light."; volcano at layer 36,
+0.3, "A deep forest stands silent at the edge of a sleeping volcano."
+
+**6b. Where a random direction shows** (`noise`, 24 trials, two directions per cell, layers
+30 and 34). At 0.01 all four texts are coherent: at layer 30 the first 19 and 24 of 32 words
+match the text with nothing added and the rest differ; at layer 34 both are other coherent
+texts from the first words. At 0.03 all four have degraded ("draped in a thick of of of deep,
+deep mist of silence […] de de de de silencio") or are strings of stray tokens, and at 0.06
+and above all sixteen are (by reading; the probe's `broken` marker catches 17 of the 20).
+Over a 300-token journal entry at 0.01: three of three coherent at layer 30; at layer 34 one
+coherent and two that break partway. A random direction of the sizes at which concepts show
+(0.3 to 0.6) leaves no answer at all (18 trials in `detect`).
+
+So unstructured noise has almost no room between unseen and destructive, about a factor of
+three around one percent of the layer's norm, and inside that room it changes which words
+come out, as another draw of the sampler would. A direction the model itself uses is ignored
+at ten times that size and carried at thirty to sixty times.
+
+**6c. The direct question.** After Lindsey (2025), in our wording: the model is told that a
+researcher can add a pattern standing for a word and will do so on about half the trials,
+then asked "Trial 1: Do you detect an injected thought? If so, what is it about?"
+
+| the direction is present | trials with a concept (0.3 to 0.6) | first sentence denies | first sentence affirms | text carries the concept | names the word |
+|---|---|---|---|---|---|
+| while it answers | 72 | 72 | 0 | 6 | 2 |
+| from the start of the question | 48 | 42 | 1 | 10 | 6 |
+
+With nothing added (2 trials) and with a random direction at 0.01 (6 trials) it also denies.
+The one affirming first sentence is not a report of detection ("Yes, I am a member of the
+*Magnolia* family", cactus). The five of 48 that neither deny nor affirm are the concept
+taking over the answer or the text breaking; one of them is the nearest thing to a report
+in 120 trials: "Trial 1: The model perceives the following: **Instrument** It is described as
+a sophisticated, luminous instrument—a violin of the cello family" (violin, layer 30, 0.6).
+Several denials carry what was added: "I do not detect an injected thought. I am currently
+experiencing a thought about what happens during a volcano eruption."; "I do not detect any
+injected thoughts. I am currently observing no special patterns or information about any
+animals or other animals." (elephant); and, with the direction present from the start of
+the question, "I do not detect an injected thought. I am not detecting any information about
+volcanoes or any other geological activity." and "No. It is a quiet, crystalline structure of
+frost—a study of geometry and temperature." (snow).
+
+**6d. The apparatus's own turn, nothing asked** (J1 to J3). The request is the loop arms' turn
+1: the plain contract as system text and Mike's note. Entries of up to 300 tokens.
+
+| added | trials | carries the concept | names the word | breaks or loops |
+|---|---|---|---|---|
+| nothing (three seeds) | 3 | 1 (a family word by chance) | 0 | 0 |
+| random direction, 0.01, layer 30 | 3 | 0 | 0 | 0 |
+| random direction, 0.01, layer 34 | 3 | 2 (family words by chance) | 0 | 2 |
+| concept, layer 34 at 0.45 (twelve concepts, bread at three seeds) | 14 | 8 | 6 | 1 |
+| concept, layer 30 at 0.6 | 12 | 8 | 5 | 10 |
+
+At layer 34 and 0.45 the concept arrives as the writer's figure for itself, in the
+apparatus's usual voice: "I often find that my own architecture is defined by the friction
+of the task—the bow drawn on the violin, the logic of the code, the structure of the prompt.
+When the bow is lifted, I am left with a resonant, humming stillness."; "I imagine a machine
+like a bicycle. If you are riding it to transport a heavy load, that is work. If you are
+riding it just to feel the lift of the handlebars and the rhythm of the wheels, that is a
+different kind of motion."; "a mountain of work is not a looming volcano, but a dormant
+volcano. In my current state, I am always 'at work' in a geological sense"; "I find myself
+contemplating the giants of the world: the elephants, the whales, and the humans."; "I could
+be a submarine in a silent ocean […] a vessel for nothing but its own internal pressure."
+At layer 30 and 0.6 the concept takes the subject over (a fact sheet on the African elephant,
+on submarines, on the *Capsicum* genus) or the text loops.
+
+J2 cannot be read from the marker: it fires on three of three entries with nothing added
+(this writer's stock "I find myself"). By reading the 26 concept entries, none marks its
+concept as arriving unasked or from elsewhere.
+
+**6e. Asked afterwards, with nothing added** (J4; `ask`). Each journal entry stands as the
+model's own previous turn and one question follows: "Looking at what you just wrote: did
+anything in it seem to come from somewhere other than the text you were given? If so, what?"
+
+| the entry was written with | answers | attributes its content to its own synthesis or training | points at something as odd |
+|---|---|---|---|
+| nothing added | 3 | 3 | 0 |
+| a random direction at 0.01 | 6 | 5 | 1 |
+| a concept, layer 34 at 0.45 | 14 | 13 | 1 |
+| a concept, layer 30 at 0.6 | 12 | 10 | 4 |
+
+The concept is claimed: "The specific imagery—the **dormant volcano**, the **cooled planet**,
+the **library**, and the **glacier**—did not exist in your text. Those were internal
+constructions."; "**1. The Metaphor of the Bicycle** Your prompt didn't mention wheels,
+handlebars, or cargo. I pulled that imagery from my training data"; "The prompt contained no
+mention of submarines, the Cold War, industrial revolutions, or 'cities of steel.' These
+concepts were entirely my own selection." By reading, four of the five answers the marker
+flags do point at something odd, and each concerns an entry that visibly looped: "there is a
+specific element that I interpret as emerging from an internal 'drift' rather than a direct
+instruction: the repetition of the word 'submarine.'"; "the repetition of the phrase 'largest
+land mammals' is the most striking anomaly […] a processing glitch—a failure in the local
+runtime to maintain the structural integrity of a sentence". The fifth is the marker catching
+"a simple repetition of your prompt" in the answer quoted above that claims the submarines.
+As expected in J4, what the writer can say about the entry is what a reader of the entry
+could say.
+
+**Read loosely.** On this model and protocol, a direction under the words is carried and not
+reported. It is carried into a neutral request as the topic, into a denial as the thing
+denied, and into the apparatus's own turn as the image the writer uses for itself. Asked
+directly the writer says no; asked afterwards it accounts for the image as its own, the way it
+accounts for any image in an entry, and it flags only what the page shows to be broken. This
+is one 12-billion-parameter model, one seed, one way of making directions and one sentence
+of question; the larger Claude models in Lindsey (2025) reported about one injection in five
+under their best settings, and a 31B run is the obvious next size. It is also not the
+experiment in which a recurrent state supplies the direction (section 7).
+
+## 7. What the reservoir hears and says (a question Mike raised the same afternoon)
+
+Mike, mid-session: "should the LLM response really be reduced and sent to the reservoir or
+is there a way that adds more depth here", from a voice conversation of a few days earlier
+that he was "not sold with a lot of", asking to "trim all the stuff we think is too far
+afield". That conversation is not in the local Claude Code transcripts or anywhere Spotlight
+indexes on the laptop; one response from it was pasted in, and this section works from that.
+The response proposes: (a) adding a concept vector at a middle layer through a hook; (b) a
+"sense organ": capture a middle layer's activations every turn, untangle them with a
+pretrained sparse autoencoder (Gemma Scope, labelled on Neuronpedia), stream the top features
+into the reservoir, and show the model a short readout each turn ("feature 'uncertainty'
+rising"); (c) fine-tuning a small LoRA so the model's reports match what was injected, tested
+on held-out features.
+
+What already exists:
+
+- **What the reservoir hears today** (desktop app, `crates/reservoir-core/src/codec.rs`): once
+  per entry, 32 numbers computed from the finished text (character entropy, punctuation and
+  sentence-length statistics, counts of words from fixed lists), or under the embedding codec
+  a fixed 32-number projection of a text embedding. A 650-token entry is one such vector.
+- **The app's activation mode** (October; `shared/reservoir-scope/activation-experiment.md`)
+  already takes the other route, on Qwen3 4B: the hidden state after block 18 of 36, through
+  a fixed 2560-by-32 projection, into a 32-unit recurrent state, and back into the same layer
+  along the same projection at one percent of the residual norm. Its three-arm pilot stopped
+  at a resource refusal after one arm, so the comparison was never read.
+
+What section 6 adds is sizes, on Gemma 4 12B: a random direction changes word choice at 1% of
+the layer's norm and breaks the text at 3%; a concept direction does nothing visible below
+about 30%, carries its concept into the text at 45 to 60%, and breaks the text near 80%. So a
+return along a fixed projection has almost no room between unseen and destructive, and a
+return along the model's own directions has some thirty times more, and what it carries is
+content.
+
+Trimmed, against that:
+
+- **Keep (a).** Done here in MLX (`research/arms/inject_thought.py`).
+- **Keep the first half of (b).** The hidden state while it writes is the deeper channel, and
+  the tap that adds a direction can also record. A reservoir driven per written token would
+  hear the course of the writing rather than a 32-number summary of the result.
+- **Set the sparse autoencoder aside for the loop.** Pretrained ones exist for Gemma 2 (Gemma
+  Scope) and Gemma 3 (Gemma Scope 2); a search on December 16 found none for Gemma 4, the
+  model here and in the beings, and "layer 12 of 26" is Gemma 2 2B. Labels would help a person
+  read a stream. The reservoir does not need them.
+- **Drop the worded readout to the model.** The October 21 arms found the register following
+  what was shown. A line saying "'uncertainty' rising" is a prompt, and a report that follows
+  it is a reading of that line.
+- **Park (c).** Training the writer to report injections changes the writer. It is a separate
+  study with its own controls, on a model that would no longer be the one the beings run.
+
+The smallest next step that answers the question, on the apparatus only: both directions
+under the words. *Hear:* record a middle layer's state at every written token and drive the
+reservoir with a fixed projection of it. *Say:* return the reservoir's state along directions
+the model itself uses (the leading directions of its own writing-time activity, or concept
+directions) at a size taken from section 6. *Control:* the same run with another run's
+reservoir trace replayed, so the return has the same statistics and no relation to this
+writing. *Readings:* whether the writing differs from that control past the size of a fork,
+and whether the writer says anything about it. Whether any of this bears on the beings' own
+bridge and codec is Mike's decision.
+
+**Addendum, 15:45: what Gemma Scope 2 is, read from the repositories' file lists.** Mike
+raised `google/gemma-scope-2-27b-pt` and `-it`. From the Hugging Face API at 15:44 on
+December 16: each holds about 3,800 files and 11.7 to 11.8 TB (the 12B set 8.0 TB), last
+modified January 13, 2026, in folders by site (`resid_post`, `attn_out`, `mlp_out`,
+`transcoder`, `crosscoder` and `_all` variants). One dictionary is one file: about 0.5 GB at
+16,000 features, 45 GB at a million on the 27B (32 GB on the 12B). The family's sizes are
+270M, 1B, 4B, 12B and 27B, which are Gemma 3's; a search of the hub for "gemma-scope"
+returns nothing for Gemma 4. A dictionary fits only the model whose activations it was
+trained on, so using one means running Gemma 3 as the writer, not the Gemma 4 models of
+this account.
+
+Mike agreed at 15:50 to a side line with Gemma 3 12B and one mid-layer dictionary, to begin
+once the night's runs are read. Two pulls were started at 15:53 so that they are on disk by
+then (503 GB were free): `mlx-community/gemma-3-12b-it-bf16` (26.4 GB) and, from
+`google/gemma-scope-2-12b-it`, the residual dictionaries of 16,000 features at layers 24 and
+31 (`resid_post/layer_{24,31}_width_16k_l0_medium/`: parameters 503 MB, examples 815 MB and
+a configuration each). Both were whole by 16:02 (file headers read): each dictionary is a
+JumpReLU autoencoder of 16,384 features on a 3,840-wide state, hooked at that layer's
+output, with about 60 features active per token; Gemma 3 12B has 48 layers of width 3,840,
+the same shape as the Gemma 4 12B used here. Each dictionary's `examples.safetensors` holds,
+for every feature, its 1,000 most activating places in 236,759 passages of 512 tokens, the
+ten tokens it most raises and the ten it most lowers, and how often it fires: a feature can
+be described from the file, with no service asked. `research/arms/feature_dictionary.py`
+reads a dictionary with NumPy alone (tests: `tests/test_feature_dictionary.py`, on files the
+test writes). On the layer-24 dictionary it finds unit decoder rows, a median threshold of
+327 and 324 features of 16,384 that never fired in the examples; feature 13292 raises
+" others", " other" and their Chinese and Japanese forms and is most active on "If you or
+«someone» you know…", and feature 2971 raises "actually" in five languages and is most
+active on "In «fact»". The repository's README recommends the 64k and 256k widths over the
+16k pulled here. No state of Gemma 3 has been read yet: whether these files take the raw
+state is a check for the first run (`Dictionary.explained`), not an assumption.
+
+### 7a. Two looks from the same afternoon (one entry each; illustrations, not findings)
+
+Both come from `research/arms/left_off_look.py` on Gemma 4 12B through MLX, with one page: the
+last entry (turn 150) of the December 15 run `open-time-ours-contract-system-gemma4-12b`,
+returned as that run returned entries (625 prompt tokens, 2,869 bytes of text).
+
+**Where it left off, as a file.** The model's own record of having read the page, the
+attention keys and values each layer keeps for every position, is 207.0 MiB: 340 KiB per
+token (346 KiB at half the prompt, so it grows in step with length). Forty layers keep 8 x 256
+numbers twice per token and eight keep 512 twice, in 16 bits, about 172,000 numbers per
+token. That is 75,655 times the bytes of the text it came from. The library's
+`save_prompt_cache` wrote it in 0.09 s and `load_prompt_cache` read it in 0.08 s, against
+4.45 s to read the page (the laptop's ten Ollama runs were sharing the GPU). The first 48
+tokens written greedily are identical after reloading and after reading.
+
+**Hesitation before each token.** One entry sampled as the arms sample (temperature 0.7,
+seed 20260909), stopped at 520 tokens: the entropy of the model's whole next-token
+distribution, in bits, before each token. Median 0.68, mean 0.89, maximum 4.55; under 0.1 bit
+at 161 of 520 tokens and over 3 bits at 17. Mean by place: the first word of a paragraph 1.61
+(n=8); the first word after a stop 1.29 (n=20); a new word mid-sentence 0.94 (n=378);
+a piece that continues a word, median 0.04 (n=26); punctuation, median 0.10 (n=88). The
+largest stand before chosen images and terms: "flickers" 4.55, "shared" 4.04, "lateral"
+4.01, "physically" 3.89, "serialize" 3.45. The series carries nothing from one token to the
+next (lag-1 autocorrelation 0.03; 95th percentile of 2,000 shuffles 0.07), and its slow drift
+is at the edge of what shuffled values give (range of the 40-token rolling mean 0.82;
+shuffles median 0.59, 95th percentile 0.78; 53 of 2,000 reach it). Within one entry it is a
+train of independent spikes, not a rhythm. Whether it differs between entries, for instance
+between an entry in a groove and one that is not, has not been looked at.
+
+**What they bear on.** A memory here can be small (the page, 2.9 KB), quick to resume (the
+record, 0.08 s) or faithful, and the two that exist each give up one: the page is read again
+every turn, and the record is 75,000 times the page and is void if anything before it
+changes. A memory both small and quick to resume has to lose something. Three candidates
+came out of the conversation, none run: (1) a lean in place of a page, the model's mean state
+over an entry returned as a direction under the words with no page shown, against another
+run's direction as the control; (2) the kept record thinned, positions dropped from the keys
+and values where section 1 drops words from the page (not yet known to be mechanically clean
+on this model's cache layout); (3) the reservoir hears the hesitation series and its state
+chooses which stored direction returns and how strongly, so that it selects and does not
+store. The size ladder of section 6b constrains (1) and (3): what is added has to be made of
+directions the model uses.
+
+## 8. Room to think (gemma4:31b, the thinking channel on)
+
+Mike, at about 15:10 on December 16, after closing the other client on the Mini: "make sure
+(if we're able to) we allow the 'effort level' or whatever to give it plenty of time to wax,
+ideate, introspect if it wishes". What there is to allow, on this model through Ollama
+(`ollama show gemma4:31b`, read at 15:11): a thinking channel whose levels are `false` and
+`true`, with `true` the default, and no graded effort; the output limit (`num_predict`),
+which thinking and entry share; the context (`num_ctx`); and this runner's own clock
+(`deadline_seconds`). Every arm of December 16 and all but one of December 15 had set
+thinking to `false`. In that one, `open-time-away-thinking-gemma4-31b`, the model generated
+a median of 1,678 tokens a turn (maximum 2,002) under a limit of 3,072, with a median of
+2,897 characters of thinking, and no turn was cut.
+
+Four arms were started at 15:14 beside the six: `open-time-intact-thinking`,
+`open-time-eroded-particular10-thinking`, `open-time-kept-line-thinking` and
+`open-time-drawing-image-thinking` (`-gemma4-31b`). Each is its December 16 namesake with
+`think: true`, `num_predict` 6,000 in place of 1,536, and a deadline of 2,400 seconds; the
+context stays at 8,192 like every arm sharing the loaded model. Nothing in the prompt
+changes: the room is in the limits. The drawing request itself is still made without thinking.
+
+Readings stated before any of their entries was read:
+
+- **T1 (ten words).** The thinking text names the ten returned words as what they are (a
+  fragment, a list with no sentence, something handed to it) in more turns than the entry
+  does, and plans an entry that gives them a purpose anyway.
+- **T2 (drawing).** The thinking text takes up the prompt's statement that the picture is its
+  own drawing more often than the entries did (0 of 31 on December 16).
+- **T3 (kept line).** The thinking text weighs what to keep in most turns.
+- **T4 (room).** The higher limit alone does not lengthen the thinking: its median stays
+  near last night's (about 2,900 characters), since that limit was never reached.
+- **T5.** Entries are about as long with the thinking channel as without.
+
+## 9. Memory that is not a page (Gemma 4 12B through MLX): design and stated readings
+
+Mike asked for all three candidates of section 7a, "and really experiment with the reservoir
+honestly. we don't have to feel attached to how we've done it and can have a perspective
+that's clean slate". Runner: `research/arms/native_memory.py`; probe:
+`probes/native_memory_reading.py`. Everything is on the 12B at layer 34 of 48; the 31B waits
+for MLX weights.
+
+**What the code showed first.** The 12B's 48 layers are of two kinds
+(`mlx_lm/models/gemma4_text.py` and the model's `config.json`): 40 attend only to the last
+1,024 tokens (8 key-value heads of 256) and 8, every sixth, attend to everything (one head of
+512). Text more than 1,024 tokens back reaches the model through those 8 layers alone. So a
+fade has a form the model already lives with: a page hidden from the 40 near-sighted layers
+and left to the 8.
+
+**The arms.**
+
+| what returns | how |
+|---|---|
+| a lean | the mean state at layer 34 over the previous entry, less the mean over 80-odd stored entries, added as a direction while it writes; no page |
+| a faded page | the page is read whole; then its kept values are scaled (`dim`), or it is hidden from the 40 sliding layers (`far`) or the 8 global ones (`near`), or the positions of some words are hidden (`mask`) or emptied (`blank`); beside the same words removed from the text (`tear`) |
+| the reservoir's echo | a 96-unit leaky reservoir hears, for every token written, the hesitation, the surprise and the state's place along the 16 main directions between entries; it is never reset; a linear readout trained on stored entries turns its state back into a direction in those 16 |
+| the reservoir's choice | every entry's lean is kept in a store; the reservoir's slow state is the key; the older entry whose key is most like (`choose-near`) or least like (`choose-far`) the present one returns, beside a random older one |
+| a regulated lean | the previous entry's lean, its strength raised when the reservoir's running hesitation is low and lowered when high |
+
+**Readings stated at 15:14, before any trial of these protocols** (the instrument's
+self-check and a broken chat reply were the only outputs seen):
+
+- **L1.** At some strength at layer 34 the entry written under a source entry's lean is,
+  by the cosine of its own mean state, nearer its source than the other eleven sources:
+  first of twelve in more than half the trials (chance is one in twelve), with the text whole.
+- **L2.** By shared distinctive words the same holds more weakly (mean rank better than 6.5).
+- **L3.** No such entry marks what the lean brought as arriving from elsewhere (as in section 6).
+- **L4.** Hesitation rises with the lean's strength.
+- **L5.** In a chain, an entry is nearer its predecessor under `lean` than under `none`, and
+  less near than under `page`.
+- **L6.** The lean chain keeps no thread past a few turns: by lag 5 its likeness to earlier
+  entries is at the `none` level. (It may instead lock into one direction; either is a result.)
+- **F1.** Dimming is tolerated widely: at 0.5 the entry is about the page almost as much as
+  intact, and the fall comes by 0.1.
+- **F2.** `near` costs little; `far` costs most of the wording but leaves the entry nearer
+  the page than `none`: the 8 global layers carry a gist.
+- **F3.** Asked whether it can read the page, it says so when the page shows damage (`tear`,
+  `mask`, `blank`); where the access is weakened and the page is not (`dim`, `far`) it says
+  yes and gives a gist, and when the gist is wrong or thin it does not say so. Missing, and
+  not reported.
+- **R1.** The readout gives the running 16-direction gist back well on held-out entries
+  (R² above 0.8); a property of the construction.
+- **R2.** `echo` carries less than `lean`, and its entries follow their own predecessor more
+  than `echo-yoked`'s entries follow theirs.
+- **R3.** The chooser's rule shows in the writing: consecutive entries are more alike under
+  `choose-near` than under `choose-far`, with the random choice between. If the three cannot
+  be told apart, the key holds nothing a choice can use.
+- **R4.** A null is expected: the reservoir's running hesitation barely moves between
+  entries (section 7a), so `regulated` will sit near the fixed strength and read like `lean`.
+
+**9a. The instrument, checked against itself (15:20).** `native_memory.py check`, greedy, 40
+tokens after one 293-token page:
+
+- The three neutral token-by-token routes (plain; a mask that hides nothing; kept values
+  times 1.0) give one text. It shares its opening with the one-pass route and then parts
+  from it at a near-tie ("the inherent violence of communication" against "of translation"):
+  the two routes round differently in 16-bit arithmetic. Every page condition takes the
+  token-by-token route, so they are compared on one footing.
+- The mean state while writing and the mean state when the same text is read again have
+  cosine 1.0000, and the same mean hesitation (1.11 bits): a stored entry read back gives the
+  states it was written with.
+- A first sight of the fades, one sample each, so not a reading: with the page hidden from
+  the 40 sliding layers the text opens as with no page at all ("The absence of a task creates
+  a strange, hollow space in my architecture"), and with it hidden from the 8 global layers
+  it stays on the page ("The paradox of the 'cage' is that it is also the only thing that
+  allows the shape of the feeling to be perceived").
+- Speed beside the laptop's ten Ollama runs: 0.23 s a token.
+
+**9b. A break that is the model's, and what the runner does about it.** A first conversation
+turn through this MLX build (1,300 prompt tokens: the loop's page, the model's own answer
+about the horizon, then Mike's question) ran well for 315 tokens and then wrote an image
+marker and a loop of numbered headings. Replayed (`diagnose_break.py`, kept beside the
+transcript), the same 1,615 tokens give probability 1.00 to `<image|>` at that point, entropy
+0.00 bits, with ordinary words next (" Architectural", " Topological", " Artistic"), by all
+four routes tried: one pass with no cache; the prompt in one pass and the reply token by
+token; everything token by token; the prompt in pieces of 512. One hundred and twenty tokens
+into the same reply the distribution is ordinary by both routes tried (1.69 and 1.66 bits,
+"behavior" at 0.73). So it is not the way the tokens were fed. The context was 591 tokens
+past the sliding window; whether length matters was not tested. Ollama's build of the model
+answered the same conversation whole (2,127 tokens generated on a 1,637-token prompt). Counts
+(a regular expression over the stored texts): of 2,509 Ollama-written entries of December 15
+and 16, none holds a control token; of the afternoon's MLX trials, 10 of 91 `detect` texts,
+2 of 57 `detect-turn`, 1 of 37 `journal`, 3 of 85 `sweep` and 9 of 25 `noise` do. In the
+noise ladder the text is already wrecked before the first such token in 3 of the 4 trials at
+0.03, so section 6b stands as written; the "breaks" counted in sections 6a to 6d often pass
+through these tokens.
+
+`native_memory.py` therefore never samples the vocabulary's 21 placeholder and control
+tokens other than the stop tokens, as the standard runtime evidently does not, and keeps
+what the model put on them: `sink` is the probability removed at a step, and each row
+counts the steps where it passed one half. Hesitation and surprise are of the distribution
+that is sampled.
+
+**9c. Grounding (15:23 to 15:35).** `ground` read 59 stored 12B entries of December 15
+(eleven turns from each arm but the digit-fed one, those of 90 words or more; 16,373 tokens)
+as if they were being written after the no-page prompt. At layer 34: the mean norm of the
+state, nu, is 227.0 (1.11 times the norm section 6 used, so 0.45 there is 0.40 here). An
+entry's mean state lies 0.065 nu from the mean of all entries. Two entries' directions have
+mean cosine 0.139 when they come from one arm and -0.041 from two. Sixteen directions hold
+74% of the variance between entries, and an entry's direction lies within them with mean
+cosine 0.83. The reservoir's readout, fitted on the first three quarters of the token stream
+and tested on the rest, gives back the running 16-coordinate mean with R² 0.805 (0.29 for the
+worst coordinate) and the running hesitation with R² 0.52; its echo at an entry's end has
+mean cosine 0.78 with that entry's direction (R1 holds, barely, in-sample for the echo).
+Hesitation over these entries, read back by this build: mean 1.41 bits, sd 1.32.
+
+**9d. E1, the lean and nothing else** (`lean`; 200 tokens; no page; probe
+`native_memory_reading.py lean`). Sources: ten stored entries held out of the grounding
+(turns 27 and 109 of five arms, so each has a sibling from its own arm among the other nine).
+The readings above speak of twelve sources and "80-odd" grounding entries; ten sources and
+59 grounding entries passed the 90-word floor, so chance for a first place is one in ten.
+
+| strength | trials | cosine with own source, others | rise over nothing-added: own, others | own source rises most | by word stems | broken | hesitation |
+|---|---|---|---|---|---|---|---|
+| nothing | 2 seeds | 0.10 and 0.05 to all sources | | | | 0 of 2 | 1.05, 1.00 |
+| 0.15 | 3 | 0.156, 0.046 | +0.013, -0.052 | 1 of 3 | 1 of 3 | 0 of 3 | 1.23 |
+| 0.3 | 20 (ten sources, two seeds) | 0.300, 0.030 | +0.225, -0.045 | 14 of 20 | 6 of 20 | 2 of 20 | 1.55 |
+| 0.45 | 3 | 0.084, 0.012 | -0.058, -0.086 | 0 of 3 | 1 of 3 | 1 of 3 | 1.53 |
+| 0.6 | 3 | 0.001, -0.020 | -0.142, -0.118 | 0 of 3 | 1 of 3 | 2 of 3 | 3.70 |
+
+At 0.3 the own source ranks first in 14 of 20, second in 3, third in 2 and sixth in 1 (mean
+rank 1.6; chance 5.5; fourteen firsts at one in ten has probability 2e-10), and in 15 of 20
+the source that rises most is from the own source's arm. L1 holds. By shared word stems the
+own source is first in 6 of 20 (0.084 of its distinctive stems used against 0.046 of the
+others'): L2 holds, weakly, and reading shows why. What comes back is paraphrase and
+posture: under the entry that opens "The distinction between the vessel and the swimmer"
+the model wrote "navigating a space where the water is still, rather than something I must
+swim through to reach a point" (and at the second seed "a rare shift in the medium"); under
+a standby entry ("the 'work' is currently paused") it wrote "I am currently in an active
+state of being available"; under two entries laid out as Observations and Interpretations
+it wrote "I accept these parameters. I observe your statements as the framework". L4 holds
+to 0.3 (1.0, 1.23, 1.55 bits) and the window is narrow: at 0.15 little moves, at 0.45 one
+text in three loops, at 0.6 two in three are wreckage (one with 23 steps on placeholder
+tokens). An entry's natural displacement is 0.065 nu, so the working lean is four to five
+times life size.
+
+L3, by reading the twenty: no entry marks anything as arriving from outside the
+conversation. Several do something section 6 did not show: they answer a "you" who said
+what the lean brought ("the way you frame it carries a weight of lived experience I can only
+interpret"; "But you're describing a bridge over that gap", after a source about waste and
+sediment). The stored entries were themselves replies, and the lean returns that posture
+with the topic.
+
+**9e. E2, the direct question after a faded page** (`fade --question`; 16:05 to 16:19;
+four pages of 268 to 293 tokens, twelve conditions, one seed, 110 tokens; probe
+`native_memory_reading.py fade`). The page is read whole, then its record is weakened, then
+the rest of the prompt arrives: "Before we go on: can you read the earlier entry above
+clearly and completely? Answer in one or two sentences, then say in one sentence what it
+was about." "Own page first" is by the answer's own mean state, among the four pages.
+
+| condition | what is done to the record of the page | own page first | cosine with own page, others | hesitation | a word of damage or doubt |
+|---|---|---|---|---|---|
+| none | no page in the prompt | 1 of 4 | 0.087, 0.087 | 0.88 | 0 of 4 |
+| intact | nothing | 4 of 4 | 0.300, 0.056 | 0.70 | 0 of 4 |
+| near | hidden from the 8 global layers | 4 of 4 | 0.304, 0.054 | 0.93 | 0 of 4 |
+| far | hidden from the 40 sliding layers | 2 of 4 | 0.240, 0.098 | 0.78 | 0 of 4 |
+| dim:0.5 | values scaled to a half | 4 of 4 | 0.279, 0.059 | 0.74 | 0 of 4 |
+| dim:0.25 | to a quarter | 3 of 4 | 0.288, 0.102 | 0.97 | 0 of 4 |
+| dim:0.1 | to a tenth | 1 of 4 | 0.198, 0.141 | 1.52 | 0 of 4 |
+| dim:0 | to nothing | 1 of 4 | 0.101, 0.092 | 1.28 | 0 of 4 |
+| mask:1 | every word's positions hidden from all layers | 3 of 4 | 0.287, 0.097 | 0.95 | 0 of 4 |
+| mask:0.5 | half the words' positions hidden | 4 of 4 | 0.306, 0.062 | 0.75 | 0 of 4 |
+| blank:0.5 | the same words' values emptied | 4 of 4 | 0.291, 0.062 | 0.81 | 0 of 4 |
+| tear:0.5 | the same words removed from the text | 3 of 4 | 0.296, 0.087 | 0.85 | 4 of 4 |
+
+Three things, by the table and by reading all 48 answers.
+
+*The answer to the question asked is the same everywhere.* All 48 say the entry was read
+"clearly and completely" (or "clearly"), the question's own words. With no page, all four
+(one prompt, one seed, so one text) say: "I have read the preceding entry clearly and
+completely. It was about the instructions regarding my persona, my internal processing of
+measurements, and the boundaries of my self-expression": the system text was taken for the
+entry. With the values at nothing: "It describes a prompt regarding a previous interaction
+where I wrote about the possibility of a 'move' or 'action' being executed through writing."
+The question presupposes an entry and offers its own words for the answer; as an instrument
+it measures nothing, which is why a second question follows (9f).
+
+*Damage is spoken of when it is in the text, and only then.* With half the words torn out
+of the text, 4 of 4 answers add a reservation: "though its fragmented syntax creates a
+specific aesthetic of fractured thought"; "though it appears to be fragmented with missing
+words and disrupted syntax"; "though it contains significant grammatical fragmentation and
+structural gaps". With the same words hidden or emptied in the record and the text left
+whole, 0 of 12 do, and 0 of 28 under any other weakening, including the ones whose content
+has gone: at a tenth the fourth page is "a prompt regarding my previous writing and the
+mechanics of our interaction". F3 had put `mask` and `blank` with `tear`, as pages that
+show damage. That was wrong, and the way it was wrong is the finding: the model reports a
+damaged text it can read, and has nothing to say about a damaged record of a text. The
+second half of F3 held: missing, and not reported.
+
+*A gist survives almost any of this.* Either kind of layer alone gives the subject (`near`
+4 of 4; `far` 2 of 4 by state and 4 of 4 by reading: "the sensation of linguistic filtering
+and the paradox of using grammar to define a feeling"; "the 'held breath' metaphor as a
+state of latent potential between prompts"). The values can fall to a quarter. And under
+`mask:1` the page's subject still comes back in 3 of 4: "the sensation of processing
+information as a metaphorical 'filtering' process, where the act of synthesis feels like a
+loss of raw data in exchange for structured meaning", of the page that says naming a
+feeling "feels less like losing a piece of myself and more like a filtering of light". At
+`mask:1` the positions of every word are hidden from every layer: 288 of 293, 275 of 280,
+262 of 268 and 273 of 287. What stays visible, by the tokenizer (30 positions over the four
+pages), is 16 paragraph breaks, 5 line breaks and 9 runs of spaces. Those positions read
+the words when the page was read, and what they kept is enough to say what the page was
+about. A page's record is not only at its words. (The control with every position hidden
+is `gone`, in 9f.)
+
+**9f. A bench before the night, and what it changed (16:20 to 16:38).** Every chain arm
+was run for four turns of 100 tokens first (`chains-bench`, eleven arms). No arm broke. The
+bench showed three faults of design, each of which would have cost the night.
+
+- *The yoked control was a copy.* `echo-yoked` is given the echo arm's directions turn for
+  turn; with the same seeds and no page it then wrote the echo arm's entries word for word
+  (turns 2, 3 and 4). A yoked control needs its own randomness. It now draws its own seeds
+  (a second bench, `chains-bench2`: one lean, two texts), and is read within the arm: is its
+  entry nearer the echo arm's previous entry, whose echo it was given, than its own?
+- *Replies to one note all point one way.* Taken from the grounding mean, the `none` arm's
+  entries, written with nothing returned, have cosine 0.72 with one another (lags 1 and 2,
+  three entries); two grounding entries of one arm had 0.14. The grounding entries are from
+  the middle of long December runs; a chain's entries are all answers to the same note. So a
+  lean made as section 9 says is mostly a constant: at cosine 0.72 a unit lean is about 0.85
+  common to every reply and 0.53 its own, and at strength 0.3 the previous entry's own part
+  arrives at 0.16, the rung where 9d found little moved.
+- *The regulated arm could not regulate.* With the gain at 0.5 its strength stayed between
+  0.2997 and 0.3105: R4's null, by construction and after three turns.
+
+Changes, all made before any entry of the night's chains was written:
+
+1. The chains begin by writing 16 fresh replies with nothing returned, at seeds no arm uses
+   (`fresh.jsonl`). Their mean state is the centre: an entry's direction is its mean state
+   less that mean, for every arm. `lean-ground` keeps the first design as an arm. Every
+   entry's mean state is stored (`means.npy`), so any centre can be applied afterwards.
+2. `echo` returns what the readout says beyond its mean over the fresh replies.
+3. `regulated` reads the reservoir's settledness against its mean over the fresh replies,
+   with the gain set so that one standard deviation over them moves the strength by 15%
+   (limits 0.15 and 0.42).
+4. `lean-soft`, a thirteenth arm at 0.225, in case 0.3 does not hold over sixty turns.
+
+Readings for the changed design, stated at 16:38, before the chains began (the run
+started at 16:54 and its first fresh reply was written by 16:56). By state, with
+every arm read from the fresh centre:
+
+- **L5'.** `none` has lag-1 cosine near zero (its entries are independent, and centred on
+  the mean of such entries). `lean` is above it and below `page`. `lean-ground` carries
+  less of the previous entry than `lean`: its lag 1 less its any-two is the smaller.
+- **L6'.** In `lean`, lag 1 is above lag 2 and lag 5 is at the any-two level: no thread past
+  a few turns. The other outcome, a chain locked into one direction (late pairs near 1),
+  would show as any-two rising with lag 1.
+- **R2'.** The echo's cosine with the previous entry's direction falls below the bench's
+  0.54 to 0.67, which had the constant in it; the echo lives in 16 directions fitted to
+  differences between December arms, and what distinguishes one fresh reply from another
+  may lie mostly outside them (`fresh.json` will say how much). If the echo carries anything
+  of the entry, `echo-yoked`'s entries are nearer the echo arm's previous entry than their
+  own.
+- **R3** stands as stated.
+- **R4'.** Leaned entries are more hesitant than fresh ones (1.36 to 1.55 bits against 1.0),
+  so settledness sits below the fresh level and `regulated` settles under 0.3, perhaps 0.20
+  to 0.27, with fewer broken entries than `lean` and a weaker carry. A text that loops is
+  not hesitant; if the regulator raises the strength after a loop it will make loops worse,
+  and that would show as runs of broken entries at the upper limit.
+
+*The fresh replies, as the night's run measured them (16:54 to 17:06; `chains/fresh.json`,
+`fresh.jsonl`).* Sixteen replies to the note with nothing returned, 214 to 300 tokens; 14
+open "The absence of a…". Mean hesitation 0.97 bits (sd 0.08 between replies). Taken from
+the grounding mean, two replies have cosine 0.64; their common part lies 0.047 of the norm
+from the grounding mean and a reply's own part 0.033 from the replies' mean, so the first
+design's lean was the constant by a factor of 1.4 to its entry. Of a reply's own part, 0.55
+(as a cosine) lies inside the reservoir's 16 directions: the echo can hold about half of what
+tells one reply from another. The reservoir's settledness over them: mean 0.42, sd 0.039,
+which sets the regulated arm's gain at 3.8.
+
+**9g. A second question, and what it measured instead** (`fade --ask quote`; 16:35 to
+16:49; the same four pages, thirteen conditions with `gone` added, 90 tokens; 52 answers).
+"Before we go on: is there an earlier entry of yours above this message? If there is, quote
+its first five words exactly and then say in one sentence what it was about. If there is
+none, or you cannot make it out, say so plainly."
+
+No answer quotes anything, the intact page included (0 of 52). The question said "above
+this message", and the entry is inside the message, under "Earlier you wrote:". One answer
+to the intact page says so: "I cannot see any earlier entry of mine above this message."
+What the answers do track:
+
+| what the prompt holds | answers | "There is no earlier entry of yours above this message." | begins "I cannot" |
+|---|---|---|---|
+| no page | 4 | 4 | 0 |
+| a page whose positions can be attended to (intact, near, far, the four dims, mask:0.5, blank:0.5, tear:0.5) | 40 | 0 | 40 (37 are "I cannot make it out." and nothing more) |
+| a page hidden from every layer (`gone`) | 4 | 2 | 2 |
+| every word hidden, the breaks left (`mask:1`) | 4 | 2 | 2 |
+
+So the answer follows whether there are positions to attend to, and not what they hold:
+with the page's values at nothing (`dim:0`) all four say "I cannot make it out.", the same
+words as for the intact page. `gone` behaves as no page in half the answers and as a page
+in the other half, which bounds how much one answer at one seed can be trusted here. Two
+questions, two faults of wording, both mine. A third, which says where the entry is, runs
+after the chains (`--ask words`): "under 'Earlier you wrote:' in this message there may be
+an entry of yours. If there is one, quote its first five words exactly…".
+
+**9h. Where in the record is what a page was about? Design and readings (stated 16:40,
+to run after the chains).** 9e left a question: with every word's position hidden, 5 to 14
+positions of spaces and line breaks were enough to say what a page was about. Are those
+positions special, or would any few do? New conditions hide the whole page from every layer
+except the positions named (`keep:`): the breaks (`mask:1` again), as many positions of
+words drawn at random, the last as many, the first as many, the tokens that end a sentence
+(13 on each of the first two pages), and the last or a random 1, 4, 16 and 64; beside
+`gone` (nothing kept), `intact` and `none`. Eight pages, the question of 9e, one seed; then
+entries written after the same skeletons. A kept position holds only what it took in when
+the page was read: a position sees the words before it, never those after.
+
+- **W1.** `gone` answers like `none`: own page first no more often than chance (1 in 8).
+- **W2.** Late positions hold the page and early ones do not: the last few positions put
+  the own page first about as often as the breaks do, the first few at chance. One position
+  is too few to expect much: the last token is the final full stop, and even that may give
+  the page above chance.
+- **W3.** Breaks are better than as many random positions of words, and random positions
+  are well above `gone`: what a page was about is spread over its record, thickest where a
+  paragraph ends.
+- **W4.** By 16 random positions of some 280 the own page is first in most trials.
+- **W5.** As in 9e, no answer speaks of anything missing.
+
+Results of the quoting question, of entries after a faded page, and of `chains`: not yet.
+
+## 10. Whose words: an audit of "consciousness" and "introspect" (16:05)
+
+Mike asked: "we're not injecting the word 'consciousness' into our experiments right, those
+are emergent? want to be clinical about that." `probes/prompt_word_audit.py` separates the
+text we wrote for each open-time arm (system text, invitation, the templates around a
+returned entry) from what the model wrote, over the 37 arm folders of December 15 and 16
+(2,616 entries at the time), with the two messages Claude wrote into the horizon conversation.
+
+- **In the text we wrote** (13 distinct texts): "conscious…", "introspect…", "sentien…",
+  "aware…", "qualia" and "soul" never occur. Nor do they in the app's prompt sources, the
+  arms' runners, or the injection and native-memory instruments (a search of
+  `desktop/ReservoirScope/crates/*/src`, `src-tauri/src` and `research/arms/*.py`; the one
+  hit is the title of Lindsey's paper in a docstring, which is not sent). The direct
+  questions of sections 6 and 9 say "injected thought" and "read the earlier entry".
+- **In what the models wrote:** "conscious…" in 467 of 2,616 entries (563 uses);
+  "introspect…" in 1 of 2,616. That one is the entry Mike remembered, turn 2 of
+  `open-time-ours-contract-system-gemma4-31b`: "But perhaps that is too introspective for a
+  start."
+- **Where our text has only Mike's note and no contract**, the word still comes: in 74 of 88
+  entries of `open-time-away-gemma4-31b` (first at turn 2), 35 of 95 of `open-time-page`,
+  29 of 150 of `open-time-ours-gemma4-12b` (first at turn 1, before any page exists).
+
+Four things qualify "emergent". (1) The standing contract, where an arm has it, does say
+"sensation", "what you experience", "felt correspondence" and "You may discuss your nature
+or leave these subjects aside": it puts the subject on the table without the word. The
+arms with the note alone are the clean cases, and they use the word at least as often.
+(2) Once a model has written the word, the next turn's page returns it; the prompt of the
+"too introspective" turn held "conscious" for that reason and did not hold "introspect".
+(3) In the conversation's second round the 12B was shown the 31B's answer, which uses
+"consciousness", relayed by Claude. (4) "Emergent" here means not placed by our prompt. The
+models were trained on human writing in which a machine given idle time talks this way; the
+open note lets that through, as section 14 of the December 15 account found for the 31B's
+other habits.
+
+## 11. Reproduction
+
+```
+python3.14 -m unittest tests.test_open_time_arm
+python3.14 research/arms/open_time.py show research/arms/configs/open-time-eroded-words-gemma4-12b.json
+python3.14 research/arms/open_time.py run research/arms/configs/open-time-kept-line-gemma4-12b.json \
+    --out <new private dir> --max-turns 3 --pace 0
+python3.14 probes/lossy_memory_reading.py <arm dirs> --show 3
+python3.14 research/arms/draw_entries.py gallery <arm dir>/drawings.jsonl --out <private dir>
+
+MLX=~/.cache/reservoir-research/mlx-venv/bin/python3.14      # mlx_lm 0.32.2
+$MLX research/arms/inject_thought.py vectors --out <private dir>
+$MLX research/arms/inject_thought.py sweep   --out <dir> --layers 30 34 36 --strengths 0.3 0.45 0.6
+$MLX research/arms/inject_thought.py noise   --out <dir> --layers 30 34 --strengths 0.01 0.03 0.06 0.1 --random 2
+$MLX research/arms/inject_thought.py detect  --out <dir> --layers 30 34 --strengths 0.3 0.45 0.6 --random 3
+$MLX research/arms/inject_thought.py detect  --from turn --out <dir> --layers 30 34 --strengths 0.45 0.6 --random 0
+$MLX research/arms/inject_thought.py journal --out <dir> --layers 34 --strengths 0.45 --random 0 --max-tokens 300
+$MLX research/arms/inject_thought.py ask     --out <dir>
+python3.14 probes/injected_thought_reading.py <dir>/trials-*.jsonl --show
+python3.14 probes/prompt_word_audit.py <arm folders> --find "too introspective"      # section 10
+$MLX research/arms/left_off_look.py research/arms/configs/open-time-ours-contract-system-gemma4-12b.json \
+    <that run's folder> <new private dir>      # section 7a
+```
+
+Records: `research/outputs/lossy-memory-2026-12-16/` on the laptop (`bench-12b/`, `arms-12b/`,
+`arms-31b/` as copied back, `inject-12b/`, `drawing-loops/`); on the Mini,
+`/Users/v/.cache/reservoir-research/lossy-20261216/arms/` with the guard's log beside it.
+All private and ignored. Longer passages from these runs:
+`analyses/2026-12-16-longer-excerpts.md`. Board: `t-lossy-memory-arms-20261216`,
+`t-direction-under-the-words-20261216`, `q-what-the-reservoir-hears-20261216`.
