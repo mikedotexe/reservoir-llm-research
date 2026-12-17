@@ -2964,8 +2964,28 @@ global layers is a disturbance and tips none of 12; and in the first look, hidin
 page's words from every layer tipped 1 of 4 where the scaling to a half tipped 4 of 4. So
 it is not any disturbance. It is this one: every position of the page handing on the same
 thing, a little fainter. What it would take to tell the two apart is a scaling applied
-somewhere else in the message (the heading alone; the question alone), which the
-instrument can do and has not done.
+somewhere else in the message.
+
+**That control, stated before it runs (06:10; it runs on the 12B when the 31B's steps have
+finished).** The same six pages, two seeds and question, with the kept values at a half in
+four other places: the heading "Earlier you wrote:" and the break after it
+(`dim:0.5:heading`); everything ahead of the page except the first token, which is the
+standing text and the heading (`dim:0.5:before`); the page in the eight global layers
+only (`dim:0.5:global`); the page in the forty sliding layers only (`dim:0.5:sliding`).
+The whole page and the page at a half are run again beside them. What comes after the
+page (the question itself) cannot be scaled this way: it is not yet in the record when
+the scaling is applied. 72 answers, about a quarter of an hour.
+
+- **R1.** The heading at a half does not make it quote: at most 2 of 12.
+- **R2.** Everything ahead of the page at a half does not either: at most 3 of 12. If 6
+  or more quote, the reading "any disturbance tips it" stands and the page's own record
+  is not what matters.
+- **R3.** The page at a half in the global layers alone changes nothing (at most 2 of
+  12; hiding it from them entirely did not), and in the sliding layers alone it does what
+  the full scaling does (at least 8 of 12).
+- **R4.** The two repeated conditions give 0 and 11 of 12 again, answer for answer. If an
+  answer differs, this build does not repeat itself from run to run and every count of
+  one seed in section 9 is read with that.
 
 **An arm for the same question on the plain runner, stated before it runs (04:35).** If
 an entry in the user's message is the user's quotation and an entry in the model's own
