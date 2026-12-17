@@ -667,3 +667,7 @@ turn takes about 30 seconds.
 - **Stopping.** Either run stops at the next turn when a file named `STOP-T3` appears in
   the output folder, and starts again from its own saved entries with the same command.
 
+*The run began at 14:13 on December 17 (`run.out`; seed 20260909 in `run/`, then seed
+20260916 in `run-seed-20260916/` if the first finishes). A first launch at 14:11 passed
+its arguments to the runner as one word and wrote nothing. Not yet read.*
+
