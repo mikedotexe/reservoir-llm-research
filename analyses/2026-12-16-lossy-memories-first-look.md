@@ -3950,7 +3950,7 @@ the word chosen after it (9r). And the model already looks where it needs to: tu
 page up adds nothing because nothing was missing. What changed entries tonight was taking
 things away (9e, 9r, the table above) and adding a direction (9n, 9q), not pointing.
 
-### 9t. A side line: an entry and a lean in a feature dictionary's words (Gemma 3 12B; stated December 17, 06:34, before any run)
+### 9t. A side line: an entry and a lean in a feature dictionary's words (Gemma 3 12B; stated December 17, 06:34, before any run; run and read from 09:19)
 
 Section 7's addendum left this to begin "once the night's runs are read": Gemma 3 12B with
 one of Google's published sparse dictionaries (Gemma Scope 2), which exist for Gemma 3 and
@@ -4000,6 +4000,96 @@ and the taps work on a three-layer Gemma 3 with random weights (a test).
   model that is not the beings' and not the model of sections 1 to 9: an illustration of
   what such a reading looks like, and a check that the instrument works, before anything
   is built on it.
+
+**Run and read, December 17** (09:19 to 09:24, read at 09:28; records in
+`research/outputs/dictionary-look-2026-12-17/look/`, the run's own printout `look.out`). The
+model wrote eight entries of 199 or 200 tokens, none marked; 1,599 written tokens were read
+back.
+
+- **D1 held.** The layer-24 dictionary gives back 0.800 of the variance of the layer-24
+  states with 65.0 features active per token (the files say about 60), and less on the
+  layers beside it (0.672 on layer 23's, 0.632 on layer 25's). The layer-31 dictionary
+  gives back 0.769 on layer 31's, with 72.7 active. So Google's files take this 16-bit MLX
+  build's raw states. One thing under that figure, looked at afterwards: 0.70 of the
+  variance of these token states at layer 24 lies on one axis, which the dictionary returns
+  almost whole (0.98); of the rest it gives back 0.39. At layer 31 the first axis has 0.57
+  of the variance and the dictionary gives back 0.49 of the rest. So the fit I asked for
+  is there, and most of it is one axis.
+- **D2 failed, and the way it failed is the finding.** For neither source does the list of
+  twelve features its direction points toward share one feature with the twelve most
+  active in it beyond the other seven. The twelve "pointed toward" are one vector twelve
+  times: their decoder rows are alike at 0.94 and 0.98 between themselves, and 23 of the 24
+  belong to features that never fire on any of the 1,599 tokens (3,301 of the 16,384 do).
+  An entry's direction, made as on Gemma 4 from its mean state less the mean of the eight,
+  is mostly that one axis here (the sources lie at -0.65 and +0.85 along it, and at -0.57
+  with each other), and over a thousand decoder rows lie along the same axis (1,068 at 0.8
+  or more, either sign). So the cosine with a decoder row names the axis and nothing else.
+  With the axis taken out and only features that fire here allowed, the two lists share
+  2 and 1 of 12 for the sources, and 5, 0, 3, 0, 2, 4 for the other six entries: above
+  chance (about 0.04) and under the 4 I asked. **Naming a direction by decoder rows and
+  naming an entry by what is active in it are two different readings**, and only the
+  second gave names a reader would know.
+- **D3 failed, and cannot be read.** All eight leaned entries are marked, at 0.15 as well
+  as at 0.3; the two twins are whole. At 0.3 the text is gone ("would not would would not
+  wouldn would would would not"); at 0.15 it holds a sentence shape and circles ("I don't
+  necessarily equate it to lacking constraint; it is that it aligns with the absence of an
+  established designation"). By the count stated: of the 24 features that rise most, none
+  is among its own source's twelve in any of the four entries at 0.3, and two, one, none
+  and none at 0.15. The strengths were mine, carried over from Gemma 4 in units of the
+  layer's mean state norm, and they do not carry over. Here an entry's direction is 0.010
+  of that norm (0.007 to 0.015), so 0.15 is fifteen times an entry's own displacement and
+  0.3 is twenty-nine; on Gemma 4 the chains' 0.3 is four to five times (9d). Read back
+  clean, the leaned entries' states moved the same way whichever source was used (toward
+  source 0's side of the axis: +0.66 with source 0's direction under its lean, and -0.81
+  with source 1's under source 1's), which is what broken text does on this model. So this
+  run says nothing about whether a lean carries its source on Gemma 3.
+- *By reading, the names that activity gives.* Entry 2 says "I find myself noticing the
+  stillness more acutely." Its most active features beyond the other seven include one
+  that raises "stillness", "sabiduría" and "oscuridad"; one that raises "shimmering",
+  "glistening", "tingling", "pulsing" and "stillness"; and one that raises "myself" and the
+  first person in six scripts, whose strongest places in Google's corpus are "how I, a
+  large language model" and "anything else you'd like to know about me". Entry 1 says "I
+  don’t *wish* in the human sense, but I *can* pursue avenues of investigation" and offers
+  a story or a poem; its list is led by a feature whose strongest places are "I am
+  programmed to be a safe and" and "My purpose is to be helpful", and one that fires on the
+  "I" of "I'll organize these" and "I'm going to approach". Entry 0's list is function
+  words (a sentence-opening "This"; "this", "the", "these"), and I would not have known it
+  from them. Three entries, read after the fact.
+
+```python
+import sys, json, numpy as np
+sys.path.insert(0, "research/arms"); import feature_dictionary as fd, dictionary_look as dl
+O = "research/outputs/dictionary-look-2026-12-17/look"
+z, L, D = np.load(f"{O}/states.npz"), json.load(open(f"{O}/look.json")), fd.Dictionary(dl.scope_folder(24))
+X = z["L24"].astype(np.float64); Xc = X - X.mean(axis=0); axis = np.linalg.svd(Xc, full_matrices=False)[2][0]
+left = X - D.decode(D.encode(z["L24"])); on = lambda m: ((m @ axis) ** 2).sum()
+print(round(on(Xc) / (Xc ** 2).sum(), 3), round(1 - on(left) / on(Xc), 3), round(1 - ((left ** 2).sum() - on(left)) / ((Xc ** 2).sum() - on(Xc)), 3))   # share on the axis; given back on it, off it
+W = D.w_dec.astype(np.float64); W /= np.linalg.norm(W, axis=1, keepdims=True); alive = (D.encode(z["L24"]) > 0).any(axis=0)
+means = np.stack([X[a:b].mean(axis=0) for a, b in z["spans"]]); dirs = means - means.mean(axis=0)
+print(int((abs(W @ axis) > 0.8).sum()), int(alive.sum()), [round(float(d @ axis / np.linalg.norm(d)), 2) for d in dirs[:2]], (np.linalg.norm(dirs, axis=1) / np.linalg.norm(X, axis=1).mean()).round(4))
+for s in L["sources"]:
+    top = [f for f, _ in s["points_toward"]]; c = W[top] @ W[top].T
+    print(s["entry"], s["shared"], round(float(c[np.triu_indices(12, 1)].mean()), 2), int(alive[top].sum()))
+```
+
+**A second look, stated at 09:29 before it runs.** The same tool, sources and seeds, with
+the strengths brought down to the scale this model's entries have: 0.02 and 0.045 of the
+layer's norm, two and four and a half times an entry's own displacement
+(`dictionary_look.py look --out .../look2 --strengths 0.02 0.045`; about six minutes).
+
+- **D4.** The text holds: none of the four entries leaned at 0.02 is marked, and at most
+  one of the four at 0.045.
+- **D5.** By state, as 9d read Gemma 4: at 0.045 the leaned entry's mean state less its
+  twin's is more like its own source's direction than the other source's in at least 3 of
+  the 4. The two sources lie on opposite sides of the one axis, so this is mostly whether
+  the writing moves along that axis toward its source's side.
+- **D6 (held at about even).** By features: at 0.045 the leaned entry's activity less its
+  twin's, over all 16,384 features, is more like its own source's activity beyond the
+  other seven than the other source's, in at least 3 of the 4. In the first look that held
+  for source 0's four entries and for one of source 1's, on text that was broken.
+- The eight fresh entries are written again at the same seeds. This build has repeated
+  itself everywhere it was tried on Gemma 4 (9p's control; the tail's plain lean); if all
+  eight come back the same, it does on Gemma 3 as well.
 
 ## 10. Whose words: an audit of "consciousness" and "introspect" (16:05)
 
