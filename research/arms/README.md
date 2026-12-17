@@ -465,6 +465,19 @@ same with a later message that is not the note again ("There is still plenty of 
 still no work needed."), to tell "the entry is my own turn" from "the reader has said the
 same thing twice" (O6 to O8).
 
+**Stored turns sent again under other standing texts (December 17).**
+`research/arms/resend_turn.py <arm folder> --turns 20 40 --out <new private dir> --drop
+"<one sentence of the standing text>"` takes turns already stored by an open-time arm and
+sends each again, messages and image unchanged, under three standing texts: whole, with the
+named sentence removed, and with none. The sentence must occur exactly once; a draw's three
+variants share a sampling seed; the run is resumable and stops on a `STOP` file; loopback
+only unless `--endpoint` is given. It exists to test a reason the 31B's thinking gives for
+not calling a drawing its own (the sentence "Distinguish observations, interpretations, and
+imagined possibilities; do not present imagined events as established personal history.";
+account section 8, Y1 and Y2). The 12B half ran on the laptop (36 replies, Y2 held); the 31B
+half stopped at 6 of 24 replies when the Mini's runs were ended, and is resumable. Tests:
+`tests/test_resend_turn.py`.
+
 **A direction added under the words.** `research/arms/inject_thought.py` is not a loop arm:
 it loads an open-weights model through MLX (Gemma 4 12B, `mlx-community/gemma-4-12B-it-bf16`),
 records a direction for each of twelve concrete words, and adds a scaled direction to one
