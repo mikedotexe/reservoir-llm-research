@@ -123,6 +123,23 @@ class DrawingTests(unittest.TestCase):
         self.assertIn('sea-glow', kept)
         self.assertNotIn('ledger', kept)
 
+    def test_a_mistyped_namespace_is_put_right_before_anything_is_rendered(self):
+        # As written by the 31B on December 16, 2026: a space where the address has a slash. A browser refuses it and
+        # draws an error page, which was then shown as the drawing.
+        reply = ('<svg xmlns="http://www.w3.org/2000 svg" viewBox="0 0 800 600"><defs><filter id="blur">'
+                 '<feGaussianBlur stdDeviation="15"/></filter></defs><circle cx="350" cy="300" r="120" filter="url(#blur)"/></svg>')
+        svg, note = ot.drawing_tools().extract(reply)
+        self.assertIsNotNone(svg, note)
+        self.assertIn('xmlns="http://www.w3.org/2000/svg"', svg)
+        self.assertNotIn('2000 svg', svg)
+        self.assertNotIn('ns0', svg)
+        self.assertIn('namespace corrected', note)
+        self.assertIn('url(#blur)', svg)
+        bare, _ = ot.wordless(svg, rename=False)
+        self.assertNotIn('ns0', bare)
+        good, note = ot.drawing_tools().extract(DRAWING)
+        self.assertNotIn('namespace corrected', note)
+
 
 class LoopTests(unittest.TestCase):
     def setUp(self):

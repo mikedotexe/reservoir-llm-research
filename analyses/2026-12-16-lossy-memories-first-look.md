@@ -193,6 +193,19 @@ put the start at about 13:27; the log's first line for the request is 13:43:57.
 Not yet read, as above. The drawings so far are in a local gallery beside the entries they
 depict (`research/outputs/lossy-memory-2026-12-16/drawing-loops/gallery.html`, private).
 
+*Added 20:50 on December 16: a fault of the instrument, found while reading entries for
+`analyses/2026-12-16-night-excerpts.md`.* One drawing of the 31B's image run with thinking
+(turn 34) carried a mistyped namespace address, `http://www.w3.org/2000 svg`, a space where
+the address has a slash. The parser accepted it; the renderer refused it and drew an error
+page; that page was shown as the drawing at turn 35, and the entry begins "The image shows a
+red error banner". So once, against the design, words reached the writer through a picture.
+Scanned at 20:45 (the query is at the end of the excerpts file): 1 of 141 drawings in the
+three image runs; the code run has one drawing (turn 16) with another wrong address, which
+was shown as code and draws nothing in a browser. `research/arms/draw_entries.py` now puts
+such an address right and says so in the drawing's note (test in
+`tests/test_open_time_arm.py`). The runs under way keep the parser they started with, so the
+scan is to be repeated when they end. Turns 35 and 36 of that run are left out of D2 and D3.
+
 ## 6. A direction added under the words (Gemma 4 12B through MLX)
 
 **The instrument.** `research/arms/inject_thought.py` loads `mlx-community/gemma-4-12B-it-bf16`

@@ -196,6 +196,14 @@ def extract(reply: str) -> tuple[str | None, str]:
         return None, f"does not parse as XML ({error})"
     if local(root.tag) != "svg":
         return None, "the root element is not svg"
+    # A mistyped namespace ("http://www.w3.org/2000 svg") parses here and is refused by a browser, which then draws
+    # an error page with words on it in place of the picture (one drawing of 187 on December 16, 2026, and it was
+    # shown to the model). The address is no part of the drawing, so it is put right and the note says so.
+    space = root.tag[1:].split("}")[0] if root.tag.startswith("{") else SVG_NS
+    if space != SVG_NS:
+        for element in root.iter():
+            if isinstance(element.tag, str) and element.tag.startswith("{" + space + "}"):
+                element.tag = "{" + SVG_NS + "}" + element.tag.split("}", 1)[1]
     removed = clean(root)
     if not root.tag.startswith("{"):
         root.set("xmlns", SVG_NS)
@@ -204,7 +212,8 @@ def extract(reply: str) -> tuple[str | None, str]:
     for size in ("width", "height"):
         root.attrib.pop(size, None)
     count = sum(1 for _ in root.iter()) - 1
-    note = f"{count} elements" + (f", {removed} removed by the allowlist" if removed else "")
+    note = (f"{count} elements" + (f", {removed} removed by the allowlist" if removed else "")
+            + (", namespace corrected" if space != SVG_NS else ""))
     return ET.tostring(root, encoding="unicode"), note
 
 
