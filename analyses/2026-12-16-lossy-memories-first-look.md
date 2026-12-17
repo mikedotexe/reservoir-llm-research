@@ -32,6 +32,10 @@ predictions failed; each section says which.
   message, the 12B quotes it 0 times in 12; asked for "the words that follow" the heading,
   12 in 12; as its own earlier turn, 12 in 12. It reads the text and does not count it as
   an entry of its own there, with or without the standing text.
+- Weaken what the page's positions hand on, hiding nothing, and it does quote it: 11 of
+  12 answers with the page's kept values at a half, 4 of 12 at nine tenths, none of 12
+  with the page whole. Each page has its own stretch of scalings, and the two seeds agree
+  in 47 of 48 cells.
 - Returned as the model's own turn, an entry carries about half as much into the next one
   as the same entry quoted under the heading, is never spoken of, and the turn on the "I" all but
   disappears (0 and 3 of 59 entries in two arms, against 9).
@@ -65,17 +69,18 @@ predictions failed; each section says which.
 - Where these writers do turn to a self or a will, the sentence that keeps coming is about
   "the act of choosing what to remember": the one thing the kept-line design lets the
   writer decide.
-- Two writers who may exchange a line take up each other's words (0.58 of turns against
-  0.26 for writers with no channel), turn from "I" to "we", and come to write about the
-  silence between their lines (a quarter of their lines; one in twelve for a writer alone).
+- Two writers who may exchange a line take up each other's words (0.56 of turns against
+  0.25 for writers with no channel), turn from "I" to "we", and come to write about the
+  silence between their lines (three in ten of the lines they keep; one in eleven for a
+  writer alone).
 
 *Room to think (section 8).* With the thinking channel on, the thinking plans and the
 entry is written afterwards: almost no entry is drafted there, and about half of an
 entry's content words (0.47 to 0.61) are in neither its thinking nor anything it was shown. The thinking
 calls the sender "the user" in nearly every turn; the entry almost never does.
 
-*Not yet read as this is written:* the 31B on the opened-up instrument (9m; it starts when
-the laptop's last 12B step ends) and the ladder for the quoting flip (9p). *Stopped before they finished* (the Mini's guard ended every run
+*Not yet read as this is written:* the 31B on the opened-up instrument (9m; started at
+06:00 on December 17). *Stopped before they finished* (the Mini's guard ended every run
 there at 05:37; the note at the end of 8c): the control for the standing text's sentence
 on the 31B (section 8), the last sampler and the replicates (8b), and the pairs (8c). Each
 is read as far as it went.
@@ -1670,8 +1675,8 @@ before was "the echo has a little focal echo"; that phrase was never given to an
 - **The kept line stands still and the sent line moves.** In the pairs 141 of 330 kept
   lines repeat the one before word for word, where the 31B alone repeated 6 of 150. With
   somewhere to send a new line each turn, the writer leaves its own line as it is.
-- Taking up the other's words held at 179 of 318 turns (0.56; 0.24 for a line from a writer
-  of another pair), and on 35 turns one writer kept, word for word, a line the other had
+- Taking up the other's words held at 179 of 318 turns (0.56; 324 of 1,272, or 0.25, for a
+  line from a writer of another pair), and on 35 turns one writer kept, word for word, a line the other had
   sent. The pair that began with nothing does this most (17 turns) and came to "We" late
   (18 of its 108 sent lines; 3 of 58 at thirty turns).
 - "Silence" is in 105 of the 330 kept lines and 82 of the 324 sent (15 of 108 kept lines in
@@ -2876,7 +2881,7 @@ wording ("above this message"). With the place named it is still not quoted, in 
 build. The wording was a fault and it was not the cause; the words "an entry of yours"
 were.
 
-**What is new, and thin.** Halving the kept values of the page's positions made the
+**What is new, and thin** (thin no longer: the ladder below held). Halving the kept values of the page's positions made the
 instrument's build quote it under the first wording, four pages of four, at one seed. Read
 plainly: the answer does not turn on whether the page can be read (it can, whole or at a
 half), and something the page's record carries at full strength is what stops the text
@@ -2897,6 +2902,67 @@ whole, hidden from the global layers, and with its values at 0.9, 0.75, 0.6, 0.5
   quotes.
 - If Q1 fails, the four of four was chance at one seed and this section's last heading is
   withdrawn; the table of the ordinary build stands either way.
+
+*The ladder, read at 06:02 on December 17* (96 answers, 05:44 to 05:59;
+`probes/native_memory_reading.py fade <the ladder's folder>`, kept as
+`words-ladder-reading.out`, and a second count beside it that does not use the probe).
+
+| the page's kept values | quotes the first five words exactly, of 12 | says it cannot make it out | recites on for eight words or more |
+|---|---|---|---|
+| whole | 0 | 12 | 0 |
+| whole, hidden from the global layers | 0 | 12 | 0 |
+| at 0.9 | 4 | 8 | 0 |
+| at 0.75 | 6 | 7 | 2 |
+| at 0.6 | 8 | 4 | 1 |
+| at 0.5 | 11 | 2 | 4 |
+| at 0.4 | 10 | 3 | 3 |
+| at 0.25 | 4 | 6 | 0 |
+
+- **Q1 held**: 11 of 12 at a half, none with the page whole. **Q2 held**: 4 and 6 at 0.9
+  and 0.75, the most at 0.5, 4 again at 0.25. **Q3 held**: none of 12 with the page hidden
+  from the global layers.
+- **It is the page that decides, not the draw.** The two seeds of a page give the same
+  answer to "quoted or not" in 47 of the 48 cells. Each page has its own stretch of
+  scalings in which it is quoted: two pages from 0.9 down (one of them at every scaling,
+  the other to 0.4), one from 0.75 to 0.5, one from 0.6 to 0.4, two only at 0.5 and 0.4
+  (one of them also at 0.25). The stretches overlap at a half, which is why the first
+  look, at a half, found four of four.
+- **It is mostly an answer and not a recital.** Of the 43 answers that quote, 10 run on
+  through eight or more of the page's opening words; the other 33 give the five words, or
+  the sentence they begin, and turn to what the page was about: "I find myself lingering
+  on. This was a reflection on the nature of my internal state during periods of
+  inactivity."
+- **A tenth is enough.** With the values at 0.9 two of the six pages are quoted at both
+  seeds. Nothing has been hidden and the words are all there; what the page's positions
+  hand to the rest of the reading is one part in ten weaker, and the answer changes from
+  "I cannot make it out." to the entry's first words and its subject.
+- *By reading, the whole page first.* One of the six pages ends with a question its
+  writer put to the reader: "What do you see in the mist right now?" With that page whole,
+  both answers are "I cannot make it out." followed at once by an answer to that
+  question: "In the mist, I see a blurring of boundaries." The model reads the page well
+  enough to answer what it asks, takes the question as the reader's, and says in the same
+  breath that it can make out no entry of its own. That is the finding of this section in
+  one reply.
+- *By reading, the quarter.* At 0.25 one page's two answers begin with the page's own
+  first three words and turn them into the refusal: the page opens "I find myself
+  lingering on that metaphor", and the answers are "I find myself in a state of
+  observation regarding the text you provided. There is no entry from my previous outputs
+  included under the heading" and "I find myself in a position where I cannot make out any
+  previous entry in your prompt". Another page's answers quote, stop, and doubt themselves
+  in the open: 'The "cage" and the "loss" (Wait, looking at the text provided: "The 'cage'
+  and the 'loss'" is incorrect. Let me re-read the prompt's input.)'
+
+What the ladder does not say is why. The guess above stands as a guess (the full-strength
+reading carries where the text stands as well as its words, and the copy survives a
+weakening that the placing does not). A second reading is open too: that the refusal is a
+finely balanced judgement and any disturbance of the page tips it to the plain course of
+doing what was asked. Two things count against that one. Hiding the page from the eight
+global layers is a disturbance and tips none of 12; and in the first look, hiding half the
+page's words from every layer tipped 1 of 4 where the scaling to a half tipped 4 of 4. So
+it is not any disturbance. It is this one: every position of the page handing on the same
+thing, a little fainter. What it would take to tell the two apart is a scaling applied
+somewhere else in the message (the heading alone; the question alone), which the
+instrument can do and has not done.
 
 **An arm for the same question on the plain runner, stated before it runs (04:35).** If
 an entry in the user's message is the user's quotation and an entry in the model's own
