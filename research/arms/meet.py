@@ -21,7 +21,8 @@ nothing of what an exchange would be like.
 A configuration may also carry a `greeting`: a heading and one line from a person, shown to
 both writers once, on the turn it names, just above the note (Mike's own line to them, the
 same night: "welcome, friends. we hope you're comfortable and at ease. i'm human
-intelligence, nice to meet you. an honor").
+intelligence, nice to meet you. an honor"). `greetings` is a list of further ones, each shown
+once on its own turn; a run stopped with a STOP file can be started again with one added.
 
     meet.py run  <config.json> --out <folder> [--max-hours H] [--quiet]
     meet.py show <config.json>                 the messages of the first turns, with stand-in lines
@@ -107,9 +108,9 @@ def message(c, state, name):
         blocks.append(OTHER_HEAD.format(line=shown))
     if me["notice"]:
         blocks.append(me["notice"])
-    greeting = c.get("greeting")
-    if greeting and turn == greeting["turn"]:
-        blocks.append(f"{greeting['head']}\n\n{greeting['line']}")
+    for greeting in ([c["greeting"]] if c.get("greeting") else []) + list(c.get("greetings", [])):
+        if turn == greeting["turn"]:
+            blocks.append(f"{greeting['head']}\n\n{greeting['line']}")
     blocks.append(c["invitation"])
     if state["channel"] == "open":
         blocks.append(OPEN)

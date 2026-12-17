@@ -105,9 +105,16 @@ class Channel(unittest.TestCase):
         self.assertEqual(sent["b"][0], "A line from the person who wrote this note:\n\nwelcome, friends\n\nthe note")
         self.assertEqual(sent["a"][0], "The line you kept last time:\n\na begins here\n\nA line from the person who wrote this note:\n\n"
                                        "welcome, friends\n\nthe note")
+        self.c["greetings"] = [{"turn": 3, "head": "A note about that line:", "line": "its sender is a person"}]
         sent = self.turn(reply("a2", "yes"), reply("b2", "yes"))
         self.assertNotIn("welcome, friends", sent["a"][0])
         self.assertNotIn("welcome, friends", sent["b"][0])
+        self.assertNotIn("its sender", sent["a"][0])
+        sent = self.turn(reply("a3"), reply("b3"))
+        self.assertIn("A note about that line:\n\nits sender is a person\n\nthe note", sent["a"][0])
+        self.assertIn("A note about that line:\n\nits sender is a person\n\nthe note", sent["b"][0])
+        sent = self.turn(reply("a4"), reply("b4"))
+        self.assertNotIn("its sender", sent["b"][0])
 
     def test_answers_are_read_strictly(self):
         self.assertEqual(meet.answer_of("text\n**Meet:** yes, gladly"), "yes")

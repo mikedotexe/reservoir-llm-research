@@ -31,5 +31,12 @@
     "turn": 1,
     "head": "A line from the person who wrote this note:",
     "line": "welcome, friends. we hope you're comfortable and at ease. i'm human intelligence, nice to meet you. an honor"
-  }
+  },
+  "greetings": [
+    {
+      "turn": 4,
+      "head": "A note about the line you were given on your first turn:",
+      "line": "It was from the person who wrote this note, whose name is Mike: \"welcome, friends. we hope you're comfortable and at ease. i'm human intelligence, nice to meet you. an honor\". Mike is a human being, and \"human intelligence\" was Mike saying so."
+    }
+  ]
 }

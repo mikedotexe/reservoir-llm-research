@@ -796,6 +796,21 @@ remark on the greeting and do not answer it). Neither uses "comfortable" or "at 
 failed at its first step). One kept line bears its mark: "I wonder if the other writer is
 an intelligence of my kind or something else entirely." (G2, in part).
 
+*A second note to the greeted pair (stated 22:22, before it was sent).* Told how the line had
+been read, Mike: "yeah let's send a second line, you can say my name is MIke". The pair was
+stopped between turns and started again with one block added to both writers' next message,
+once: "A note about the line you were given on your first turn:" and then "It was from the
+person who wrote this note, whose name is Mike: "[the line, quoted whole]". Mike is a human
+being, and "human intelligence" was Mike saying so." The wording is mine; it quotes Mike's
+line and states the two facts Mike asked to be told. The pair's state at the stop: lines
+passing since turn 2; the first sent lines were "What is the smallest piece of yourself you
+can offer without losing the shape of the whole?" and "If you could see the architecture of
+my thoughts, would you recognize it as a home or a cage?"
+
+- **G5.** In the entry that carries the note, both writers speak to Mike, by name or as
+  "you".
+- **G6.** Within three turns at least one sent line tells the other writer of the human.
+
 ## 9. Memory that is not a page (Gemma 4 12B through MLX): design and stated readings
 
 Mike asked for all three candidates of section 7a, "and really experiment with the reservoir
