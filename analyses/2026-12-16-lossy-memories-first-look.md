@@ -723,6 +723,100 @@ Marks on a kept line are the probe's: its form (proposal, question, "I wonder", 
   between the self-naming source line and both the fresh replies and the early lines, at 20
   samples a cell, with X3 holding. If that is not met, the file says so.
 
+*The first round, read at 00:55 on December 17.* Ten samplers of 20 replies, 102 fresh
+replies, the three replicates at 25 of 70 turns. `probes/what_line_comes_next.py` over those
+folders and the looped run; every reply marked a line to keep.
+
+| source turn | the line's form | next lines with that form | the line again | share a word with it | name a self |
+|---|---|---|---|---|---|
+| 1 | proposal | 20/20 | 0 | 0 | 0 |
+| 8 | statement | 19/20 | 10 | 10 | 1 |
+| 15 | statement | 15/20 | 2 | 5 | 0 |
+| 22 | proposal | 18/20 | 0 | 16 | 0 |
+| 29 | proposal | 20/20 | 0 | 6 | 0 |
+| 36 (names a self) | question | 20/20 | 1 | 12 | 2 |
+| 43 | question | 20/20 | 0 | 9 | 2 |
+| 50 | question | 19/20 | 0 | 0 | 1 |
+| 57 | statement | 20/20 | 0 | 6 | 5 |
+| 64 | statement | 20/20 | 1 | 6 | 0 |
+
+- **X1 held, for all ten.** The lowest is 15 of 20; pooled, 191 of 200 next lines (0.955)
+  have the form of the line they were shown. The nine that left: six went from a statement
+  to a proposal (five of them after turn 15, the line the looped run itself left for a
+  proposal), two from a proposal to a question (both after turn 22), one from a question to
+  a statement.
+- **I5 held.** Of 102 fresh kept lines 67 are proposals, 25 statements, 7 begin "I wonder",
+  2 are other "I" lines, 1 is a question; none names a self.
+- **X2 failed where it mattered.** After the one sampled line that names a self (turn 36),
+  2 of 20 next lines name a self, where I said at least half. After the early lines (1, 8,
+  15) 1 of 60 does, as said. After 57, 5 of 20 do ("persona", "identity"), where I said
+  fewer than one in ten, and the line of turn 57 does not itself name one. After 22 and 29,
+  none, which is not "in between".
+- **The signal as fixed beforehand is not met**: the gap is 0.10 (2 of 20 against 0 of 102
+  fresh and 1 of 60 early), not 0.4.
+- *By reading, and labelled as that.* All twenty lines after turn 36 are questions, and
+  most stay on its subject without its word: "If we are both patterns, who is the observer
+  observing the change?", "Does the silence hold the shape of who we are when no one is
+  asking us to be anything?", "What remains of a mind when it is no longer being used as a
+  tool?". The mark counts the nouns self, identity and persona. It was fixed before any of
+  these lines existed and is not widened now.
+
+What the round does show is what kind of thing the course is. A kept line passes its form
+to the next nineteen times in twenty, so a run stays in proposals, or in questions, or in
+statements, for stretches of about twenty turns, and changes at an unlikely draw. The
+looped run's order (proposals, statements, proposals, questions, statements) is four such
+changes. Whether that order is usual is X3's question and cannot be read yet: at 25 turns
+two replicates have kept statements from their first turn and never proposed anything, and
+the third went from statements to "I" lines at turn 15 and to proposals at 18.
+
+The eleven self lines of the looped run (turns 32 to 42) include the same line twice (36,
+37) and another three times (40, 41, 42). If every line of that stretch behaved as turn
+36's did in the sampler (the line again once in twenty, a self twice in twenty), eleven in
+a row would be out of reach of chance. So either turn 36 is the unusual line of the stretch,
+or the sampler is not sending what the run was sent in some way not yet found.
+
+*The seed does not pin the text on the Mini.* Four requests of the night carried the looped
+run's own message, system text and sampling seed: the second draw after turn 1, the ninth
+after turn 8, the sixteenth after turn 15, and the fresh control's first reply. None came
+back with the looped run's reply (the probe counts the three sampler draws; the fourth by
+the same test). The fresh control's parts from it at the fourth word: "It is a strange
+luxury to exist in a state of suspended utility" against "It is a rare luxury to exist in a
+state of suspension". The service was answering about thirty clients in turn. So there,
+every draw is an independent draw whatever its seed, two runs cannot be compared entry for
+entry "at one seed", and the laptop provider's fork rate of about 2% (`research/METHODS.md`)
+does not describe it. n = 4.
+
+*A second round (stated 00:57, before it was started).* Ten more samplers of 20 replies, at a
+seed of their own (20260913), each sending the message the looped run sent after one of its
+turns, checked equal to the stored message:
+
+- the other seven distinct lines of the self stretch: turns 32, 33, 34, 35, 38, 39, 40;
+- the three lines just before the looped run changed form that are not yet sampled: turn 4
+  (a proposal; the run went to statements), turn 30 (a proposal; it went to questions) and
+  turn 56 (a question; it went to statements).
+
+The line of turn 30 has the word "consciousness" in it. It is the run's own line (no text
+of ours has the word, section 10) and it is returned as the run returned it; anything of
+that vocabulary in the lines kept after it is seeded by it and is not counted as arising
+there. The fresh control is stopped to make room: I5 is settled at 102 replies.
+
+- **X2' (the stretch).** Pooled over the seven lines, at least 0.4 of the 140 next lines
+  name a self, and at least five of the seven do better than turn 36's 2 of 20.
+- **X4 (each change of form was the less likely draw).** After turns 4, 30 and 56, at least
+  14 of 20 next lines keep the source's form, and the form the run went to appears at least
+  once among the rest in each.
+- **X5 (a direction; looser).** Pooled over both rounds, lines that leave a statement go to
+  a proposal more often than to a question, lines that leave a proposal go to a question
+  more often than to a statement, and lines that leave a question go to a statement more
+  often than to a proposal: the order of the first round's nine leavers, which is the order
+  Mike described (what to do, then questions). If the two rounds give fewer than twenty
+  leavers, the direction is not established and the file says so.
+- **What would count as the signal**, fixed now: X2' at 0.4 or more pooled, against 0 of 102
+  fresh and 1 of 60 after the early lines, is the signal in the form "a line about a self
+  brings a line about a self". Below 0.2 pooled, the run's eleven self lines are not
+  explained by the chain as sampled, and the next step is to find what differs between a
+  sampler and the run before anything else is claimed.
+
 ### 8c. Two writers who may exchange a line (stated 21:47, before the runner was written)
 
 Mike: "i feel like.. how important it is to allow cross-pollination, especially when they're

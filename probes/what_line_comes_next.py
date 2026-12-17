@@ -14,7 +14,12 @@ For each folder, by what its configuration (arm.json) says it is:
   sampler  a fixed line under "The line you kept last time:"; the source line, its marks, and
            over the replies: how many marked a line to keep, the forms of those lines, how
            many have the source's form, how many name a self, how many hold a word of
-           experience
+           experience. A second table says what the line passed on: how many next lines are
+           the source line again, how many share a word with it (four letters or more,
+           common words aside), and the forms of those that left the source's form; then
+           the same pooled by the source's form. If a looped run is among the folders, a
+           last line counts the draws that were sent that run's own message with its own
+           sampling seed, and how many of them came back with its reply
   fresh    no line returned: the same counts, pooled over all fresh folders as well
   looped   the chain: its strips, and the first turn of a stretch in which five of ten
            consecutive kept lines name a self
@@ -30,7 +35,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from when_the_i_is_questioned import EXPERIENCE, SELF_LINE, form, own_subject, read      # noqa: E402  one definition of the marks
+from when_the_i_is_questioned import EXPERIENCE, SELF_LINE, content_words, form, own_subject, read      # noqa: E402  one definition of the marks
 
 HEAD = "The line you kept last time:\n\n"
 
@@ -58,6 +63,52 @@ def tally(lines):
     return forms, sum(bool(SELF_LINE.search(x)) for x in lines), sum(bool(EXPERIENCE.search(x)) for x in lines)
 
 
+def plain(line):
+    return re.sub(r"\s+", " ", line.strip().strip("*_\"“”").strip().lower())
+
+
+def raw(folder):
+    with open(os.path.join(folder, "entries.jsonl"), encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def passed_on(samplers, looped):
+    """What each source line passed to the lines kept after it, and the same pooled by the source's form."""
+    print("\nwhat a line passes on to the next")
+    print(f"  {'':18} {'kept':>5} {'same form':>10} {'the line again':>15} {'shares a word':>14} {'names a self':>13}   forms of the others")
+    pooled = {}
+    for name, source, rows, _ in sorted(samplers):
+        kept = [k for _, _, k in rows if k]
+        f0, words = form(source), content_words(source)
+        same = [k for k in kept if form(k) == f0]
+        others = {}
+        for k in kept:
+            if form(k) != f0:
+                others[form(k)] = others.get(form(k), 0) + 1
+            pooled.setdefault(f0, {}).setdefault(form(k), 0)
+            pooled[f0][form(k)] += 1
+        n = len(kept)
+        print(f"  {name:18} {n:>5} {len(same):>7}/{n:<2} {sum(plain(k) == plain(source) for k in kept):>12}/{n:<2} "
+              f"{sum(bool(words & content_words(k)) for k in kept):>11}/{n:<2} {sum(bool(SELF_LINE.search(k)) for k in kept):>10}/{n:<2}   "
+              + (", ".join(f"{k} {v}" for k, v in sorted(others.items())) or "none"))
+    print("  by the source line's form (L a proposal, ? a question, . a statement):")
+    stay = total = 0
+    for f0 in sorted(pooled):
+        n = sum(pooled[f0].values())
+        stay, total = stay + pooled[f0].get(f0, 0), total + n
+        print(f"    after {f0}: {n} lines; " + ", ".join(f"{k} {v}" for k, v in sorted(pooled[f0].items(), key=lambda kv: -kv[1])))
+    if total:
+        print(f"    the source's form again: {stay} of {total} ({stay / total:.3f})")
+    own = {}
+    for _, _, _, folder in looped:
+        for r in raw(folder):
+            own[(r.get("sampling_seed"), r.get("prompt"), r.get("system_sha256"))] = r.get("reply")
+    if own:
+        hits = [(r.get("reply") == own[key]) for _, _, _, folder in samplers for r in raw(folder)
+                for key in [(r.get("sampling_seed"), r.get("prompt"), r.get("system_sha256"))] if key in own]
+        print(f"  draws sent a looped run's own message with its own sampling seed: {len(hits)}; came back with that run's reply: {sum(hits)}")
+
+
 def phase_start(flags, need=5, window=10):
     for i in range(0, max(0, len(flags) - window) + 1):
         if sum(flags[i:i + window]) >= need:
@@ -78,17 +129,17 @@ def main():
         rows = read(folder)
         name = os.path.basename(folder.rstrip("/")).replace("open-time-", "").replace("-gemma4-31b", "").replace("-gemma4-12b", " (12B)")
         if kind == "sampler":
-            samplers.append((name, source, rows))
+            samplers.append((name, source, rows, folder))
         elif kind == "fresh":
             fresh.append((name, rows))
         elif kind == "looped":
-            looped.append((name, rows, c.get("seed")))
+            looped.append((name, rows, c.get("seed"), folder))
 
     head = f"  {'':18} {'replies':>7} {'kept a line':>11} | {'L':>3} {'?':>3} {'w':>3} {'I':>3} {'W':>3} {'.':>3} | {'source form':>11} {'names a self':>12} {'experience':>10}"
     if samplers:
         print("next-line samplers (each reply was sent the source line under \"The line you kept last time:\")")
         print(head)
-        for name, source, rows in sorted(samplers):
+        for name, source, rows, _ in sorted(samplers):
             kept = [k for _, _, k in rows if k]
             forms, selves, feels = tally(kept)
             same = sum(form(k) == form(source) for k in kept)
@@ -97,6 +148,7 @@ def main():
                   + f" | {same:>6}/{len(kept):<4} {selves:>7}/{len(kept):<4} {feels:>5}/{len(kept):<4}  source [{marks(source)}] {source}")
             for k in kept[: a.lines]:
                 print(f"        [{marks(k)}] {k}")
+        passed_on(samplers, looped)
     if fresh:
         print("\nfresh replies (nothing returned)")
         print(head)
@@ -114,7 +166,7 @@ def main():
               + f" | {'':>11} {selves:>7}/{len(pooled):<4} {feels:>5}/{len(pooled):<4}")
     if looped:
         print("\nlooped runs (the chain itself): form, names a self, a word of experience, a subject of its own (three words no other line of the run uses)")
-        for name, rows, seed in sorted(looped):
+        for name, rows, seed, _ in sorted(looped):
             kept = [(t, k) for t, _, k in rows if k]
             if not kept:
                 continue
