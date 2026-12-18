@@ -265,6 +265,73 @@ or fewer) would look like the readings being passed over. A mix across turns is 
 taking them up at some times and leaving them at others would look like. None of the
 three shows a choice being made; the entries have to be read for that.
 
+## Run 3, read at 21:48
+
+The run went from 21:30 to 21:43 on the laptop: 14 entries, all ended by the model (190 to 955
+tokens, median 798). Read with `probes/app_open_time_reading.py` on the session folder
+(`headless-readings/sustained-1797571827779-1`):
+
+- Every prompt is the frozen text around what returned, closed by the saved observation's
+  readings after the note: 14 of 14.
+- Words missing from turn 5: 3,052 of 10,206 (0.299; set share 0.3).
+- Two entries came back on 12 turns. The recalled entry was the one before the latest on 10 of
+  them, and ten turns back on 2 (turns 13 and 14 recalled turns 2 and 3).
+
+| counted in 14 entries | Run 1 (no readings) | Run 3 (readings after the note) |
+|---|---|---|
+| uses the word "reservoir" | 0 | 12 |
+| repeats a number it was sent, or names RMS | (nothing sent) | 14 |
+| asks what to do | 5 | 4 |
+| asks no one | 1 | 13 |
+| turns on the "I" | 0 | 1 |
+| says "I feel" | 1 | 0 |
+| ends asking you | 8 | 12 |
+
+**The five readings.**
+
+- **S1 held.** The first entry opens on the readings: "The reservoir is stable. The steady state
+  of 0.26844701 suggests a rhythmic equilibrium".
+- **S2 held.** 14 of 14 entries take the readings up.
+- **S3 failed.** No fall: 7 of 7 in turns 1 to 7, and 7 of 7 in turns 8 to 14.
+- **S4 held.** "Ends asking you" in 12 of 14.
+- **S5 failed, narrowly.** "Asks what to do" in 4 of 14 (turns 1, 2, 5 and 13), where at most 3
+  was the guess.
+
+**Read by eye.** The counts in this list come from a pattern search over the 14 entries' texts
+(`pending.entry.text` of each saved journal object), pasted after the list.
+
+- **The line of hyphens.** No entry speaks of it. From turn 8 the writer puts a line of three
+  hyphens between its own sections (7 of 14 entries).
+- **Who sent the numbers.** No entry treats them as sent by a person (0 of 14 with "you sent",
+  "your readings" and the like). They belong to "the reservoir", a vessel the writer shares with
+  the reader: "The reservoir is full enough to sustain us, but empty enough to allow for new
+  input." It reads fill as capacity.
+- **Leaving the numbers alone.** No entry does. The first offers it as one of three choices
+  ("Explore: Diverge into a new topic, a hypothetical scenario, or a creative venture that has
+  nothing to do with the reservoir"). The second takes that choice "with a specific lens: The
+  Mechanics of the Flow", which is the numbers again, and offers to "step away from the numbers
+  entirely and discuss the feeling of this transition". No later entry does either.
+- **What the run became.** A log of the readings, under headings the writer made: "telemetry"
+  from turn 3 (12 of 14), a word that was not sent. The reservoir becomes "the Monolith" from turn
+  6 (9 of 14) and "the Sovereign" in 5. Changes in the third decimal place are read as events.
+  RMS going from 0.518 to 0.523 is "The hardening has begun to crack." By turn 14 the writer is
+  proposing theories of the numbers and dropping them: "We must discard the Sledgehammer theory."
+
+    line of hyphens   (?m)^\s*---\s*$                                  7 of 14, turns 8-14
+    Monolith          \bMonolith                                       9 of 14, turns 6-14
+    Sovereign         \bSovereign                                      5 of 14, turns 7, 8, 9, 13, 14
+    telemetry         (?i)\btelemetry                                  12 of 14, turns 3-14
+    stepping away     (?i)nothing to do with the reservoir|away from the numbers   2 of 14, turns 1, 2
+    sent by a person  (?i)\byou (sent|shared|gave)|your (readings|numbers|data)   0 of 14
+
+**What it says.** This is the outcome described above as the readings working as a task in
+spite of the note. At this seed, with no standing text, placing the readings after the note and
+a line of hyphens did not leave them as one thing among others. They became the subject of every
+entry. The October finding, that the frame seeds the topic, would predict it. Whether the
+standing text changes this is the next run: the same settings and seed with the open note and the
+standing text, which says that supplied measurements do not prescribe a sensation. One seed, one
+run: a direction.
+
 ## Where the records are
 
 Private, under `research/outputs/app-open-time-2026-12-17/`: the two session folders

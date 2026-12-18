@@ -28,6 +28,10 @@ entries after the first, made a unit. `dirs.npy` is not read: a fork replaced on
 
 For scale, printed first: the original's own likeness k turns back over the same turns.
 
+With --pairs, also each two forks with each other, turn by turn: the cosine of their entries
+(same frame) and the five-word runs they share. Added after the first read of December 17,
+to see whether two changed forks come back to the original or to each other.
+
 Read-only. NumPy (the MLX environment named in research/arms/native_memory.py). Laptop
 apparatus writing; never evidence about Astrid or Minime.
 """
@@ -86,7 +90,7 @@ def read(original, arm, forks, foreign):
                 "contr": contr(r["text"]), "talk": bool(V.FAMILIES["talk"].search(r["text"])),
                 "stand": bool(V.FAMILIES["standing"].search(r["text"])), "text": r["text"],
             })
-        out[name] = {"meta": meta, "turns": turns}
+        out[name] = {"meta": meta, "turns": turns, "vec": v}
     original_turns = [{"turn": r["turn"], "foreign": float(orig_v[r["turn"] - 1] @ f), "contr": contr(r["text"]),
                        "talk": bool(V.FAMILIES["talk"].search(r["text"])), "stand": bool(V.FAMILIES["standing"].search(r["text"]))}
                       for r in orig_rows]
@@ -129,6 +133,22 @@ def report(a):
                   f"contr {np.mean([x['contr'] for x in part]):.1f} (original {np.mean([b['contr'] for b in base]):.1f}); "
                   f"talk {sum(x['talk'] for x in part)}/{len(part)} (original {sum(b['talk'] for b in base)}); "
                   f"stand {sum(x['stand'] for x in part)}/{len(part)} (original {sum(b['stand'] for b in base)})")
+    if a.pairs:
+        names = list(forks)
+        print("\n  each two forks with each other: cosine and shared five-word runs, by turn")
+        for i, n1 in enumerate(names):
+            for n2 in names[i + 1:]:
+                t1 = {x["turn"]: x for x in forks[n1]["turns"]}
+                t2 = {x["turn"]: x for x in forks[n2]["turns"]}
+                both = [t for t in span if t in t1 and t in t2]
+                cos = {t: float(forks[n1]["vec"][t - 1] @ forks[n2]["vec"][t - 1]) for t in both}
+                runs = {t: len(V.runs(t1[t]["text"]) & V.runs(t2[t]["text"])) for t in both}
+                print(f"  {n1} with {n2}: " + "  ".join(f"{t}:{cos[t]:+.2f}/{runs[t]}" for t in both))
+                for lo, hi in windows:
+                    part = [t for t in both if lo <= t <= hi]
+                    if part:
+                        print(f"      turns {lo}-{hi} (n {len(part)}): cosine {np.mean([cos[t] for t in part]):.2f}; "
+                              f"runs {np.mean([runs[t] for t in part]):.1f}")
     if a.show:
         for name, f in forks.items():
             for x in f["turns"][:4]:
@@ -142,6 +162,7 @@ def main(argv=None):
     p.add_argument("--forks", required=True)
     p.add_argument("--foreign", default="none:20")
     p.add_argument("--show", action="store_true", help="print the first four entries of each fork")
+    p.add_argument("--pairs", action="store_true", help="also each two forks with each other, turn by turn")
     report(p.parse_args(argv))
     return 0
 
