@@ -71,8 +71,8 @@ main checkout is on `main`; branch before committing there.
   transformers 5.27.1) loads it. So B3 gives the layer writer **its own lock**, frozen from those
   versions with hashes in the way `activation_setup_bundle/activation-wheels.lock` is, and leaves
   the activation experiment's lock alone. Rerun the smoke test under the new lock first:
-  `<new runtime>/bin/python <scratch>/app_runtime_smoke.py <worktree>`, a copy of which is
-  described in this file's B3 step.
+  `<new runtime>/bin/python research/outputs/beneath-chain-2026-12-18/app_runtime_smoke.py
+  <worktree>`. The script is kept beside the chain, in the private outputs.
 
 ## Next, in order
 
