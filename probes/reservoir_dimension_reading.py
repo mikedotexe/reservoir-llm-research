@@ -104,7 +104,17 @@ def sweep(chains, ks, only=None, last_turn=None):
     return meta, arms, fitted, rows
 
 
-def report(chains, ks, only=None, last_turn=None):
+def pick(rows, ks, threshold):
+    """The rule stated in analyses/2026-12-17-reservoir-dimension-31b.md: the smallest k whose
+    held-out `own: inside` reaches the threshold, or the largest k given if none does."""
+    for k in ks:
+        part = rows[k]["own"]
+        if part and np.average([p[0] for p in part], weights=[p[2] for p in part]) >= threshold:
+            return k
+    return max(k for k in ks if rows[k]["own"])
+
+
+def report(chains, ks, only=None, last_turn=None, threshold=None):
     meta, arms, fitted, rows = sweep(chains, ks, only, last_turn)
     n = sum(len(m) for m in arms.values())
     width = next(iter(arms.values())).shape[1]
@@ -123,6 +133,8 @@ def report(chains, ks, only=None, last_turn=None):
             share = float(np.average([p[1] for p in part], weights=w))
             cells.append(f"{inside:>12.2f} {share:>6.2f}" if kind == "own" else f"{inside:>14.2f} {share:>6.2f}")
         print(f"  {k:>5}  " + "  ".join(cells))
+    if threshold is not None:
+        print(f"pick {pick(rows, ks, threshold)} (the smallest k with own: inside of at least {threshold})")
     print()
 
 
@@ -132,9 +144,10 @@ def main(argv=None):
     p.add_argument("--ks", type=int, nargs="+", default=[8, 16, 24, 32, 48, 64, 96, 128, 192, 256])
     p.add_argument("--arms", nargs="+", help="only these arms")
     p.add_argument("--last-turn", type=int, help="only entries up to this turn")
+    p.add_argument("--pick", type=float, help="print the smallest k whose own: inside reaches this")
     a = p.parse_args(argv)
     for chains in a.chains:
-        report(chains, sorted(set(a.ks)), set(a.arms) if a.arms else None, a.last_turn)
+        report(chains, sorted(set(a.ks)), set(a.arms) if a.arms else None, a.last_turn, a.pick)
     return 0
 
 

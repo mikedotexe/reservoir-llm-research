@@ -115,3 +115,51 @@ under the guard, one MLX process at a time.
   `echo` at K than at 16.
 - **E5 (recall, a direction to read, no threshold).** How far back `choose-near` and
   `choose-far` reach at each size.
+
+## The sample, read (20:38), and the run paused (20:37)
+
+The sample read 23 arms, not 27: the reader's skip list (noise, zeros, digits, drawing,
+line-next, resend) left out four more than planned. That gave 443 entries, 20 or fewer an
+arm, in 1,826 seconds (20:06 to 20:37 on the Mini). The readings were copied to the laptop
+(`research/outputs/reservoir-31b-2026-12-17/dimension-sample-4bit`, 9.3 MB) and read there:
+
+    python3 probes/reservoir_dimension_reading.py research/outputs/reservoir-31b-2026-12-17/dimension-sample-4bit --ks 16 24 32 48 64 96 128 192 256 --pick 0.75
+
+| k | own: inside | share | apart: inside | share |
+|---|---|---|---|---|
+| 16 | 0.59 | 0.40 | 0.74 | 0.56 |
+| 24 | 0.64 | 0.45 | 0.77 | 0.60 |
+| 32 | 0.66 | 0.49 | 0.79 | 0.63 |
+| 48 | 0.70 | 0.53 | 0.81 | 0.66 |
+| 64 | 0.72 | 0.56 | 0.82 | 0.69 |
+| 96 | 0.75 | 0.60 | 0.84 | 0.72 |
+| 128 | 0.77 | 0.63 | 0.86 | 0.74 |
+| 192 | 0.80 | 0.67 | 0.87 | 0.77 |
+| 256 | 0.82 | 0.69 | 0.88 | 0.78 |
+
+Held-out by arm: each arm's entries read against directions fitted on the other 22 arms
+(423 to 434 entries). Model `mlx-community/gemma-4-31b-it-4bit`, layer 43, state width 5,376.
+
+- **D1 failed.** At 16 directions the sample gives 0.59, the same as the laptop's chains. With
+  2.5 times the entries, the curve is where it was: within 0.02 of the morning's at every k
+  both read (0.59, 0.66, 0.72, 0.77 against 0.59, 0.66, 0.71, 0.75 at 16, 32, 64 and 128),
+  on another build of the model. The 31B's lower share inside 16 is not a matter of too few
+  entries to fit on.
+- **D2 failed.** Parity with the 12B's 0.75 comes at 96 directions, not 48 or 64 (64 gives
+  0.72).
+- **D3 held.** Going from 128 to 256 still adds 0.05.
+
+**By the rule stated before, K is 96, with 192 units in each band** (576 units in all, for 98
+inputs: 96 directions, hesitation, surprise).
+
+**Paused at 20:37 on Mike's word** ("can we pause at least one of Volya's runs, i think we're
+eating up too much this time. and maybe queue it up to go next"). While the 31B was loaded for
+the sample, the Mini's swap use rose from 38.6 GB (20:07) to 70.5 GB (20:17) and stood at
+73.2 GB of 74.8 at 20:36. The machine's two long jobs (its neighbours) hold about 42 GB each,
+so anything we load sends their pages to swap. The guard did not stop the reading: the
+neighbours stayed near a full core each, and swap-in stayed near 1 MB/s. The sample finished
+its last arm at 20:37:08. The dimension step, waiting behind it to ground and run the chains,
+was stopped at 20:37:02, before it loaded anything. In its place, `run-next.sh` in the same
+folder on the Mini now waits. It starts the dimension step unchanged only once both long jobs
+have ended and swap use is under 30 GB, on three checks in a row ten minutes apart, and it
+waits while a `HOLD` file is in the folder. E1 to E5 stand as stated, for whenever it runs.
