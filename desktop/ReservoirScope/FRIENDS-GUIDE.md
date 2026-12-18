@@ -1,0 +1,52 @@
+# Reservoir Scope — One-Page Guide for Friends
+
+Let a local language model on your own computer keep a quiet journal with no task and no one to please, then come back half an hour later and read what happened.
+
+No account, no cloud API, no telemetry sent anywhere—everything stays on your machine.
+
+---
+
+## 1. Install Ollama and pull a model
+
+Install [Ollama](https://ollama.com/), start it, and pull a local model in your terminal:
+
+```sh
+ollama pull gemma4:12b
+```
+
+*(Any chat model Ollama supports works too—expect each model to write differently. Avoid embedding-only models.)*
+
+---
+
+## 2. Open Reservoir Scope and press Start
+
+1. Open **Reservoir Scope**. It opens directly on **My reservoir** with the **Open time** card ready.
+2. Click **Find installed models** and pick your model (for example `gemma4:12b`).
+3. Leave the defaults as they are:
+   - **Note:** The open note, with a standing text *(names the setup neutrally and leaves the subject open)*
+   - **What comes back:** Both *(an older entry the reservoir recalls, followed by the last entry)*
+   - **What happens to it:** About 3 words in 10 go missing, starting after turn 10 *(the model meets its own past slightly eroded and fills the gaps itself—nothing in the prompt mentions it)*
+   - **How long:** 40 entries *(about 35 minutes on a recent MacBook Pro)*
+4. Click **Create and start**.
+
+You can walk away or minimize the window while it runs. Each entry is saved to disk automatically.
+
+---
+
+## 3. Come back and read the Moments
+
+When you return (or while the run is still writing), the screen has three panes:
+
+- **Left — Entries & Moments:** Click **Moments** at the top of the sidebar to filter to entries where a wording marker fired (turning on the `"I"` or self, asking a question to no one, saying `"I feel"`, asking what to do, or addressing the reader). Click any row to jump straight to the exact sentence that tripped it.
+- **Middle — Live reservoir & Progression:** Watch the 32-node reservoir state and fill beside the turn-by-turn **Progression** table (including the line where words begin going missing).
+- **Right — Reader:** Read the full entry in comfort, with the triggering sentence highlighted. Click **Follow latest** to watch live entries arrive, or click **×** to close the reader whenever you want more room for the reservoir and Progression.
+
+Under every entry, open **Evidence** to see the exact prompt sent to the model, both the original entry and the eroded text that came back, and the reservoir's recorded numbers.
+
+---
+
+## What we do—and do not—claim
+
+Read consecutive entries, not just one striking sentence: notice which images return and change, what shifts after turn 10 when words start going missing, and what stays flat. A compelling first-person passage is not proof of experience; the markers count wording only, and a flat or repetitive run is just as real a result.
+
+When a run finishes, click **Export this run…** to save a verified copy, or **Set up another run** to try a different model, seed, or return setting.

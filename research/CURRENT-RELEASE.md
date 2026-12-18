@@ -1,5 +1,14 @@
 # Reservoir Scope · current candidates
 
+**December 18 Friends' build (local branch `friends-build`, on top of `beneath-the-words`):**
+Updates Open time's defaults to the standing text (`contract`), 40 entries, both recalled +
+latest entry returning, and ~3 in 10 words left out starting after turn 10; introduces the
+three-part **My reservoir** layout (left entries sidebar with a **Moments** filter that opens
+the right-hand closable reader straight at the triggering sentence, middle live surface &
+Progression); and ships a one-page guide ([FRIENDS-GUIDE.md](../desktop/ReservoirScope/FRIENDS-GUIDE.md)).
+Development build (not yet packaged or pushed); live Ollama `gemma4:12b` check queued behind
+the unattended laptop GPU run.
+
 **December 17 open time:** 0.55.0, merged into `main` on December 17, puts the
 December open-time notes, words going missing and the reservoir's recall of an older
 entry on the app's first screen, with a Progression panel. It is a development version:

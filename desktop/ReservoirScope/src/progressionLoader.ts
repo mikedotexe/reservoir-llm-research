@@ -1,4 +1,4 @@
-import { progressionLine, progressionMarkers, type MarkerKey, type ProgressionMarkers } from './progressionMarkers';
+import { progressionLine, progressionMarkers, progressionMatch, type MarkerKey, type ProgressionMarkers } from './progressionMarkers';
 import type { MyReservoirApi, SustainedJournal, SustainedSummary } from './myReservoirTypes';
 
 /** What a turn was given back, as the saved journal records it. */
@@ -15,6 +15,8 @@ export interface ProgressionReturn {
 export interface ProgressionRow {
   entryId: string; turnId: number; observedStep: number;
   markers: ProgressionMarkers; marker: MarkerKey | null; line: string;
+  /** Exact triggering sentence span in the entry body, for opening Moments at the sentence that tripped them. */
+  matchMarker: MarkerKey | null; matchSentence: string; matchStart: number; matchEnd: number;
   returned: ProgressionReturn;
   /** The reservoir's sensory fill at this entry's writing step, as recorded; never sent to the model under an open-time invitation. */
   fillPercent: number | null;
@@ -38,9 +40,14 @@ export function progressionReturn(journal: Pick<SustainedJournal, 'memory' | 'la
   };
 }
 export function progressionRow(journal: SustainedJournal): ProgressionRow {
-  const text = journal.action?.body ?? journal.text, read = progressionLine(text);
+  const text = journal.action?.body ?? journal.text, read = progressionLine(text), match = progressionMatch(text);
   const fill = journal.measurementReference?.rows?.find(row => row.key === 'fillPercent')?.current;
-  return { entryId: journal.entryId, turnId: journal.turnId, observedStep: journal.observedStep, markers: progressionMarkers(text), marker: read.marker, line: read.line, returned: progressionReturn(journal), fillPercent: typeof fill === 'number' && Number.isFinite(fill) ? fill : null, ordinal: null };
+  return {
+    entryId: journal.entryId, turnId: journal.turnId, observedStep: journal.observedStep,
+    markers: progressionMarkers(text), marker: read.marker, line: read.line,
+    matchMarker: match.marker, matchSentence: match.sentence, matchStart: match.start, matchEnd: match.end,
+    returned: progressionReturn(journal), fillPercent: typeof fill === 'number' && Number.isFinite(fill) ? fill : null, ordinal: null,
+  };
 }
 
 let serial = 0;

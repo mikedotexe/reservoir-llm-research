@@ -1,5 +1,6 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import UiIcon from './UiIcon';
+import type { MarkerKey } from './progressionMarkers';
 import { formatSessionDuration } from './sessionDuration';
 import './myReservoirReading.css';
 import ProviderPromptEvidence from './ProviderPromptEvidence';
@@ -24,14 +25,20 @@ export function ShownWithWordsMissing({ memory, label }: { memory: SustainedMemo
     <p>The prompt carried this text, not the entry above. Nothing in the prompt said that words were missing.{memory.shownTextSha256 && <> <span className="my-reservoir-hash">Shown text SHA-256 {memory.shownTextSha256}</span></>}</p>
   </div>;
 }
-export function MyReservoirJournalDetail({ journal, revision, config, session, onRefreshEvidence, refreshing = false }: { journal: SustainedJournal; revision: string | null; config?: SustainedConfig; session?: JournalSession; onRefreshEvidence?: () => void; refreshing?: boolean }) {
+export interface JournalHighlight { entryId: string; start: number; end: number; marker: MarkerKey | null; nonce?: number }
+export function MyReservoirJournalDetail({ journal, revision, config, session, onRefreshEvidence, refreshing = false, highlight = null }: { journal: SustainedJournal; revision: string | null; config?: SustainedConfig; session?: JournalSession; onRefreshEvidence?: () => void; refreshing?: boolean; highlight?: JournalHighlight | null }) {
   const body = journal.action?.body ?? journal.text;
+  const markRef = useRef<HTMLElement>(null);
+  const activeMark = highlight && highlight.entryId === journal.entryId && highlight.start >= 0 && highlight.end > highlight.start && highlight.end <= body.length ? highlight : null;
+  useEffect(() => {
+    if (activeMark && markRef.current) markRef.current.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  }, [activeMark?.entryId, activeMark?.start, activeMark?.end, activeMark?.nonce]);
   return <article className="my-reservoir-journal-detail">
     <span className="eyebrow">{journal.checkIn ? `SCHEDULED CHECK-IN ${journal.checkIn.ordinal}` : 'SAVED ENTRY'}</span>
     <h3>Entry at step {journal.observedStep}</h3>
     <p className="my-reservoir-journal-status"><strong>{status(journal)}</strong>{journal.firstAppliedStep !== null ? ` · first applied at step ${journal.firstAppliedStep}` : ' · no first application recorded'}</p>
     {!isOpenTimePrompt(journal.promptVersion) && <JournalActionStrip key={journal.entryId} journal={journal} config={config} session={session}/>}
-    <div className="my-reservoir-journal-prose" style={{ whiteSpace: 'pre-wrap' }}>{body.trim() ? body : <span className="my-reservoir-small">No journal text in this entry.</span>}</div>
+    <div className="my-reservoir-journal-prose" style={{ whiteSpace: 'pre-wrap' }}>{body.trim() ? (activeMark ? <>{body.slice(0, activeMark.start)}<mark ref={markRef} className="journal-moment-highlight" data-kind={activeMark.marker ?? undefined}>{body.slice(activeMark.start, activeMark.end)}</mark>{body.slice(activeMark.end)}</> : body) : <span className="my-reservoir-small">No journal text in this entry.</span>}</div>
     {journal.status !== 'applied' && <p className="my-reservoir-journal-return">
       {journal.status === 'savedPendingApplication' ? 'Saved and checked. This entry is waiting for its first application, so it is not yet eligible to return as memory in a later prompt.' : 'This journal remains readable. Its feedback and automatic prompt-memory exposure were explicitly skipped.'}
     </p>}
@@ -125,7 +132,7 @@ export function MyReservoirJournalDetail({ journal, revision, config, session, o
     </details>
   </article>;
 }
-export default function MyReservoirJournals({ state, controller }: { state: MyReservoirState; controller: MyReservoirController }) {
+export default function MyReservoirJournals({ state, controller, highlight = null, onClose }: { state: MyReservoirState; controller: MyReservoirController; highlight?: JournalHighlight | null; onClose?: () => void }) {
   const reader = useRef<HTMLDivElement>(null);
   const summary = state.summary; if (!summary) return null;
   const newCount = Math.max(0, summary.journalCount - state.seenJournalCount), page = state.page;
@@ -145,6 +152,7 @@ export default function MyReservoirJournals({ state, controller }: { state: MyRe
         <button className="icon-button" title="Open journal folder" aria-label={state.openingJournalFolder ? 'Opening folder…' : 'Open journal folder'} disabled={state.openingJournalFolder} onClick={() => void controller.openJournalFolder()}><UiIcon name="folder"/></button>
         <button aria-pressed={state.followLatest} disabled={!state.followLatest && state.readingPage} onClick={() => { if (state.followLatest) controller.pinJournal(); else { if (reader.current) reader.current.scrollTop = 0; void controller.followLatest(); } }}>{state.followLatest ? 'Pause following' : 'Follow latest'}{!state.followLatest && newCount > 0 ? ` · ${newCount} new` : ''}</button>
         <button className="icon-button" title="Refresh this page" aria-label="Refresh this page" disabled={state.readingPage} onClick={() => void controller.refreshJournals()}><UiIcon name="refresh"/></button>
+        {onClose && <button type="button" className="icon-button" title="Close reader" aria-label="Close reader" onClick={onClose}><UiIcon name="close"/></button>}
       </div>
     </header>
     {state.journalError && <p role="alert" className="my-reservoir-error">{state.journalError}</p>}
@@ -163,7 +171,7 @@ export default function MyReservoirJournals({ state, controller }: { state: MyRe
         <div ref={reader} className="journal-reader-pane" tabIndex={0} role="region" aria-label="Journal entry" aria-busy={state.readingJournal} onScroll={event => { if (state.followLatest && event.currentTarget.scrollTop > 8) controller.pinJournal(); }} onPointerDown={() => { if (state.followLatest && state.journal) controller.pinJournal(); }}>
         {state.journal ? <MyReservoirJournalDetail
           journal={state.journal} revision={state.journalRevision} config={summary.config} session={summary}
-          onRefreshEvidence={() => void controller.refreshJournal()} refreshing={state.readingJournal}
+          onRefreshEvidence={() => void controller.refreshJournal()} refreshing={state.readingJournal} highlight={highlight}
         /> : <div className="my-reservoir-empty">
           <h3>{summary.journalCount ? 'Choose a journal to read' : 'No saved journal yet'}</h3>
           <p>Entries appear here after they are saved and checked. Pending or failed writing remains available in the session details.</p>

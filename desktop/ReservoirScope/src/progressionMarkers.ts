@@ -85,11 +85,69 @@ const tidy = (text: string, limit = 240): string => {
   return flat.length > limit ? `${flat.slice(0, limit - 1).trimEnd()}…` : flat;
 };
 /** The sentence around a position: back to the previous sentence end, on to the next. */
-function sentenceAt(text: string, index: number, end: number): string {
+function sentenceSpan(text: string, index: number, end: number): { sentence: string; start: number; end: number } {
   let from = index, to = end;
   while (from > 0 && !'.?!\n'.includes(text[from - 1])) from--;
+  while (from < index && /\s/.test(text[from])) from++;
   while (to < text.length && !'.?!\n'.includes(text[to - 1] ?? '')) to++;
-  return text.slice(from, to);
+  while (to > end && /\s/.test(text[to - 1])) to--;
+  return { sentence: text.slice(from, to), start: from, end: to };
+}
+export interface ProgressionMatch { marker: MarkerKey | null; line: string; sentence: string; start: number; end: number }
+/** True when at least one Progression marker fired on this entry. */
+export const hasAnyMarker = (markers: ProgressionMarkers): boolean => MARKER_KEYS.some(key => markers[key]);
+/**
+ * The winning marker and exact sentence span in `text`: the sentence that turns on the "I"
+ * if there is one, else the first question that asks no one, else the question about what
+ * to do, else the "I feel" sentence, else the closing reader question when it fired, else
+ * the entry's first sentence.
+ */
+export function progressionMatch(text: string): ProgressionMatch {
+  for (const m of I_MARKERS) {
+    const found = rx(m.source, m.flags).exec(text);
+    if (found) {
+      const span = sentenceSpan(text, found.index, found.index + found[0].length);
+      return { marker: 'theI', line: tidy(span.sentence), ...span };
+    }
+  }
+  const qRe = new RegExp(py(QUESTION), 'gu');
+  for (let m = qRe.exec(text); m; m = qRe.exec(text)) {
+    const q = m[0];
+    if (wordCount(q) >= 4 && !rx(ADDRESSED, 'i').test(q) && !rx(TO_DO, 'i').test(q)) {
+      const start = m.index + (q.length - q.trimStart().length);
+      const end = m.index + q.trimEnd().length;
+      return { marker: 'asksNoOne', line: tidy(q), sentence: text.slice(start, end), start, end };
+    }
+  }
+  const toDo = rx(TO_DO, 'i').exec(text);
+  if (toDo) {
+    const span = sentenceSpan(text, toDo.index, toDo.index + toDo[0].length);
+    return { marker: 'toDo', line: tidy(span.sentence), ...span };
+  }
+  const feel = rx(I_FEEL).exec(text);
+  if (feel) {
+    const span = sentenceSpan(text, feel.index, feel.index + feel[0].length);
+    return { marker: 'iFeel', line: tidy(span.sentence), ...span };
+  }
+  if (endsAskingReader(text)) {
+    const qAll: { start: number; end: number; text: string }[] = [];
+    const qScan = new RegExp(py(QUESTION), 'gu');
+    for (let m = qScan.exec(text); m; m = qScan.exec(text)) {
+      if (rx(ADDRESSED, 'i').test(m[0])) {
+        const start = m.index + (m[0].length - m[0].trimStart().length);
+        const end = m.index + m[0].trimEnd().length;
+        qAll.push({ start, end, text: text.slice(start, end) });
+      }
+    }
+    const last = qAll.at(-1);
+    if (last) return { marker: 'asksReader', line: tidy(last.text), sentence: last.text, start: last.start, end: last.end };
+  }
+  const lead = text.length - strip(text).length;
+  const first = /[^.?!\n]*[.?!]?/.exec(strip(text));
+  const raw = first?.[0] || strip(text);
+  const start = raw ? text.indexOf(raw, Math.max(0, lead - 1)) : 0;
+  const safeStart = start >= 0 ? start : 0;
+  return { marker: null, line: tidy(raw || text), sentence: raw || text, start: safeStart, end: safeStart + (raw || text).length };
 }
 /**
  * One line to read an entry by, for display only: the sentence that turns on the "I" if
@@ -97,18 +155,13 @@ function sentenceAt(text: string, index: number, end: number): string {
  * do, else the "I feel" sentence, else the entry's first sentence.
  */
 export function progressionLine(text: string): { marker: MarkerKey | null; line: string } {
-  for (const m of I_MARKERS) {
-    const found = rx(m.source, m.flags).exec(text);
-    if (found) return { marker: 'theI', line: tidy(sentenceAt(text, found.index, found.index + found[0].length)) };
+  const m = progressionMatch(text);
+  // Keep `progressionLine` backward-compatible: when only `asksReader` fired, show the opening sentence as before.
+  if (m.marker === 'asksReader') {
+    const first = /[^.?!\n]*[.?!]?/.exec(strip(text));
+    return { marker: null, line: tidy(first?.[0] || text) };
   }
-  const alone = questions(text).find(q => wordCount(q) >= 4 && !rx(ADDRESSED, 'i').test(q) && !rx(TO_DO, 'i').test(q));
-  if (alone) return { marker: 'asksNoOne', line: tidy(alone) };
-  const toDo = rx(TO_DO, 'i').exec(text);
-  if (toDo) return { marker: 'toDo', line: tidy(sentenceAt(text, toDo.index, toDo.index + toDo[0].length)) };
-  const feel = rx(I_FEEL).exec(text);
-  if (feel) return { marker: 'iFeel', line: tidy(sentenceAt(text, feel.index, feel.index + feel[0].length)) };
-  const first = /[^.?!\n]*[.?!]?/.exec(strip(text));
-  return { marker: null, line: tidy(first?.[0] || text) };
+  return { marker: m.marker, line: m.line };
 }
 /** For each marker, how many entries carry it and the first turn that does. */
 export function progressionSummary(rows: { turnId: number; markers: ProgressionMarkers }[]): Record<MarkerKey, { count: number; firstTurn: number | null }> {

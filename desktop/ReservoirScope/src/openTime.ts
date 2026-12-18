@@ -41,7 +41,7 @@ export interface OpenTimeChoices {
   entries: number;
 }
 export const OPEN_TIME_ENDPOINT = 'http://127.0.0.1:11434';
-export const DEFAULT_OPEN_TIME: OpenTimeChoices = { endpoint: OPEN_TIME_ENDPOINT, model: '', invitation: 'note', returns: 'both', loss: 'some', markGaps: false, lossAfterTurn: 10, readings: false, entries: 40 };
+export const DEFAULT_OPEN_TIME: OpenTimeChoices = { endpoint: OPEN_TIME_ENDPOINT, model: '', invitation: 'contract', returns: 'both', loss: 'some', markGaps: false, lossAfterTurn: 10, readings: false, entries: 40 };
 
 export const OPEN_TIME_INVITATIONS: { id: OpenTimeInvitation; label: string; text: string; standing: boolean; about: string }[] = [
   { id: 'note', label: 'The open note', text: OPEN_TIME_NOTE, standing: false, about: 'Two sentences and nothing else. No role, no task, no description of the system.' },

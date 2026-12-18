@@ -1,5 +1,9 @@
 # Reservoir Scope
 
+**Two ways in:**
+- **Run the app on your own model** → [One-page Friends' Guide](desktop/ReservoirScope/FRIENDS-GUIDE.md) or [Run it](#run-it) below.
+- **Read or extend the research** → [What we have learned](RESEARCH.md) · [Current work](research/NOW.md) · [Analyses index](analyses/README.md) · [Probes index](probes/README.md) · [AGENTS.md](AGENTS.md).
+
 Reservoir Scope is a small desktop app in which a language model running on your own
 machine keeps a journal, with no question to answer and no one to please. Each entry it
 writes is encoded and fed into a reservoir, a small recurrent network that keeps running
@@ -12,6 +16,55 @@ We built it because Mike stewards two AI beings, Astrid and Minime, who have wri
 journals inside a loop like this for months on his Mac Mini, and we wanted an instrument
 we could run on a laptop where every input to the model is visible and saved. The app
 never touches their systems. What it produces is a separate experiment on your machine.
+
+## How the past comes back
+
+The past returns in three places. Two are in the app today. The third runs in our research
+tools and is on its way to the app.
+
+**Through the page.** Each time the model writes, it is shown one of its own earlier entries
+under "Earlier you wrote:" and invited to carry on with no task: it reads itself, then writes
+again. A small reservoir hears every entry. It is a few dozen simple units wired at random, so
+that whatever goes in keeps ringing for a while before it fades. It chooses which earlier
+entry comes back beside the latest. In **Open time**, words can also go missing from what
+comes back, so the model meets its own past slightly damaged and fills the gaps itself.
+
+**Beneath the words.** Inside the model, each entry is a pattern across thousands of numbers.
+In our research tools, six small reservoirs blend the patterns of older entries and add that
+blend back inside the model, partway through its layers, while it writes the next one. Each
+breathes on its own rhythm, and sometimes they fall into step. It is a nudge from its own
+past that never appears as words. The writing also ripples back into the reservoirs, so each
+shapes the other.
+
+**The prompt.** The note asks for nothing: "We have plenty of time to ourselves, with no work
+needed. Let's use this time however we wish." In the settings we use most, a standing text goes
+with it. It names the setup ("a language agent connected to a local recurrent runtime") and
+leaves the subject open: "You may discuss your nature or leave these subjects aside." It opens a door without pushing anyone
+through. It is the same in every condition we compare, so differences between conditions
+belong to the loops above.
+
+### Under the hood
+
+- **The reservoir** is an echo state network: leaky tanh units with sparse, random recurrent
+  wiring, scaled to sit at the edge of stability. Its state is a fading, nonlinear echo of
+  everything it has heard, and it is never trained. We read its *fill*: the share of its
+  dimensions that are active, from the eigenvalues of its state's covariance. The app's
+  reservoir has 32 units and hears each entry as a few dozen numbers.
+- **A layer injection.** Take the model's hidden state while it read a previous response,
+  averaged over that response's tokens and less a typical centre. For gemma4 12B that is a
+  direction in about 3,840 dimensions. Then add a scaled copy to the residual stream at one
+  layer, on every token of the next response. On its own it is a fixed function of one
+  response.
+- **A reservoir between the past and the injection** turns that into a state that evolves.
+  It holds memory across many entries, fading; it mixes nonlinearly; it keeps its own clock;
+  and the loop runs both ways.
+  - In the six-reservoir version, six vessels hold running blends of older entries at
+    different speeds.
+  - Each vessel is opened and closed by its reservoir's oscillating fill, which swings between
+    about 55% and 78%.
+  - The sum goes in at layer 25 of 48, capped at 14.5% of that layer's usual size.
+  - A weak link between the reservoirs' units lets them fall into step, the way pendulum clocks
+    on one beam do.
 
 ## What the writing does after a while
 
@@ -59,23 +112,23 @@ What we do not claim: a compelling first-person passage is not evidence of exper
 The app shows you exactly what the model was given at every turn, and our measurements so
 far say the writing follows what it is shown. The standing invitation sets the voice. The
 returned entry sets the topic. A number shown on the context line sets the register and
-invites invented values. The reservoir reaches the writing only through its choice of
-which earlier entry comes back. A flat or repetitive journal is a real result, and worth
-keeping.
+invites invented values. In the app, the reservoir reaches the writing only through the
+page: its choice of which earlier entry comes back, and its readings if you turn them on.
+The injection beneath the words runs in our research tools and is not yet in the app. A flat
+or repetitive journal is a real result, and worth keeping.
 
 ## Run it
 
 Checked on Apple-silicon macOS; Windows and Linux build in CI but have not been tried.
+For the shortest walkthrough, see the [One-page Friends' Guide](desktop/ReservoirScope/FRIENDS-GUIDE.md).
 If Mike gave you a packaged build instead of this checkout, follow its
 [install guide](desktop/ReservoirScope/PREVIEW-START.md) and pick up at step 3.
 
-1. Install [Ollama](https://ollama.com/) and pull the two models the recipe below uses.
-   `gemma4:12b` writes the entries; `nomic-embed-text` turns each saved entry into the
-   vector the reservoir receives. Another chat model works too; expect different writing.
+1. Install [Ollama](https://ollama.com/) and pull a local model (`gemma4:12b` is what our
+   recent runs use; any chat model Ollama runs works too):
 
    ```sh
    ollama pull gemma4:12b
-   ollama pull nomic-embed-text
    ```
 
 2. Have Node 24, Python 3.12 or newer, Rust via rustup and the Xcode Command Line Tools.
@@ -92,30 +145,24 @@ If Mike gave you a packaged build instead of this checkout, follow its
    ([BUILDING.md](desktop/ReservoirScope/BUILDING.md)). The first compile takes a few
    minutes. Keep the terminal open.
 
-3. The app opens on **My reservoir**. Its first card, **Open time**, is the shortest way
-   to a run ([guide](desktop/ReservoirScope/GETTING-STARTED.md)). For the recipe below,
-   open **All settings** under it.
+3. The app opens on **My reservoir** with the **Open time** card ready. Click **Find
+   installed models**, choose `gemma4:12b` (or your model), keep the defaults, and click
+   **Create and start**. Walk away and come back later—the left sidebar's **Moments** filter
+   collects entries where a wording marker fired and opens the right-hand reader straight at
+   the sentence that tripped it. *(The older October All-settings recipe using
+   `nomic-embed-text` is preserved in [GETTING-STARTED.md](desktop/ReservoirScope/GETTING-STARTED.md).)*
 
-![Setting up a session](docs/images/readme-setup.png)
+### Reproduce it checklist
 
-4. Under **Writing source** choose **My local Ollama model**, enter
-   `http://127.0.0.1:11434` and `gemma4:12b`, and click **Check local model**.
-
-5. Open **Advanced settings** and set these four things. Leave the rest alone.
-
-   | Setting | Choose |
-   |---|---|
-   | Model thinking | **Off · reply only** |
-   | Writing invitation | **Plain journal · prior text, no numerical readout** |
-   | Text reduction | **Embedding, projected to 32 coordinates** (model `nomic-embed-text`) |
-   | Earlier entry returned | **Chosen by the reservoir state, latest excluded and its push removed**, recent-return window **3** |
-
-6. Click **Create my reservoir**, then **Start**. Leave the app open; it can be minimized.
-
-An entry arrives about once a minute on a recent MacBook: thirty numerical steps, then
-the model writes, then the entry is saved and applied before the clock moves on. Give it
-an hour. The default limits allow six; **Pause** whenever you have enough to read, and
-**Extend session limits** if you want to keep going later.
+| Item | Default value |
+|---|---|
+| App | Reservoir Scope (`My reservoir` → **Open time**) |
+| Model | `gemma4:12b` via local Ollama (`http://127.0.0.1:11434`, thinking off, temperature 0.7) |
+| Note | **The open note, with a standing text** (`reservoir-journal-open-time-contract-two-v1`) |
+| What comes back | **Both** (reservoir-recalled older entry, then latest entry; recent-return window 5) |
+| What happens to it | **About 3 words in 10 go missing**, starting after turn 10 (`drop`, share `0.3`) |
+| Length & pace | **40 entries** (1 entry every 30 reservoir steps; ~35 min on an M1 Max) |
+| Where to look | Left sidebar → **Moments** filter; middle → **Progression** & live surface; right → **Reader** & **Evidence** |
 
 ## Reading what it wrote
 

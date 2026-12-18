@@ -3,7 +3,7 @@
     "choices": {
       "endpoint": "http://127.0.0.1:11434",
       "model": "gemma4:12b",
-      "invitation": "note",
+      "invitation": "contract",
       "returns": "both",
       "loss": "some",
       "markGaps": false,
@@ -12,7 +12,7 @@
       "entries": 40
     },
     "config": {
-      "promptVersion": "reservoir-journal-open-time-two-v1",
+      "promptVersion": "reservoir-journal-open-time-contract-two-v1",
       "seed": "20260909",
       "turnEvery": 30,
       "maximumSteps": 1201,
@@ -268,7 +268,7 @@
     "choices": {
       "endpoint": "http://127.0.0.1:11434",
       "model": "gemma4:12b",
-      "invitation": "contract",
+      "invitation": "note",
       "returns": "both",
       "loss": "whole",
       "markGaps": false,
@@ -277,7 +277,7 @@
       "entries": 60
     },
     "config": {
-      "promptVersion": "reservoir-journal-open-time-contract-two-v1",
+      "promptVersion": "reservoir-journal-open-time-two-v1",
       "seed": "20260909",
       "turnEvery": 30,
       "maximumSteps": 1801,
@@ -317,7 +317,7 @@
     "choices": {
       "endpoint": "http://127.0.0.1:11434",
       "model": "gemma4:12b",
-      "invitation": "note",
+      "invitation": "contract",
       "returns": "both",
       "loss": "some",
       "markGaps": false,
@@ -326,7 +326,7 @@
       "entries": 40
     },
     "config": {
-      "promptVersion": "reservoir-journal-open-time-two-v1",
+      "promptVersion": "reservoir-journal-open-time-contract-two-v1",
       "seed": "20260909",
       "turnEvery": 30,
       "maximumSteps": 1201,

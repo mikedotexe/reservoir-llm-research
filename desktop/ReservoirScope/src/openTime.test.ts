@@ -16,11 +16,11 @@ const chosen = (value: Partial<OpenTimeChoices> = {}): OpenTimeChoices => ({ ...
 const FIXTURE = fileURLToPath(new URL('./openTimeConfigs.fixture.json', import.meta.url));
 const FIXTURE_CHOICES: OpenTimeChoices[] = [
   chosen(),
-  chosen({ returns: 'latest', loss: 'whole' }),
+  chosen({ invitation: 'note', returns: 'latest', loss: 'whole' }),
   chosen({ invitation: 'contract', returns: 'recalled', loss: 'most', markGaps: true, lossAfterTurn: 4, entries: 14 }),
   chosen({ invitation: 'away', returns: 'both', loss: 'some', markGaps: true, lossAfterTurn: 1, entries: 2 }),
   chosen({ invitation: 'away', returns: 'latest', loss: 'most', entries: 360, lossAfterTurn: 359 }),
-  chosen({ invitation: 'contract', returns: 'both', loss: 'whole', entries: 60 }),
+  chosen({ invitation: 'note', returns: 'both', loss: 'whole', entries: 60 }),
   // 0.57.0: the reservoir's readings after the note, with and without words going missing.
   chosen({ readings: true }),
   chosen({ invitation: 'away', returns: 'latest', loss: 'whole', readings: true, entries: 12 }),
@@ -62,11 +62,11 @@ describe('open time: a few choices become full session settings', () => {
     expect([...seen].sort()).toEqual([...OPEN_TIME_PROMPT_VERSIONS].sort());
     expect(isOpenTimePrompt('reservoir-journal-v8')).toBe(false);
   });
-  it('builds the default run: both return, three words in ten missing after turn 10, forty entries', () => {
+  it('builds the default run: standing text on, both return, three words in ten missing after turn 10, forty entries', () => {
     const config = openTimeConfig(chosen());
     expect(config).toEqual({
       ...DEFAULT_SUSTAINED_CONFIG,
-      promptVersion: 'reservoir-journal-open-time-two-v1',
+      promptVersion: 'reservoir-journal-open-time-contract-two-v1',
       language: { backend: 'ollama', endpoint: 'http://127.0.0.1:11434', model: 'gemma4:12b', contextTokens: 8192, responseFormat: null, temperature: .7, thinking: false },
       outputTokens: 2048, requestDeadlineSeconds: 600,
       maximumSteps: 1201, maximumTurns: 50, maximumDurationSeconds: 86400,
@@ -77,7 +77,8 @@ describe('open time: a few choices become full session settings', () => {
     for (const key of ['seed', 'turnEvery', 'paceMs', 'leak', 'noiseAmplitude', 'initialRetention', 'regulationEnabled', 'sensoryNoiseAmplitude', 'feedbackScale', 'storageBudgetBytes'] as const) expect(config[key]).toEqual(DEFAULT_SUSTAINED_CONFIG[key]);
   });
   it('maps what comes back and what happens to it', () => {
-    expect(openTimeConfig(chosen({ returns: 'latest' }))).toMatchObject({ promptVersion: 'reservoir-journal-open-time-v1', memoryPolicy: 'latest', memoryRecentExclusion: 0 });
+    expect(openTimeConfig(chosen({ returns: 'latest', invitation: 'note' }))).toMatchObject({ promptVersion: 'reservoir-journal-open-time-v1', memoryPolicy: 'latest', memoryRecentExclusion: 0 });
+    expect(openTimeConfig(chosen({ returns: 'latest' }))).toMatchObject({ promptVersion: 'reservoir-journal-open-time-contract-v1', memoryPolicy: 'latest', memoryRecentExclusion: 0 });
     expect(openTimeConfig(chosen({ returns: 'recalled', invitation: 'away' }))).toMatchObject({ promptVersion: 'reservoir-journal-open-time-away-v1', memoryPolicy: 'state-residual', memoryRecentExclusion: 5 });
     expect(openTimeConfig(chosen({ returns: 'both', invitation: 'contract' }))).toMatchObject({ promptVersion: 'reservoir-journal-open-time-contract-two-v1', memoryPolicy: 'state-residual' });
     expect(openTimeConfig(chosen({ loss: 'whole' })).memoryForm).toBeUndefined();
@@ -123,7 +124,8 @@ describe('open time: a few choices become full session settings', () => {
   });
   it('describes a saved session’s settings in a reader’s words', () => {
     expect(openTimeSummary(DEFAULT_SUSTAINED_CONFIG)).toBeNull();
-    expect(openTimeSummary(openTimeConfig(chosen()))).toEqual({ invitation: 'The open note', returns: 'the recalled older entry, then the last entry', loss: 'about 30 words in 100 missing', lossAfterTurn: 10, readings: false });
+    expect(openTimeSummary(openTimeConfig(chosen()))).toEqual({ invitation: 'The open note, with a standing text', returns: 'the recalled older entry, then the last entry', loss: 'about 30 words in 100 missing', lossAfterTurn: 10, readings: false });
+    expect(openTimeSummary(openTimeConfig(chosen({ invitation: 'note' })))).toEqual({ invitation: 'The open note', returns: 'the recalled older entry, then the last entry', loss: 'about 30 words in 100 missing', lossAfterTurn: 10, readings: false });
     expect(openTimeSummary(openTimeConfig(chosen({ invitation: 'contract', returns: 'recalled', loss: 'most', markGaps: true, lossAfterTurn: 4 })))).toEqual({ invitation: 'The open note, with a standing text', returns: 'an older entry the reservoir recalls', loss: 'about 60 words in 100 missing, each marked ___', lossAfterTurn: 4, readings: false });
     expect(openTimeSummary(openTimeConfig(chosen({ invitation: 'away', returns: 'latest', loss: 'whole' })))).toEqual({ invitation: 'Stepping away', returns: 'the last entry', loss: 'whole', lossAfterTurn: null, readings: false });
   });

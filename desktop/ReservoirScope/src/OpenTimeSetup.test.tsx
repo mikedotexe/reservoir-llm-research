@@ -68,7 +68,7 @@ describe('open time: all settings and the journal detail', () => {
     const config = openTimeConfig({ ...DEFAULT_OPEN_TIME, model: 'gemma4:12b' });
     const html = text(renderToStaticMarkup(<MyReservoirConfig config={config} setConfig={() => {}} disabled={false}/>));
     for (const id of ['reservoir-journal-open-time-v1', 'reservoir-journal-open-time-contract-v1', 'reservoir-journal-open-time-away-v1', 'reservoir-journal-open-time-two-v1', 'reservoir-journal-open-time-contract-two-v1', 'reservoir-journal-open-time-away-two-v1']) expect(html).toContain(`<option value="${id}"`);
-    expect(html).toMatch(/<option value="reservoir-journal-open-time-two-v1" selected="">/);
+    expect(html).toMatch(/<option value="reservoir-journal-open-time-contract-two-v1" selected="">/);
     expect(html).not.toContain('Research invitation ·');
     expect(html).toContain('Words left out of what returns');
     expect(html).toMatch(/<input type="checkbox" checked=""\/>Leave words out of what returns/);

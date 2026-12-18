@@ -62,7 +62,7 @@ describe('progression: what a saved entry gives the panel', () => {
 describe('progression: the table', () => {
   it('shows a row per entry, the counts with first turns, and where words start going missing', () => {
     const html = renderToStaticMarkup(<ProgressionTable rows={rows} config={config} selectedEntryId="e4" onSelect={() => {}}/>);
-    expect(html).toContain('The open note · each turn brings back the recalled older entry, then the last entry · about 30 words in 100 missing after turn 3');
+    expect(html).toContain('The open note, with a standing text · each turn brings back the recalled older entry, then the last entry · about 30 words in 100 missing after turn 3');
     expect(html).toContain('asks what to do: 1 of 5 · first at turn 1');
     // Turn 4's "Who is speaking when it does?" also addresses no one.
     expect(html).toContain('asks no one: 3 of 5 · first at turn 3');

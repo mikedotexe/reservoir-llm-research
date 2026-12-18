@@ -232,8 +232,8 @@ describe('fewer folds: one session replacing another', () => {
     const keys = [...source.matchAll(/\bkey=\{((?:`[^`]*`|[^`}])*)\}/g)].map(match => match[1].trim()).filter(key => /identity|sessionId|generation/.test(key));
     expect(keys).toEqual(["identity ? `setup:${identity}` : 'first'", 'identity']);
     expect(new Set(keys).size).toBe(keys.length);
-    expect(source).toContain('<div className="reservoir-reading-column" key={identity}>');
-    for (const part of ['MyReservoirJournals', 'MyReservoirCheckIns', 'MyReservoirSonar', 'Progression']) expect(source).not.toMatch(new RegExp(`<${part} key=`));
+    expect(source).toContain('key={identity}>');
+    for (const part of ['MyReservoirJournals', 'MyReservoirCheckIns', 'MyReservoirSonar', 'Progression', 'EntriesSidebar']) expect(source).not.toMatch(new RegExp(`<${part} key=`));
   });
   it('says nothing about choosing a row before there is an entry to choose', async () => {
     const { controller } = reservoirFixture(); await controller.connect(); await controller.create(openTime); await settle();

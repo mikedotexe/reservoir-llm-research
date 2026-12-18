@@ -8,13 +8,15 @@ import { sessionLimits } from './sustainedLimits';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import MyReservoirConfig from './MyReservoirConfig';
 import MyReservoirVisuals from './MyReservoirVisuals';
-import MyReservoirJournals from './MyReservoirJournals';
+import MyReservoirJournals, { type JournalHighlight } from './MyReservoirJournals';
 import MyReservoirRecovery, { SavedRuns, SustainedVerification } from './MyReservoirRecovery';
 import { myReservoirController, type MyReservoirController, type MyReservoirState } from './myReservoirController';
 import { DEFAULT_SUSTAINED_CONFIG, effectivePromptVersion, embeddingConfigurationError, isOpenTimePrompt, validDifferenceControls, validFieldControls, validMemoryForm, validMemoryPolicy, validMemoryRecentExclusion, validOpenTimeReadings, validWritingLimits, type SustainedConfig, type SustainedSummary } from './myReservoirTypes';
 import OpenTimeSetup from './OpenTimeSetup';
 import { openTimeChoicesOf } from './openTime';
-import Progression from './Progression';
+import Progression, { useProgressionRows } from './Progression';
+import type { ProgressionRow } from './progressionLoader';
+import EntriesSidebar from './EntriesSidebar';
 import { DEFAULT_CAMERA } from './types';
 import { formatSessionDuration } from './sessionDuration';
 import ActivationExperiment from './ActivationExperiment';
@@ -86,15 +88,30 @@ export default function MyReservoir({ active, controller = myReservoirController
   const [pose, setPose] = useState(DEFAULT_CAMERA), [node, setNode] = useState(0), [tableOnly, setTableOnly] = useState(false);
   const [activationOpen, setActivationOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false), [preparingFor, setPreparingFor] = useState<string | null>(null), endedLabel = useId();
+  const [readerOpen, setReaderOpen] = useState(true);
+  const [highlight, setHighlight] = useState<JournalHighlight | null>(null);
+  const highlightSeq = useRef(0);
   const setup = useRef<HTMLDivElement>(null);
   useEffect(() => { if (preparingFor) setup.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, [preparingFor]);
   const toolsButton = useRef<HTMLButtonElement>(null), toolsId = useId();
   const [blindReadingIdentity, setBlindReadingIdentity] = useState<string | null>(null);
   useEffect(() => { controller.setActive(active); if (active) void controller.connect(); return () => controller.setActive(false); }, [controller, active]);
-  if (!active) return null;
-  const s = state.summary, identity = s ? `${s.sessionId}:${s.generation}` : null, preparing = !!identity && preparingFor === identity, blindReading = !!s && blindReadingIdentity === identity, busy = !!state.busy, durationValid = Number.isInteger(config.maximumDurationSeconds) && config.maximumDurationSeconds >= 1 && config.maximumDurationSeconds <= 86400, writingValid = validWritingLimits(config), fieldValid = validFieldControls(config), differenceValid = validDifferenceControls(config) && validMemoryPolicy(config) && validMemoryRecentExclusion(config) && validMemoryForm(config) && validOpenTimeReadings(config) && validAuthoredActionConfig(config), scheduleError = checkInConfigurationError(config), embeddingError = embeddingConfigurationError(config), createDisabled = busy || !!embeddingError || !!scheduleError || !durationValid || !writingValid || !fieldValid || !differenceValid || !!s && s.phase !== 'stopped';
-  const editor = <><MyReservoirConfig config={config} setConfig={setConfig} disabled={busy}/><div className="my-reservoir-actions"><button className="primary-button" disabled={createDisabled} onClick={() => void controller.create(config)}>Create my reservoir</button><p className="my-reservoir-small">{embeddingError || scheduleError || (!durationValid ? 'Choose a duration from 1 second to 24 hours in Advanced settings.' : !writingValid ? 'Review the writing limits in Advanced settings.' : !fieldValid ? 'Review the sensory noise and feedback scale in Advanced settings.' : s && s.phase !== 'stopped' ? 'Stop the current session before creating another.' : 'Create prepares the session. Choose Start when you are ready.')}</p></div></>;
+  const s = state.summary, identity = s ? `${s.sessionId}:${s.generation}` : null, preparing = !!identity && preparingFor === identity, blindReading = !!s && blindReadingIdentity === identity;
   const openTimeSession = !!s && isOpenTimePrompt(effectivePromptVersion(s.config));
+  const progression = useProgressionRows(s, active && openTimeSession && !blindReading);
+  useEffect(() => { setHighlight(null); }, [identity]);
+  if (!active) return null;
+  const busy = !!state.busy, durationValid = Number.isInteger(config.maximumDurationSeconds) && config.maximumDurationSeconds >= 1 && config.maximumDurationSeconds <= 86400, writingValid = validWritingLimits(config), fieldValid = validFieldControls(config), differenceValid = validDifferenceControls(config) && validMemoryPolicy(config) && validMemoryRecentExclusion(config) && validMemoryForm(config) && validOpenTimeReadings(config) && validAuthoredActionConfig(config), scheduleError = checkInConfigurationError(config), embeddingError = embeddingConfigurationError(config), createDisabled = busy || !!embeddingError || !!scheduleError || !durationValid || !writingValid || !fieldValid || !differenceValid || !!s && s.phase !== 'stopped';
+  const openEntry = (entryId: string, ordinal: number | null, row?: ProgressionRow) => {
+    setReaderOpen(true);
+    if (row && row.matchMarker !== null && row.matchEnd > row.matchStart) {
+      setHighlight({ entryId, start: row.matchStart, end: row.matchEnd, marker: row.matchMarker, nonce: ++highlightSeq.current });
+    } else {
+      setHighlight(null);
+    }
+    void controller.selectJournal(entryId, ordinal);
+  };
+  const editor = <><MyReservoirConfig config={config} setConfig={setConfig} disabled={busy}/><div className="my-reservoir-actions"><button className="primary-button" disabled={createDisabled} onClick={() => void controller.create(config)}>Create my reservoir</button><p className="my-reservoir-small">{embeddingError || scheduleError || (!durationValid ? 'Choose a duration from 1 second to 24 hours in Advanced settings.' : !writingValid ? 'Review the writing limits in Advanced settings.' : !fieldValid ? 'Review the sensory noise and feedback scale in Advanced settings.' : s && s.phase !== 'stopped' ? 'Stop the current session before creating another.' : 'Create prepares the session. Choose Start when you are ready.')}</p></div></>;
   const ended = !!s && runEnded(s), closesFirst = ended && s.phase !== 'stopped';
   const sessionBlocks = s && s.phase !== 'stopped' && !ended ? 'Stop the current session before creating another.' : null;
   const startOpenTime = async (next: SustainedConfig) => { setConfig(next); if (await startFromCard(controller, next)) setPreparingFor(null); };
@@ -104,43 +121,89 @@ export default function MyReservoir({ active, controller = myReservoirController
   const stopLabel = s && (s.pendingLanguage?.state === 'requesting' && s.config.language.backend === 'ollama' || s.pendingEmbedding?.state === 'requesting') ? 'Cancel request and stop' : 'Stop';
   return <section className="my-reservoir journal-workspace">
     <header className="my-reservoir-heading"><div><h1>My reservoir</h1>{!s && <p>A local model, a reservoir, and a journal that develops over time.</p>}</div>
-      {s && <button ref={toolsButton} className="reservoir-tools-toggle" aria-expanded={toolsOpen} aria-controls={toolsId} onClick={() => setToolsOpen(!toolsOpen)}><UiIcon name={toolsOpen ? 'close' : 'menu'}/><span>Session controls{phaseNeedsAttention(s) ? ' · review needed' : ''}</span></button>}
+      {s && <div className="my-reservoir-heading-actions">
+        {openTimeSession && !blindReading && !readerOpen && <button type="button" className="reservoir-reader-reopen" onClick={() => setReaderOpen(true)}>Open reader</button>}
+        {!openTimeSession && <button ref={toolsButton} className="reservoir-tools-toggle" aria-expanded={toolsOpen} aria-controls={toolsId} onClick={() => setToolsOpen(!toolsOpen)}><UiIcon name={toolsOpen ? 'close' : 'menu'}/><span>Session controls{phaseNeedsAttention(s) ? ' · review needed' : ''}</span></button>}
+      </div>}
     </header>
     {state.error && <p role="alert" className="my-reservoir-error">{state.error}</p>}
     {s ? <>
-      <div className="reservoir-desk">
-        {/* 0.55.1: the column carries the session's identity, so a new session replaces all of it.
-            Until now the journal and the scheduled conversations each carried that same key as
-            neighbours, and React kept the earlier session's journal on screen above the new one. */}
-        <div className="reservoir-reading-column" key={identity}>
-          {!blindReading && <MyReservoirJournals state={state} controller={controller}/>}
-          {!blindReading && openTimeSession && <Progression summary={s} selectedEntryId={state.journal?.entryId} onSelect={(entryId, ordinal) => void controller.selectJournal(entryId, ordinal)}/>}
-          {!blindReading && ended && <section className="run-ended" aria-labelledby={endedLabel}>
-            <h2 id={endedLabel}>{s.phase === 'stopped' ? 'This run is stopped' : 'This run has reached its limit'}</h2>
-            <p>{s.journalCount === 0 ? 'It saved no entries. It stays on this computer, among your saved runs.' : `Its ${s.journalCount === 1 ? 'one saved entry stays' : `${s.journalCount} saved entries stay`} on this computer, among your saved runs.`}{s.phase !== 'stopped' && ' To let it write more, raise its limits under More.'}</p>
-            <div className="my-reservoir-actions">
-              <button disabled={exportBlocked} onClick={() => void controller.export()}>Export this run…</button>
-              <button aria-expanded={preparing} onClick={() => setPreparingFor(preparing ? null : identity)}>{preparing ? 'Hide the setup' : 'Set up another run'}</button>
+      <div className={openTimeSession && !blindReading ? 'reservoir-desk reservoir-desk--three-part' : 'reservoir-desk'} data-reader-open={openTimeSession && !blindReading ? readerOpen : undefined} key={identity}>
+      {openTimeSession && !blindReading ? (
+        <>
+          <EntriesSidebar
+            rows={progression.rows}
+            totalCount={s.journalCount}
+            selectedEntryId={state.journal?.entryId}
+            onSelect={row => openEntry(row.entryId, row.ordinal, row)}
+          />
+          <div className="reservoir-center-column">
+            <div className="reservoir-control-card reservoir-center-controls">
+              <MyReservoirStatus state={state}/>
+              <div className="my-reservoir-actions reservoir-transport">
+                <button className="primary-button icon-button" title={s.step === 0 ? 'Start' : 'Resume'} aria-label={s.step === 0 ? 'Start' : 'Resume'} disabled={busy || !s.canStart} onClick={() => void controller.action('start')}><UiIcon name="play"/></button>
+                <button className="icon-button" title="Pause" aria-label="Pause" disabled={busy || !s.canPause} onClick={() => void controller.action('pause')}><UiIcon name="pause"/></button>
+                <button className="reservoir-stop" title={stopLabel} disabled={busy || !s.canStop} onClick={() => void controller.action('stop')}><UiIcon name="stop"/><span>{stopLabel}</span></button>
+              </div>
+              <MyReservoirBoundary state={state} controller={controller}/>
+              {state.message && <p role="status" className="my-reservoir-message">{state.message}</p>}
             </div>
-            {state.exported && <p role="status" className="my-reservoir-small">Exported at revision {state.exportRevision}: verified through step {state.exported.step}, {state.exported.journalCount} entries, {bytes(state.exported.sizeBytes)}. Its checksums are under More.</p>}
-            {preparing && <div ref={setup} className="run-ended-setup">{openTime}</div>}
-          </section>}
-          <MyReservoirCheckIns state={state} controller={controller} onBlindReadingChange={blind => setBlindReadingIdentity(blind ? identity : null)}/>
-          {!blindReading && !openTimeSession && <details className="reservoir-exploration"><summary>Exploration · actions, scans and experiments</summary><MyReservoirActions summary={s}/><MyReservoirSonar summary={s}/></details>}
-        </div>
-        <aside id={toolsId} className="reservoir-utility" data-open={toolsOpen} aria-label="Session controls and live state" onKeyDown={event => { if (event.key === 'Escape') { setToolsOpen(false); toolsButton.current?.focus({ preventScroll: true }); } }}>
-          <div className="reservoir-control-card">
-            {!blindReading && <MyReservoirStatus state={state}/>}
-            <div className="my-reservoir-actions reservoir-transport">
-              <button className="primary-button icon-button" title={s.step === 0 ? 'Start' : 'Resume'} aria-label={s.step === 0 ? 'Start' : 'Resume'} disabled={busy || !s.canStart} onClick={() => void controller.action('start')}><UiIcon name="play"/></button>
-              <button className="icon-button" title="Pause" aria-label="Pause" disabled={busy || !s.canPause} onClick={() => void controller.action('pause')}><UiIcon name="pause"/></button>
-              <button className="reservoir-stop" title={stopLabel} disabled={busy || !s.canStop} onClick={() => void controller.action('stop')}><UiIcon name="stop"/><span>{stopLabel}</span></button>
+            <div className="reservoir-center-visuals">
+              <MyReservoirVisuals summary={s} frame={state.frame} node={node} onNode={setNode} pose={pose} onPose={setPose} tableOnly={tableOnly}/>
+              <label className="my-reservoir-graphics-control"><input type="checkbox" checked={tableOnly} onChange={event => setTableOnly(event.target.checked)}/>Use exact values for 3D</label>
             </div>
-            {!blindReading && <MyReservoirBoundary state={state} controller={controller}/>}
-            {state.message && <p role="status" className="my-reservoir-message">{state.message}</p>}
+            <Progression summary={s} shared={progression} selectedEntryId={state.journal?.entryId} onSelect={openEntry}/>
+            {ended && <section className="run-ended" aria-labelledby={endedLabel}>
+              <h2 id={endedLabel}>{s.phase === 'stopped' ? 'This run is stopped' : 'This run has reached its limit'}</h2>
+              <p>{s.journalCount === 0 ? 'It saved no entries. It stays on this computer, among your saved runs.' : `Its ${s.journalCount === 1 ? 'one saved entry stays' : `${s.journalCount} saved entries stay`} on this computer, among your saved runs.`}{s.phase !== 'stopped' && ' To let it write more, raise its limits under More.'}</p>
+              <div className="my-reservoir-actions">
+                <button disabled={exportBlocked} onClick={() => void controller.export()}>Export this run…</button>
+                <button aria-expanded={preparing} onClick={() => setPreparingFor(preparing ? null : identity)}>{preparing ? 'Hide the setup' : 'Set up another run'}</button>
+              </div>
+              {state.exported && <p role="status" className="my-reservoir-small">Exported at revision {state.exportRevision}: verified through step {state.exported.step}, {state.exported.journalCount} entries, {bytes(state.exported.sizeBytes)}. Its checksums are under More.</p>}
+              {preparing && <div ref={setup} className="run-ended-setup">{openTime}</div>}
+            </section>}
+            <MyReservoirCheckIns state={state} controller={controller} onBlindReadingChange={blind => setBlindReadingIdentity(blind ? identity : null)}/>
           </div>
-          {!blindReading && <><MyReservoirVisuals summary={s} frame={state.frame} node={node} onNode={setNode} pose={pose} onPose={setPose} tableOnly={tableOnly}/><label className="my-reservoir-graphics-control"><input type="checkbox" checked={tableOnly} onChange={event => setTableOnly(event.target.checked)}/>Use exact values for 3D</label></>}
-        </aside>
+          {readerOpen && (
+            <section className="reservoir-reader-panel" aria-label="Entry reader">
+              <MyReservoirJournals state={state} controller={controller} highlight={highlight} onClose={() => setReaderOpen(false)}/>
+            </section>
+          )}
+        </>
+      ) : (
+        <>
+          {/* 0.55.1: the outer desk carries the session's identity, so a new session replaces all panes atomically. */}
+          <div className="reservoir-reading-column">
+            {!blindReading && <MyReservoirJournals state={state} controller={controller}/>}
+            {!blindReading && ended && <section className="run-ended" aria-labelledby={endedLabel}>
+              <h2 id={endedLabel}>{s.phase === 'stopped' ? 'This run is stopped' : 'This run has reached its limit'}</h2>
+              <p>{s.journalCount === 0 ? 'It saved no entries. It stays on this computer, among your saved runs.' : `Its ${s.journalCount === 1 ? 'one saved entry stays' : `${s.journalCount} saved entries stay`} on this computer, among your saved runs.`}{s.phase !== 'stopped' && ' To let it write more, raise its limits under More.'}</p>
+              <div className="my-reservoir-actions">
+                <button disabled={exportBlocked} onClick={() => void controller.export()}>Export this run…</button>
+                <button aria-expanded={preparing} onClick={() => setPreparingFor(preparing ? null : identity)}>{preparing ? 'Hide the setup' : 'Set up another run'}</button>
+              </div>
+              {state.exported && <p role="status" className="my-reservoir-small">Exported at revision {state.exportRevision}: verified through step {state.exported.step}, {state.exported.journalCount} entries, {bytes(state.exported.sizeBytes)}. Its checksums are under More.</p>}
+              {preparing && <div ref={setup} className="run-ended-setup">{openTime}</div>}
+            </section>}
+            <MyReservoirCheckIns state={state} controller={controller} onBlindReadingChange={blind => setBlindReadingIdentity(blind ? identity : null)}/>
+            {!blindReading && !openTimeSession && <details className="reservoir-exploration"><summary>Exploration · actions, scans and experiments</summary><MyReservoirActions summary={s}/><MyReservoirSonar summary={s}/></details>}
+          </div>
+          <aside id={toolsId} className="reservoir-utility" data-open={toolsOpen} aria-label="Session controls and live state" onKeyDown={event => { if (event.key === 'Escape') { setToolsOpen(false); toolsButton.current?.focus({ preventScroll: true }); } }}>
+            <div className="reservoir-control-card">
+              {!blindReading && <MyReservoirStatus state={state}/>}
+              <div className="my-reservoir-actions reservoir-transport">
+                <button className="primary-button icon-button" title={s.step === 0 ? 'Start' : 'Resume'} aria-label={s.step === 0 ? 'Start' : 'Resume'} disabled={busy || !s.canStart} onClick={() => void controller.action('start')}><UiIcon name="play"/></button>
+                <button className="icon-button" title="Pause" aria-label="Pause" disabled={busy || !s.canPause} onClick={() => void controller.action('pause')}><UiIcon name="pause"/></button>
+                <button className="reservoir-stop" title={stopLabel} disabled={busy || !s.canStop} onClick={() => void controller.action('stop')}><UiIcon name="stop"/><span>{stopLabel}</span></button>
+              </div>
+              {!blindReading && <MyReservoirBoundary state={state} controller={controller}/>}
+              {state.message && <p role="status" className="my-reservoir-message">{state.message}</p>}
+            </div>
+            {!blindReading && <><MyReservoirVisuals summary={s} frame={state.frame} node={node} onNode={setNode} pose={pose} onPose={setPose} tableOnly={tableOnly}/><label className="my-reservoir-graphics-control"><input type="checkbox" checked={tableOnly} onChange={event => setTableOnly(event.target.checked)}/>Use exact values for 3D</label></>}
+          </aside>
+        </>
+      )}
       </div>
       {!blindReading && <details className="reservoir-session-tools"><summary>More · limits, export, saved sessions and other tools</summary>
         <MyReservoirLimits state={state} controller={controller}/>

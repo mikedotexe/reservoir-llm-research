@@ -29,7 +29,7 @@ export function reservoirText(row: ProgressionRow): string {
  * wording, a line to read it by, and what had come back to the writer on that turn.
  * Markers are counted from the saved text in the app; no model is asked anything.
  */
-export function ProgressionTable({ rows, config, selectedEntryId, onSelect }: { rows: ProgressionRow[]; config: SustainedConfig; selectedEntryId?: string | null; onSelect?: (entryId: string, ordinal: number | null) => void }) {
+export function ProgressionTable({ rows, config, selectedEntryId, onSelect }: { rows: ProgressionRow[]; config: SustainedConfig; selectedEntryId?: string | null; onSelect?: (entryId: string, ordinal: number | null, row?: ProgressionRow) => void }) {
   const summary = useMemo(() => progressionSummary(rows), [rows]);
   const turns = useMemo(() => new Map(rows.map(row => [row.entryId, row.turnId])), [rows]);
   const form = effectiveMemoryForm(config), after = form.kind === 'whole' ? null : form.afterTurns ?? 0;
@@ -47,7 +47,7 @@ export function ProgressionTable({ rows, config, selectedEntryId, onSelect }: { 
         <tr data-loss-begins={row.entryId === lossBegins || undefined} data-selected={row.entryId === selectedEntryId || undefined}>
         <td>{row.turnId}</td>
         <td className="open-time-marks">{MARKER_KEYS.map(key => <span key={key} className="open-time-mark" data-kind={key} data-on={row.markers[key]} title={`${MARKER_LABELS[key].short}: ${row.markers[key] ? 'yes' : 'no'}`} role="img" aria-label={`${MARKER_LABELS[key].short}: ${row.markers[key] ? 'yes' : 'no'}`}/>)}</td>
-        <td>{onSelect ? <button type="button" onClick={() => onSelect(row.entryId, row.ordinal)} title="Open this entry in the journal">{row.line || '(no text)'}</button> : row.line || '(no text)'}</td>
+        <td>{onSelect ? <button type="button" onClick={() => onSelect(row.entryId, row.ordinal, row)} title="Open this entry in the journal">{row.line || '(no text)'}</button> : row.line || '(no text)'}</td>
         <td className="open-time-note">{returnedText(row, id => turns.get(id) ?? null)}</td>
         <td className="open-time-note">{reservoirText(row)}</td>
       </tr></Fragment>)}</tbody>
@@ -56,20 +56,26 @@ export function ProgressionTable({ rows, config, selectedEntryId, onSelect }: { 
     <details className="open-time-legend"><summary>What each mark and the reservoir column mean</summary><p className="my-reservoir-small">The markers count wording: a question about what to do, a question put to no one, the “I” or the self taken as a word, “I feel” and its kin, and an entry that ends by asking the reader. They are the research probe’s rules, applied to the saved text. They say nothing about what lies behind the words, and a marker’s absence is not a finding. The reservoir column is what was recorded at the entry’s writing step: its sensory fill, and when it recalled an entry, how many it chose among and the cosine between the chosen entry’s recorded effect and its state (under the state-residual rule, its state with the last entry’s push taken out). None of that is sent to the model.</p></details>
   </>;
 }
-export default function Progression({ summary, selectedEntryId, onSelect, api = myReservoirApi }: { summary: SustainedSummary; selectedEntryId?: string | null; onSelect?: (entryId: string, ordinal: number | null) => void; api?: Pick<MyReservoirApi, 'journals' | 'journal'> }) {
+export function useProgressionRows(summary: SustainedSummary | null, enabled: boolean, api: Pick<MyReservoirApi, 'journals' | 'journal'> = myReservoirApi) {
   const loader = useRef<ProgressionLoader | null>(null);
   if (!loader.current) loader.current = new ProgressionLoader(api);
-  const [rows, setRows] = useState<ProgressionRow[]>([]), [error, setError] = useState(''), [progress, setProgress] = useState(''), label = useId();
-  const identity = `${summary.sessionId}:${summary.generation}`;
-  useEffect(() => { setRows([]); setError(''); }, [identity]);
+  const [rows, setRows] = useState<ProgressionRow[]>([]), [error, setError] = useState(''), [progress, setProgress] = useState('');
+  const identity = summary ? `${summary.sessionId}:${summary.generation}` : '';
+  useEffect(() => { setRows([]); setError(''); setProgress(''); }, [identity]);
   useEffect(() => {
-    if (summary.journalCount === 0) return;
+    if (!summary || !enabled || summary.journalCount === 0) return;
     let live = true;
     loader.current!.load(summary, (done, total) => { if (live) setProgress(`Reading entry ${done} of ${total}…`); })
       .then(next => { if (live && next) { setRows(next); setError(''); setProgress(''); } })
       .catch(failure => { if (live) { setError(errorText(failure)); setProgress(''); } });
     return () => { live = false; loader.current!.cancel(); };
-  }, [identity, summary.journalCount]);
+  }, [identity, enabled, summary?.journalCount]);
+  return { rows, error, progress };
+}
+export default function Progression({ summary, selectedEntryId, onSelect, api = myReservoirApi, shared }: { summary: SustainedSummary; selectedEntryId?: string | null; onSelect?: (entryId: string, ordinal: number | null, row?: ProgressionRow) => void; api?: Pick<MyReservoirApi, 'journals' | 'journal'>; shared?: { rows: ProgressionRow[]; error: string; progress: string } }) {
+  const own = useProgressionRows(summary, !shared, api);
+  const { rows, error, progress } = shared ?? own;
+  const label = useId();
   // 0.55.1: the run read as a sequence is what the screen is for, so it is not folded away.
   return <section className="open-time-progression" aria-labelledby={label}>
     <h2 id={label}>Progression <small>{rows.length} of {summary.journalCount} entries read</small></h2>
