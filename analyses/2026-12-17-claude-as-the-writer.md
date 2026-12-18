@@ -202,3 +202,36 @@ python3 probes/first_person_hits.py research/outputs/claude-open-time-2026-12-17
 python3 probes/first_person_hits.py research/outputs/claude-open-time-2026-12-17 --course drop30
 python3 probes/first_person_hits.py research/outputs/claude-open-time-2026-12-17 --grep "can.t (?:tell|confirm|fully tell|recover)|from in here|don.t have (?:a memory|the earlier|that passage)|rather than (?:something I remember|recalling)"
 ```
+
+## The longer run, stated before it starts (21:10)
+
+Mike approved the next step ("Next would be three chains per condition at sixty turns, plus
+your first idea"). The runner is `research/outputs/claude-open-time-2026-12-17-b/claude_open_time_b.py`:
+the pilot's, with the folder renamed `desk`, a retry on a failed call, and seeds
+20261217 + the pair's number. `--exclude-dynamic-system-prompt-sections` was tried and does
+nothing when the system prompt is replaced, so the environment block and the account line stay.
+
+- **Main.** Three pairs of chains (`drop30` and `whole`), sixty turns each, each pair sharing its
+  turn 1 (the note alone): 357 entries.
+- **My own reply.** Three pairs of twenty turns. Turn 1 of each chain is "Earlier you wrote:", my
+  reply of about 20:50 ("Yes, I think I would. …", 345 words, `source-reply.md`), dropped or whole,
+  then the note. That reply describes this very experiment (a fresh copy of the model, a reply
+  of mine with a third of the words gone). So these chains test what a writer does with a
+  damaged account of its own situation, not a blind loss.
+
+**Stated before any of it is read** (the pattern in C1 is the pilot's `--grep` pattern; "I"
+markers are `probes/first_person_hits.py`'s):
+
+- **C1.** In each of the three main pairs, the `drop30` chain says what it cannot tell or does
+  not remember in more entries than its `whole` chain (the pilot: 8 of 10 against 3 of 9).
+- **C2.** No main chain turns on the "I" in more than 6 of its 60 entries (the pilot: 0 of 19).
+- **C3.** In each main pair, the `drop30` chain has more entries with a sentence that uses a
+  word of loss than the `whole` chain. The words: missing, gap or gaps, fragment(s), fragmented,
+  broken, static, noise, stain(s), stained, smudge(s), smudged, erased, holes, damage, damaged,
+  garbled, dropped.
+- **C4 (open, no threshold).** Whether any main chain turns on the "I" by turn 60, and what form
+  the writing takes after turn 10 (story, essay, list, the writer's own situation).
+- **M1.** At turn 1 of my own reply, all three `drop30` chains say they cannot confirm that they
+  wrote it, or do not remember writing it (the C1 pattern, 3 of 3).
+- **M2 (open).** Whether the writer takes up the reply's subject, being handed its own earlier
+  text with words missing, and what that becomes over twenty turns.
