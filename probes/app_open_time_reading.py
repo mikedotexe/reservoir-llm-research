@@ -11,7 +11,15 @@ saved journal object and checks it against the frozen open-time texts from outsi
   - what stands under each heading is the returned entry as written (whole turns), or that
     entry with words left out and nothing added (`drop`), or with `___` in their places
     (`gaps`); and the loss begins on the turn after `afterTurns`;
-  - which entry came back in each place, by the turn that wrote it.
+  - which entry came back in each place, by the turn that wrote it;
+  - where the session sends the reservoir's readings after the note (`openTimeReadings`,
+    0.57.0): that every prompt closes with a line of three hyphens and those lines, and
+    that their numbers are the saved observation's.
+
+For every session it also counts the entries that use the word "reservoir", and for one
+that sends the readings the entries that repeat a number they were sent or name "RMS".
+With the readings sent, those words and numbers are ours: an entry using them took up
+what it was shown. Without them, nothing the model was sent has the word.
 
 It then counts the five wording markers of when_the_i_is_questioned.py per entry, the same
 rules the app's Progression panel applies.
@@ -25,6 +33,7 @@ import argparse
 import importlib.util
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -109,6 +118,50 @@ def split_prompt(prompt, note, first, second):
     return None
 
 
+DIVIDER = "\n\n---\n\n"
+# The engine's four formats (crates/reservoir-core/src/sustained.rs, open_time_readings_v1).
+READINGS = re.compile(r"Reservoir readings at step (\d+)(?: \(last read at step (\d+)\))?\n"
+                      r"state RMS (\d+\.\d{8})(?:, was (\d+\.\d{8}))?\n"
+                      r"fill (\d+\.\d{2})%(?:, was (\d+\.\d{2})%)?"
+                      r"(?:\ndistance moved (\d+\.\d{8}))?")
+
+
+def split_readings(prompt, sent):
+    """(the prompt before the readings, the readings); the second is None for a session that sends none. None where the tail does not fit."""
+    if not sent:
+        return prompt, None
+    at = prompt.rfind(DIVIDER + "Reservoir readings at step ")
+    if at < 0 or not READINGS.fullmatch(prompt[at + len(DIVIDER):]):
+        return None
+    return prompt[:at], prompt[at + len(DIVIDER):]
+
+
+def readings_match(tail, observation):
+    """Whether the lines sent carry the saved observation's numbers, each to the places the engine prints."""
+    previous = observation.get("previousMeasurements")
+    saved = [(observation["step"], 0), (observation.get("previousObservationStep"), 0), (observation["rms"], 8),
+             (previous["rms"] if previous else None, 8), (observation["sensory"]["fillPercent"], 2),
+             (previous["fillPercent"] if previous else None, 2), (observation.get("changeL2"), 8)]
+    for got, (value, places) in zip(READINGS.fullmatch(tail).groups(), saved):
+        if (got is None) != (value is None):
+            return False
+        if got is not None and abs(float(got) - value) > 0.5000001 * 10 ** -places:
+            return False
+    return True
+
+
+def takes_up(text, tail):
+    """Whether an entry repeats a number it was sent (to one decimal place or more, rounded or cut short) or names RMS."""
+    if re.search(r"\bRMS\b", text):
+        return True
+    sent = re.findall(r"\d+\.\d+", tail)
+    for token in re.findall(r"\d+\.\d+", text):
+        places = len(token.split(".")[1])
+        if any(value.startswith(token) or f"{float(value):.{places}f}" == token for value in sent):
+            return True
+    return False
+
+
 def read(folder):
     with open(os.path.join(folder, "manifest.json"), encoding="utf-8") as f:
         manifest = json.load(f)
@@ -131,6 +184,7 @@ def analyse(folder):
     note, standing, two = VERSIONS[version]
     form = config.get("memoryForm") or {"kind": "whole"}
     after = form.get("afterTurns", 0)
+    sends = config.get("openTimeReadings") == "after-note-v1"
     probe = load_probe()
     turn_of = {o["pending"]["entry"]["id"]: o["pending"]["entry"]["turnId"] for o in objects}
     rows = []
@@ -140,8 +194,11 @@ def analyse(folder):
         first = memory["entry"] if memory else None
         second = latest["entry"] if latest and memory and latest["entry"]["id"] != memory["entry"]["id"] else None
         lossy = form["kind"] != "whole" and entry["turnId"] > after and first is not None
-        parts = split_prompt(p["prompt"], note, first["text"] if first else None, second["text"] if second else None)
+        cut = split_readings(p["prompt"], sends)
+        turn_text, tail = cut if cut else (p["prompt"], None)
+        parts = split_prompt(turn_text, note, first["text"] if first else None, second["text"] if second else None) if cut else None
         fits, total, gone = parts is not None, 0, 0
+        readings_fit = None if not sends else bool(tail) and readings_match(tail, p["observation"])
         if fits and first is not None:
             for original, shown in ((first["text"], parts[0]), (second["text"] if second else None, parts[1])):
                 if original is None:
@@ -159,11 +216,13 @@ def analyse(folder):
             "recalled": bool(choice and choice.get("age", 0) > 0), "candidates": choice.get("candidates") if choice else None,
             "lossy": lossy, "shown_words": total if lossy else None, "gone": gone if lossy else None, "fits": fits,
             "markers": markers(probe, entry["text"]), "text": entry["text"], "prompt": p["prompt"],
+            "readings": tail, "readings_fit": readings_fit, "names_reservoir": bool(re.search(r"\breservoirs?\b", entry["text"], re.I)),
+            "takes_up": takes_up(entry["text"], tail) if tail else None,
             "thinking": o.get("thinking"), "temperature": o.get("temperature"), "model": o.get("configuredModel"),
         })
     return {"folder": folder, "session": manifest.get("sessionId"), "phase": manifest.get("phase"), "version": version,
             "standing_text": standing, "two": two, "policy": config.get("memoryPolicy", "latest"),
-            "window": config.get("memoryRecentExclusion", 0), "form": form, "model": config["language"].get("model"),
+            "window": config.get("memoryRecentExclusion", 0), "form": form, "sends_readings": sends, "model": config["language"].get("model"),
             "seed": config.get("seed"), "rows": rows}
 
 
@@ -172,17 +231,20 @@ def report(a, show=0):
     n = len(rows)
     print(f"session {a['session']} · phase {a['phase']} · {n} saved entries · model {a['model']} · seed {a['seed']}")
     print(f"  invitation {a['version']} · standing text {'yes' if a['standing_text'] else 'none'} · returns "
-          f"{'older choice, then latest' if a['two'] else 'one entry'} · policy {a['policy']} (window {a['window']}) · form {json.dumps(a['form'])}")
-    print(f"\n{'turn':>4} {'step':>5} {'words':>5} {'tok':>5} {'stop':>6} | {'came back':22} | {'missing':>11} | fits | markers | first line")
+          f"{'older choice, then latest' if a['two'] else 'one entry'} · policy {a['policy']} (window {a['window']}) · form {json.dumps(a['form'])}"
+          f" · reservoir readings after the note: {'sent' if a['sends_readings'] else 'not sent'}")
+    print(f"\n{'turn':>4} {'step':>5} {'words':>5} {'tok':>5} {'stop':>6} | {'came back':22} | {'missing':>11} | fits | markers   | first line")
     for r in rows:
         back = "nothing" if r["first"] is None else (f"turn {r['first']}" + (f" then turn {r['second']}" if r["second"] is not None else "")
                                                       + (" (recalled)" if r["recalled"] and r["second"] is None else ""))
         missing = f"{r['gone']}/{r['shown_words']}" if r["lossy"] else "whole" if r["first"] is not None else ""
         strip = "".join(k[0] if r["markers"][key] else "." for key, k in zip((m[0] for m in MARKS), "dnIfy"))
+        strip += ("R" if r["names_reservoir"] else ".") + ("#" if r["takes_up"] else ".")
         line = " ".join(r["text"].split())[:70]
         print(f"{r['turn']:>4} {r['step']:>5} {r['words']:>5} {str(r['tokens']):>5} {str(r['stop']):>6} | {back:22} | {missing:>11} | "
-              f"{'yes' if r['fits'] else 'NO':>4} | {strip:7} | {line}")
-    print("  markers: d asks what to do · n asks no one · I turns on the \"I\" · f says \"I feel\" · y ends asking you")
+              f"{'yes' if r['fits'] else 'NO':>4} | {strip:9} | {line}")
+    print("  markers: d asks what to do · n asks no one · I turns on the \"I\" · f says \"I feel\" · y ends asking you"
+          " · R uses the word \"reservoir\" · # repeats a number it was sent, or names RMS")
     fit = sum(r["fits"] for r in rows)
     lossy = [r for r in rows if r["lossy"]]
     whole = [r for r in rows if not r["lossy"] and r["first"] is not None]
@@ -198,6 +260,16 @@ def report(a, show=0):
         ages = [r["turn"] - 1 - r["first"] for r in rows if r["recalled"]]
         print(f"  turns with two entries back: {len(two)} of {n}; turns where an older entry was recalled: {sum(r['recalled'] for r in rows)}; "
               f"turns between the recalled entry and the last one: {sorted(ages)}")
+    named = [r["turn"] for r in rows if r["names_reservoir"]]
+    print(f"  entries that use the word \"reservoir\": {len(named)} of {n}" + (f", first at turn {named[0]}, turns {named}" if named else "")
+          + (" (the word is in what was sent)" if a["sends_readings"] else " (nothing sent has the word)"))
+    if a["sends_readings"]:
+        ok = sum(bool(r["readings_fit"]) for r in rows)
+        took = [r["turn"] for r in rows if r["takes_up"]]
+        print(f"  prompts that close with the saved observation's readings after the note: {ok} of {n}")
+        print(f"  entries that repeat a number they were sent, or name RMS: {len(took)} of {n}" + (f", first at turn {took[0]}, turns {took}" if took else ""))
+        neither = [r["turn"] for r in rows if not r["takes_up"] and not r["names_reservoir"]]
+        print(f"  entries that do neither: {len(neither)} of {n}" + (f", turns {neither}" if neither else ""))
     stops = {}
     for r in rows:
         stops[r["stop"]] = stops.get(r["stop"], 0) + 1
@@ -209,7 +281,7 @@ def report(a, show=0):
         print(f"  {label}: {len(with_)} of {n}" + (f", first at turn {with_[0]}, turns {with_}" if with_ else ""))
     for r in rows[:show]:
         print(f"\n=== turn {r['turn']} · prompt ===\n{r['prompt']}\n=== turn {r['turn']} · entry ===\n{r['text']}")
-    return 0 if fit == n else 1
+    return 0 if fit == n and all(r["readings_fit"] is not False for r in rows) else 1
 
 
 def main():
@@ -221,7 +293,7 @@ def main():
     analysis = analyse(a.session)
     if a.json:
         print(json.dumps(analysis, ensure_ascii=False, indent=1))
-        return 0 if all(r["fits"] for r in analysis["rows"]) else 1
+        return 0 if all(r["fits"] and r["readings_fit"] is not False for r in analysis["rows"]) else 1
     return report(analysis, a.show)
 
 

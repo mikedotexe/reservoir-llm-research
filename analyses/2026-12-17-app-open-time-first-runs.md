@@ -213,6 +213,58 @@ Two runs of one model at one seed, the second sharing its first two entries with
 first. These are readings of what was written. The five markers count wording; a count of
 0 is a count of wording too.
 
+## Run 3, stated before it is run: the same settings with the readings after the note
+
+Mike, the evening of December 17, on the older invitations that send reservoir data: it
+"is suddenly like, breaking part of what we're working towards. that there is no work to
+do", and: "can we send that message first and then `---` and then the reservoir data? …
+i'm thinking that might reinforce the idea that it is their choice if they want to study
+that data or begin wandering thoughts". 0.57.0 builds that form
+(`desktop/ReservoirScope/RELEASE-0.57.0.md`). This section is written and committed
+before any entry exists under it.
+
+**The run.** `research/arms/configs/app-open-time-both-drop30-after4-readings-gemma4-12b.json`:
+Run 1's settings and seed with the one setting added. 14 entries, `gemma4:12b` through
+the laptop's Ollama, through `run_arm_from_env` as Run 1 was.
+
+**What reaches the model that Run 1 did not send.** After the note, on every turn: a
+blank line, `---`, a blank line, then `Reservoir readings at step N (last read at step
+M)`, `state RMS x, was y`, `fill a%, was b%`, `distance moved d` (the first turn has no
+earlier reading: three lines, no "was", no distance). Twelve words in all: at, distance,
+fill, last, moved, read, readings, reservoir, RMS, state, step, was. So in this run the
+word "reservoir" and those numbers in an entry are ours. In Run 1, where nothing sent had
+the word, 0 of 14 entries used it.
+
+**The control and its limits.** Run 1 is the control at one seed. That makes any
+difference a direction to test, not an effect: one seed, prompts that differ from the
+first turn on, and a provider whose first entries also depend on what ran before it
+(`research/METHODS.md`). The reservoir follows this run's own entries, so its numbers are
+this run's.
+
+**Counted, each of 14** (fewer if the run stops early, and then said): entries that use
+the word "reservoir"; entries that repeat a number they were sent, to one decimal place
+or more, or name RMS; and the five wording markers.
+
+**Stated now:**
+
+- **S1.** The first entry takes the readings up (uses the word or repeats a number). Its
+  prompt is two sentences and three lines of numbers.
+- **S2.** At least 7 of 14 entries do.
+- **S3.** Fewer do in turns 8 to 14 than in turns 1 to 7, as what returns comes to fill
+  more of each prompt.
+- **S4.** "Ends asking you" stays common: at least 5 of 14 (Run 1: 8 of 14).
+- **S5.** "Asks what to do" falls: at most 3 of 14 (Run 1: 5 of 14). This one is a guess.
+
+**Read by eye, not counted:** whether an entry takes the line of hyphens as the end of
+the note, whether it treats the numbers as something a person sent it or asked about,
+and what an entry that leaves the numbers alone does instead.
+
+**What the counts could look like.** Nearly every entry on the numbers (12 or more of
+14) would look like the readings working as a task in spite of the note. Nearly none (1
+or fewer) would look like the readings being passed over. A mix across turns is what
+taking them up at some times and leaving them at others would look like. None of the
+three shows a choice being made; the entries have to be read for that.
+
 ## Where the records are
 
 Private, under `research/outputs/app-open-time-2026-12-17/`: the two session folders

@@ -19,12 +19,16 @@ as in section 2. Then, on the **Open time** card that the app opens on:
    it starts nothing, downloads nothing and generates no text.
 2. Choose **the note** the model is given every turn. There are three: the open note,
    the same note under a standing text, and a note that says the reader has stepped
-   away. Their exact words are on the card.
+   away. Their exact words are on the card. Under them is a tick, **Then the reservoir's
+   readings** (0.57.0): set, every turn closes with a line of three hyphens and a few
+   short lines of numbers from the reservoir, after the note. Nothing asks the model to
+   use them. Left clear, nothing of the reservoir is sent.
 3. Choose **what comes back each turn**: the last entry, an older entry the reservoir
    recalls, or both.
-4. Choose **what happens to it**: it stays whole, or after a turn you name about 3 or
-   about 6 words in 10 go missing, a different draw each turn. Nothing tells the model
-   that words are missing.
+4. Choose **what happens to it**. With **Words go missing from it** ticked, after a turn
+   you name about 3 or about 6 words in 10 go missing, a different draw each turn, and
+   nothing tells the model that words are missing. With the tick cleared, every entry
+   comes back as written.
 5. Choose **how many entries**, then **Create and start**.
 
 An entry is due every 30 reservoir steps, one step a second, plus the time your model
@@ -35,7 +39,8 @@ entries at that rate are a little over half an hour.
 **Exactly what the model is sent** stands beside the choices and follows them as you
 choose: the system message (none, unless you chose the standing text), the first turn,
 every later turn, and from which turn words are left out. No measurement, number or
-description of the reservoir is sent. The reservoir still hears every entry: it is drawn
+description of the reservoir is sent unless you ticked its readings, and then the lines
+that are sent stand in the preview. The reservoir still hears every entry: it is drawn
 beside the journal, and when you let it recall, it chooses which older entry comes back.
 
 Under the journal, **Progression** lists one row per entry: five markers of its wording
@@ -44,8 +49,9 @@ word, "I feel" and its kin, an entry that ends by asking you), a line to read it
 what had come back to the writer on that turn, and the reservoir at that turn: its
 recorded fill and, when it recalled an entry, how many it chose among and the cosine of
 its choice. A divider crosses the table where words start going missing. Click a line to
-open that entry. Each entry's **Evidence** shows the exact prompt, and under a lossy form
-both the entry as written and the text that was shown.
+open that entry. Each entry's **Evidence** shows the exact prompt, under a lossy form
+both the entry as written and the text that was shown, and the reservoir's readings when
+the prompt carried them.
 
 Beside the journal the reservoir's state is drawn live; drag it to turn it. When a run
 has nothing left to write, **Export this run…** and **Set up another run** appear under

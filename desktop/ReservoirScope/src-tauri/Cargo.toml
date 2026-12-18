@@ -1,6 +1,6 @@
 [package]
 name = "reservoir-scope-desktop"
-version = "0.55.1"
+version = "0.57.0"
 edition = "2021"
 rust-version = "1.94.1"
 description = "Reservoir Scope offline research workspaces (the Tauri desktop app)"

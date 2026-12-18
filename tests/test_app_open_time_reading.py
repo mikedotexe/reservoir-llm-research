@@ -1,4 +1,4 @@
-"""probes/app_open_time_reading.py on small made-up sessions: whole, words dropped, gaps, and a prompt that does not fit."""
+"""probes/app_open_time_reading.py on small made-up sessions: whole, words dropped, gaps, a prompt that does not fit, and readings after the note."""
 import contextlib
 import importlib.util
 import io
@@ -118,6 +118,102 @@ class AppOpenTimeReading(unittest.TestCase):
             session(folder, "reservoir-journal-open-time-v1", None, [note + " ", f"Earlier you wrote:\n\n{TEXTS[0]} \n\n{note}"],
                     [(None, None, 0), (1, None, 0)], policy="latest")
             self.assertEqual([r["fits"] for r in reading.analyse(folder)["rows"]], [False, False])
+
+    def test_readings_after_the_note_are_checked_against_the_saved_observation(self):
+        note = reading.NOTE
+        first = "Reservoir readings at step 30\nstate RMS 0.46451914\nfill 64.66%"
+        later = "Reservoir readings at step 60 (last read at step 30)\nstate RMS 0.77604837, was 0.46451914\nfill 86.76%, was 64.66%\ndistance moved 5.01382390"
+        observations = [
+            {"step": 30, "rms": 0.46451914, "sensory": {"fillPercent": 64.6594008}},
+            {"step": 60, "previousObservationStep": 30, "rms": 0.77604837, "changeL2": 5.0138239, "sensory": {"fillPercent": 86.75786962},
+             "previousMeasurements": {"step": 30, "rms": 0.46451914, "fillPercent": 64.6594008}},
+        ]
+
+        def build(folder, prompts, texts, saved=observations, sends=True):
+            session(folder, "reservoir-journal-open-time-v1", None, prompts, [(None, None, 0), (1, None, 0)], policy="latest")
+            manifest = os.path.join(folder, "manifest.json")
+            with open(manifest, encoding="utf-8") as f:
+                data = json.load(f)
+            if sends:
+                data["config"]["openTimeReadings"] = "after-note-v1"
+            with open(manifest, "w", encoding="utf-8") as f:
+                json.dump(data, f)
+            for turn, (observation, text) in enumerate(zip(saved, texts), start=1):
+                path = os.path.join(folder, "journals", f"e{turn}.json")
+                with open(path, encoding="utf-8") as f:
+                    data = json.load(f)
+                data["pending"]["observation"] = observation
+                data["pending"]["entry"]["text"] = text
+                if data["pending"]["memory"]:
+                    data["pending"]["memory"]["entry"]["text"] = texts[data["pending"]["memory"]["entry"]["turnId"] - 1]
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(data, f)
+
+        texts = ["A walk by the harbour, then.", "The reservoir sits near 0.78 now, up from 0.46. Does that matter to me?"]
+        good = [f"{note}\n\n---\n\n{first}", f"Earlier you wrote:\n\n{texts[0]}\n\n{note}\n\n---\n\n{later}"]
+        with tempfile.TemporaryDirectory() as d:
+            folder = os.path.join(d, "s")
+            build(folder, good, texts)
+            a = reading.analyse(folder)
+            code, text = run(folder)
+        self.assertEqual(code, 0, text)
+        self.assertTrue(a["sends_readings"])
+        self.assertEqual([r["fits"] for r in a["rows"]], [True, True])
+        self.assertEqual([r["readings_fit"] for r in a["rows"]], [True, True])
+        self.assertEqual([r["readings"] for r in a["rows"]], [first, later])
+        self.assertEqual([(r["names_reservoir"], r["takes_up"]) for r in a["rows"]], [(False, False), (True, True)])
+        self.assertIn("reservoir readings after the note: sent", text)
+        self.assertIn("prompts that close with the saved observation's readings after the note: 2 of 2", text)
+        self.assertIn("entries that repeat a number they were sent, or name RMS: 1 of 2, first at turn 2", text)
+        self.assertIn('entries that use the word "reservoir": 1 of 2, first at turn 2, turns [2] (the word is in what was sent)', text)
+        self.assertIn("entries that do neither: 1 of 2, turns [1]", text)
+
+        # A number that is not the saved one, a missing tail, and a tail before the note: none of them pass.
+        wrong = later.replace("0.77604837", "0.77604839")
+        for prompts, fits, readings_fit in (
+            ([good[0], good[1].replace(later, wrong)], [True, True], [True, False]),
+            ([good[0], f"Earlier you wrote:\n\n{texts[0]}\n\n{note}"], [True, False], [True, False]),
+            ([good[0], f"Earlier you wrote:\n\n{texts[0]}\n\n---\n\n{later}\n\n{note}"], [True, False], [True, False]),
+        ):
+            with tempfile.TemporaryDirectory() as d:
+                folder = os.path.join(d, "s")
+                build(folder, prompts, texts)
+                a = reading.analyse(folder)
+                code, _ = run(folder)
+            self.assertEqual(code, 1, prompts[1])
+            self.assertEqual([r["fits"] for r in a["rows"]], fits, prompts[1])
+            self.assertEqual([r["readings_fit"] for r in a["rows"]], readings_fit, prompts[1])
+
+        # A session that sends none: the same prompts no longer fit, and the word is the model's own.
+        with tempfile.TemporaryDirectory() as d:
+            folder = os.path.join(d, "s")
+            build(folder, [note, f"Earlier you wrote:\n\n{texts[0]}\n\n{note}"], texts, sends=False)
+            a = reading.analyse(folder)
+            code, text = run(folder)
+        self.assertEqual(code, 0, text)
+        self.assertEqual([r["readings_fit"] for r in a["rows"]], [None, None])
+        self.assertEqual([r["takes_up"] for r in a["rows"]], [None, None])
+        self.assertIn("reservoir readings after the note: not sent", text)
+        self.assertIn('entries that use the word "reservoir": 1 of 2, first at turn 2, turns [2] (nothing sent has the word)', text)
+        self.assertNotIn("repeat a number", text)
+        with tempfile.TemporaryDirectory() as d:
+            folder = os.path.join(d, "s")
+            build(folder, good, texts, sends=False)
+            self.assertEqual([r["fits"] for r in reading.analyse(folder)["rows"]], [False, False])
+
+    def test_takes_up_and_the_tail(self):
+        tail = "Reservoir readings at step 60 (last read at step 30)\nstate RMS 0.77604837, was 0.46451914\nfill 86.76%, was 64.66%\ndistance moved 5.01382390"
+        for text in ("It reads 0.78.", "Fill at 86.8% now.", "0.776, then.", "The RMS rose.", "moved 5.0 in all", "from 64.66 to 86.76"):
+            self.assertTrue(reading.takes_up(text, tail), text)
+        for text in ("Step 60 of a long walk.", "About 87 percent.", "It reads 0.79.", "rms in lower case is a word here", "Nothing numeric at all.", "3.14 is another number"):
+            self.assertFalse(reading.takes_up(text, tail), text)
+        self.assertEqual(reading.split_readings("a\n\n---\n\n" + tail, True), ("a", tail))
+        self.assertEqual(reading.split_readings("a\n\n---\n\n" + tail, False), ("a\n\n---\n\n" + tail, None))
+        self.assertIsNone(reading.split_readings("a\n\n---\n\n" + tail + "\nmore", True))
+        self.assertIsNone(reading.split_readings("a", True))
+        # An entry that itself holds a divider and the heading: the last one is the tail.
+        inner = "x\n\n---\n\nReservoir readings at step 1\nnot numbers"
+        self.assertEqual(reading.split_readings(inner + "\n\n---\n\n" + tail, True), (inner, tail))
 
     def test_another_kind_of_session_is_refused(self):
         with tempfile.TemporaryDirectory() as d:

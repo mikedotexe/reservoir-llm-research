@@ -643,3 +643,14 @@ frozen texts and prints the five wording markers. First runs:
 `analyses/2026-12-17-app-open-time-first-runs.md`. Release record:
 `desktop/ReservoirScope/RELEASE-0.55.0.md`. Records:
 `research/outputs/app-open-time-2026-12-17/` (private).
+
+**The note, then the readings (0.57.0, December 17).** An open-time turn can close with
+the reservoir's readings: after the note a blank line, `---`, and up to four lines (the
+step, the state's RMS, the fill, the distance moved since the last reading), with no
+heading, caveat or instruction. `configs/app-open-time-both-drop30-after4-readings-gemma4-12b.json`
+is the first-runs configuration above with that one setting added, at the same seed, so
+the first run is its control at one seed (a direction, not an effect). With the setting
+on, "reservoir" and the numbers are words we sent: `probes/app_open_time_reading.py`
+checks the tail against each saved observation and counts the entries that use the word
+or repeat a number. Its readings are stated before the run in the first-runs account.
+Release record: `desktop/ReservoirScope/RELEASE-0.57.0.md`.

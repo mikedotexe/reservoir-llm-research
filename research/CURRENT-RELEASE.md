@@ -9,6 +9,10 @@ candidate (0.27.0 candidate 04) and the 0.54.0 integration package below are unc
 A screen pass over it, 0.55.1 (fewer folded regions, and a fix for an earlier session's
 journal staying on screen), is on the local branch `scope-fewer-collapses`, not merged.
 [Its record](../desktop/ReservoirScope/RELEASE-0.55.1.md).
+On top of it, 0.57.0 adds two settings on the local branch `scope-note-then-readings`,
+not merged: the reservoir's readings after an open-time note, under a line of three
+hyphens, and words going missing as a tick under more invitations. Not yet run on a
+model. [Its record](../desktop/ReservoirScope/RELEASE-0.57.0.md).
 
 **November 16 API finalization:** macOS cold/warm deep-link dispatch passed for
 the extracted 0.54.0 integration app; Mike authorized publishing merged `main`.

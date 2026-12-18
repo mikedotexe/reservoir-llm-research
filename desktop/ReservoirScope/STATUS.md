@@ -1,5 +1,21 @@
 # Reservoir Scope: current status and next work
 
+**December 17, 2026 · 0.57.0 the note, then the readings (local branch
+`scope-note-then-readings`, on top of 0.55.1; not merged, not pushed).** Two settings Mike
+asked for the same evening, both a tick. Under an open-time note, the reservoir's
+readings can follow the note: a blank line, `---`, and four short lines (the step, the
+state's RMS, the fill, the distance moved since the last reading), with no heading,
+caveat or instruction. It is off by default. And words going missing from what returns is
+now one tick on the card and in the long form, and the engine accepts it under 12 more
+invitations, the long form's Plain journal among them. It is still refused under the
+headed readout forms, the default Current readout among them, because their text tells
+the writer its entry "returns here in full"; changing that is a change of words and is
+Mike's. No run on a model yet: whether a writer takes the readings up is the question
+the form exists to ask. Open, raised by Mike the same evening and not yet discussed: that
+the dimensions of the reservoir data should be configurable (today the reservoir has 32
+to 128 nodes in the long form and 32 on the card, every entry reaches it as 48 numbers,
+and the readings send four). [Release record](RELEASE-0.57.0.md).
+
 **December 17, 2026 · 0.55.1 fewer folded regions (local branch `scope-fewer-collapses`,
 not merged, not pushed).** Mike asked which of the app's many expand/collapse regions
 should be shown, and which are important enough to need no fold. On an open-time session
