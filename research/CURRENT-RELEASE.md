@@ -6,6 +6,9 @@ entry on the app's first screen, with a Progression panel. It is a development v
 not packaged, not a candidate. The frozen instrument (0.39.0), the sharing
 candidate (0.27.0 candidate 04) and the 0.54.0 integration package below are unchanged.
 [Release record](../desktop/ReservoirScope/RELEASE-0.55.0.md).
+A screen pass over it, 0.55.1 (fewer folded regions, and a fix for an earlier session's
+journal staying on screen), is on the local branch `scope-fewer-collapses`, not merged.
+[Its record](../desktop/ReservoirScope/RELEASE-0.55.1.md).
 
 **November 16 API finalization:** macOS cold/warm deep-link dispatch passed for
 the extracted 0.54.0 integration app; Mike authorized publishing merged `main`.

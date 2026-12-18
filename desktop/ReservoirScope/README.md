@@ -40,6 +40,8 @@ compile may take a while. Keep the terminal running during development.
 
 The app opens on **My reservoir**, whose first card is **Open time** (0.55.0): pick an
 installed Ollama model, a note, what comes back and how long, then **Create and start**.
+Exactly what the model will be sent stands beside those choices, and runs you have saved
+are listed above the card, one **Open** from reading (0.55.1).
 Every other option is under **All settings**, including offline example writing, whose
 entries are scripted and labelled as such. **Study** and **Guided tour** are one tab away
 and need no model.

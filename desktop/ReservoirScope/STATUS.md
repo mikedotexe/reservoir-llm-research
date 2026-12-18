@@ -1,5 +1,17 @@
 # Reservoir Scope: current status and next work
 
+**December 17, 2026 · 0.55.1 fewer folded regions (local branch `scope-fewer-collapses`,
+not merged, not pushed).** Mike asked which of the app's many expand/collapse regions
+should be shown, and which are important enough to need no fold. On an open-time session
+the Progression and the live reservoir surface are now plain, and the folded or foldable
+rows on screen went from 13 to 8. On the first screen, exactly what the model is sent
+stands beside the choices, and saved runs are listed with one **Open** each. A run that
+has nothing left to write offers **Export this run…** and **Set up another run**, which
+begins from that run's own choices. The pass also found and fixed a defect present since
+November 15: one session replacing another in the same window left the earlier journal
+on screen. Checked in the running app with no model loaded; not yet run on a model, and
+not built on Windows or Linux. [Release record](RELEASE-0.55.1.md).
+
 **December 17, 2026 · 0.55.0 open time (merged into `main`, not packaged).** The app
 opens on My reservoir with an **Open time** card: an installed Ollama model, one of
 three notes, what comes back each turn (the last entry, an older entry the reservoir

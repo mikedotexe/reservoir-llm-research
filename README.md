@@ -132,9 +132,10 @@ earlier entry chosen by the reservoir state; the numbers under it are recorded, 
 
 **Open journal folder** opens the session's folder of JSON files, one per entry, each
 with the text, the prompt, the entry that was returned to the model and the reservoir's
-numbers at that step. **Export saved session…** makes a portable copy. Sessions live under
-`~/Library/Application Support/research.reservoir.scope.tauri/` and can be restored
-paused.
+numbers at that step. **Export this run…**, under the journal of a run that has ended,
+makes a portable copy (while a session is paused it is **Export saved session…** under
+More). Sessions live under `~/Library/Application Support/research.reservoir.scope.tauri/`
+and are listed on the app's first screen, where **Open** restores one paused.
 
 Read several consecutive entries, not just the striking sentence: what changes, what
 repeats, what gets carried forward and reworked, and which claims the prompt could not

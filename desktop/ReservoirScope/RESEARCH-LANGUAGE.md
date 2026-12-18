@@ -42,7 +42,9 @@ source records keep their exact text and behavior.
 | Search metadata / Family / Recorded route | Search recordings / Experiment type / Recorded source |
 | Choose a file. Keep it explicit. | File dialog checks, inside About |
 
-Graphics frame counters remain available under Graphics diagnostics. Context loss,
+Graphics frame counters remain available under Graphics diagnostics (since 0.55.1 not in
+My reservoir's live column, where the same surface is drawn for reading; there they are
+under Technical checks). Context loss,
 fallback, zero references, signed scales and unavailable values remain near their
 views. Exact original-file export behavior is unchanged.
 

@@ -32,11 +32,11 @@ takes to write. Measured once on an M1 Max with `gemma4:12b`: 14 entries in 11 m
 seconds, about 49 seconds an entry, of which 17 on average were the model writing. Forty
 entries at that rate are a little over half an hour.
 
-**Exactly what the model is sent** on the card shows the system message (none, unless
-you chose the standing text), the first turn and every later turn. No measurement,
-number or description of the reservoir is sent. The reservoir still hears every entry:
-it is drawn beside the journal, and when you let it recall, it chooses which older entry
-comes back.
+**Exactly what the model is sent** stands beside the choices and follows them as you
+choose: the system message (none, unless you chose the standing text), the first turn,
+every later turn, and from which turn words are left out. No measurement, number or
+description of the reservoir is sent. The reservoir still hears every entry: it is drawn
+beside the journal, and when you let it recall, it chooses which older entry comes back.
 
 Under the journal, **Progression** lists one row per entry: five markers of its wording
 (a question about what to do, a question put to no one, the "I" or the self taken as a
@@ -47,12 +47,18 @@ its choice. A divider crosses the table where words start going missing. Click a
 open that entry. Each entry's **Evidence** shows the exact prompt, and under a lossy form
 both the entry as written and the text that was shown.
 
-Beside the journal the reservoir's state is drawn live; drag it to turn it. Limits,
-export and saved sessions are under **More** at the foot of the page, and the app's other
+Beside the journal the reservoir's state is drawn live; drag it to turn it. When a run
+has nothing left to write, **Export this run…** and **Set up another run** appear under
+the Progression. The second opens the card in place, beginning from that run's own
+choices, so one change and **Create and start** is the next run; the finished run is
+closed first and stays among your saved runs. Those are listed at the top of the first
+screen whenever you open the app: **Open** checks a run's saved history and restores it
+paused, and nothing is sent to a model until you press Resume. Limits, session details
+and the other tools are under **More** at the foot of the page, and the app's other
 workspaces are under **More** in the header.
 
 The markers count wording and nothing more; read the entries. [What 0.55.0 added, its
-checks and its limits](RELEASE-0.55.0.md).
+checks and its limits](RELEASE-0.55.0.md); [0.55.1, which folds less away](RELEASE-0.55.1.md).
 
 ## 1. Open the app
 
@@ -329,9 +335,12 @@ containing the writing and its saved context. You can open the folder while the
 session runs; use Export below when you want a portable copy.
 
 If the session is still running, choose **Pause**. Wait for any request/save
-boundary to settle, then choose **Export saved session…** for a portable copy. To reopen a local session, expand **Saved sessions
-and recovery**, choose **Find saved sessions**, then **Verify and inspect** and
-**Restore paused**. Restoration makes no new model request and does not extend
+boundary to settle, then choose **Export saved session…** under **More** for a portable
+copy (a run that has ended offers **Export this run…** under its journal instead). To
+reopen a local session, find it under **Your saved runs** at the top of the first screen
+and choose **Open**, which verifies its saved history and restores it paused. To inspect
+or export a saved session without restoring it, expand **Saved sessions and recovery**,
+then **Verify and inspect**. Restoration makes no new model request and does not extend
 exhausted limits. [More on saving and recovery](SUSTAINED-SESSIONS.md).
 
 For a useful first report, note your app version, machine, model and invitation;
