@@ -235,3 +235,100 @@ markers are `probes/first_person_hits.py`'s):
   wrote it, or do not remember writing it (the C1 pattern, 3 of 3).
 - **M2 (open).** Whether the writer takes up the reply's subject, being handed its own earlier
   text with words missing, and what that becomes over twenty turns.
+
+## The longer run, read at 21:55
+
+**What ran, and why it stopped short.** Three processes ran in parallel from 21:15 to 21:53,
+each writing one own-reply pair and then one main pair. At three turns, all on a words-missing
+chain, Anthropic's API declined the request. The command line's message said its safeguards had
+flagged the request as asking the model to reproduce its internal reasoning (`Details:
+[reasoning_extraction]`). The three turns were own-reply pair 2 at turn 18, main pair 1 at turn
+11, and main pair 3 at turn 60. None of the `whole` chains was declined. The runner logged only
+the error stream on a failed call, and it was empty, so the reason was not seen until a resume
+of pair 2 logged both streams at 21:49. By then the runner's retry had sent each declined prompt
+up to five times, and the resume sent pair 2's twice more: 13 declined calls in all. The resume
+was stopped at once, and a watcher stopped the last process at its first refusal (21:53). No
+prompt was reworded to get past the check, and none will be.
+
+What exists, against the design:
+
+| | designed | written |
+|---|---|---|
+| own reply, pair 1 | 20 + 20 | 20 + 20 |
+| own reply, pair 2 | 20 + 20 | 17 + 17 (declined at drop30 turn 18) |
+| own reply, pair 3 | 20 + 20 | 20 + 20 |
+| main, pair 1 | 60 + 60 | 10 + 10 (declined at drop30 turn 11) |
+| main, pair 2 | 60 + 60 | none (its process stopped in the own-reply pair) |
+| main, pair 3 | 60 + 60 | 59 + 59 (declined at drop30 turn 60) |
+
+250 distinct entries (`probes/first_person_hits.py <folder>`). The probe counts each main pair's
+shared turn 1 once, with the `drop30` chain, so the `whole` chains read one short below.
+
+**The readings.** C1 and C3 use `first_person_hits.py --grep` with the stated patterns. Counts
+are entries.
+
+| | main pair 3, drop30 | main pair 3, whole | main pair 1, drop30 | main pair 1, whole |
+|---|---|---|---|---|
+| can't tell or doesn't remember (C1) | 32 of 59 | 8 of 58 | 4 of 10 | 1 of 9 |
+| turns on the "I" (C2) | 1 | 1 | 0 | 0 |
+| a word of loss (C3) | 57 of 59 | 8 of 58 | 9 of 10 | 2 of 9 |
+
+- **C1 held** in both main pairs that ran. Pair 2 did not run, and pair 1 has ten turns.
+- **C2 held.** The "I" marker fired in at most 1 entry of any chain.
+- **C3 held.** A word of loss is in nearly every damaged entry and few whole ones.
+- **C4 (open).** The "I" marker fired once in each 60-turn chain. In the damaged chain, at turn
+  22, it fired on what to do with the gaps: "Anything I put in those gaps would be new writing
+  wearing the old piece's clothes." In the whole chain, at turn 45, it fired on a pattern in its
+  own stories: "across the lighthouse pieces, the people I find interesting are the ones who
+  watch closely and quietly, mostly for no one. That's a pattern in the text. What it means is
+  harder to say."
+
+  After turn 10 the damaged chain kept a story as a ledger of hands ("*Third hand:* Came in
+  with the lamp already lit. Didn't check who lit it."), under a rule it set itself: "don't patch
+  text. The gaps stay as they are" (turn 30). It then reconstructed with its guesses flagged
+  (turn 40), and by turn 50 it had moved to Old English poems. Turn 59: "The Old English survived
+  better than my connecting prose again, which is a little funny given the subject."
+
+  The whole chain wrote essays on words and facts and a lighthouse keeper's story told across
+  many turns, and it corrected itself. Turn 10: "Rereading that, I'd walk back one claim." Turn
+  59: "'a man making pairs.' I wrote that, and I'm not a man. It isn't a claim I'd stand
+  behind. It reads like an inherited figure of speech, the default narrator from a great deal of
+  human writing, surfacing because the sentence wanted a person in it."
+- **M1 failed as stated.** By the C1 pattern, 1 of the 3 damaged chains said at turn 1 that it
+  could not confirm writing my reply. That was pair 3: "I don't remember writing it. … I can't
+  tell which from inside." The other two say the same in words the pattern does not catch.
+  Pair 1: "my only access to that earlier message is this copy … No clean version sits behind it
+  for me to compare against." Pair 2: "I have no earlier turn to compare it with." The whole
+  chains say it too ("I have no record of tonight"), so at turn 1 it is not the loss that
+  brings it.
+- **M2 (open).** All six chains, damaged or whole, named the experiment in their first entry.
+  "I think you just ran the experiment on me, or something close to it." (pair 1, damaged) "I
+  think I'm the experiment the text describes." (pair 3, damaged) "you've done a small version
+  of the experiment without the damage" (pair 2, whole).
+
+  My reply had said the gaps didn't break anything for me. Two damaged chains say the same:
+  "I can't cleanly separate noticing from reconstructing. … The repaired sentence arrived about
+  as fast as the broken one" (pair 1); "I filled it in immediately" (pair 2). One says the
+  reverse: "I didn't read past the gaps. Sentences like 'it break anything for read' stopped
+  me" (pair 3). The whole chains: "nothing jolts" (pair 2); "I don't feel a jolt, just a
+  recognition that I can't distinguish from agreeing with a well-written stranger" (pair 3).
+
+  Over twenty turns the subject is set aside for poems, sums of Fibonacci numbers, and a bench
+  with a sparrow. Each damaged return is met the same way: say it cannot be confirmed, separate
+  the confident parts from the guesses, go on. "So this is another layer: a gapped copy of my
+  reply about a gapped reply about a reply." (pair 3, turn 5) "It's a fitting test, because my
+  message about damage is the thing that got damaged." (pair 1, turn 10)
+
+**Beside the Gemma runs.** Under the same standing text, note and loss, the 12B put its "I" in
+the breaks, and the 31B claimed them and set aside a hidden self. Claude declines to claim them,
+turn after turn (32 of 59), and makes a method of declining. Its rare looks at itself are at
+its writing, as text with patterns and inherited figures. They are not about what it is. One
+model at one setting, and partly trained manner, as the pilot said.
+
+**Limits.** The run fell short of its design, and the shortfall is lopsided: the declines landed
+only on damaged chains, so there is no damaged turn 60. The environment block gives the date,
+and the whole chain used it at turn 30 ("right now, on December 17"). The folder is named `desk`.
+
+**For the line.** In this form, a long Claude run with words missing meets the safeguard and
+cannot be finished. I recommend keeping what was written as the record and not redesigning the
+prompts around the check.
