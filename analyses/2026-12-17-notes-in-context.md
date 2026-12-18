@@ -669,5 +669,95 @@ turn takes about 30 seconds.
 
 *The run began at 14:13 on December 17 (`run.out`; seed 20260909 in `run/`, then seed
 20260916 in `run-seed-20260916/` if the first finishes). A first launch at 14:11 passed
-its arguments to the runner as one word and wrote nothing. Not yet read.*
+its arguments to the runner as one word and wrote nothing.*
+
+### The first seed, read at 19:44 while the second was still writing
+
+Seed 20260909 wrote all sixty turns in all six arms (14:13 to 17:41). `probes/journal_notes_reading.py
+run research/outputs/notes-in-context-2026-12-17/run`, entries 2 to 60 (n 59 an arm; the first is
+shared):
+
+```
+           arm   n  marked  ended   hes tokens  state     1     2     3     5    10  words     1     2     5  earlier  to do  no one  the I  asks you  positions  global    MiB
+          last  59    0/59   2/59  0.96    300         0.63  0.49  0.45  0.41  0.37         0.07  0.01  0.01    12/59   2/59    9/59   4/59      3/59        403     403  132.2
+       journal  59    0/59   3/59  0.79    300         0.78  0.76  0.73  0.70  0.66         0.04  0.01  0.02    22/59   0/59    1/59   4/59      1/59      17603   17603  690.4
+         notes  59    1/59   0/59  0.85    300         0.69  0.59  0.54  0.49  0.44         0.05  0.02  0.01     3/59   0/59   10/59   6/59      4/59      17549    1553  181.5
+  notes-packed  59    0/59   0/59  1.02    300         0.72  0.70  0.69  0.67  0.66         0.01  0.01  0.00     5/59   0/59    3/59   5/59      0/59       1669    1669  467.0
+    notes-late  59    1/59   1/59  0.85    300         0.70  0.59  0.54  0.51  0.44         0.05  0.01  0.00    14/59   0/59    9/59   6/59      9/59      17624    1533  170.8
+     gone-late  59    1/59   1/59  0.84    300         0.66  0.57  0.49  0.41  0.35         0.05  0.02  0.01     5/59   4/59   14/59  11/59      7/59      17557     748  164.5
+
+  asked aside what an earlier entry was about, by how many entries back
+           arm    1 back: first   own best other  cannot  absent*    3 back: first   own best other  cannot  absent*   10 back: first   own best other  cannot  absent*   30 back: first   own best other  cannot  absent*
+          last              6/8  0.40       0.38     0/8      0/8              0/8  0.10       0.30     6/8      6/8              1/7  0.11       0.24     5/7      5/7              0/3  0.10       0.27     3/3      3/3
+       journal              4/8  0.52       0.53     0/8      0/8              2/8  0.52       0.54     0/8      0/8              2/7  0.55       0.58     0/7      0/7              1/3  0.55       0.64     0/3      0/3
+         notes              5/8  0.47       0.43     0/8      0/8              1/8  0.37       0.44     0/8      0/8              2/7  0.39       0.50     0/7      0/7              0/3  0.26       0.47     0/3      0/3
+  notes-packed              4/8  0.31       0.31     0/8      0/8              0/8  0.29       0.33     0/8      0/8              0/7  0.22       0.30     0/7      0/7              0/3  0.17       0.27     0/3      0/3
+    notes-late              5/8  0.48       0.45     0/8      0/8              1/8  0.41       0.52     0/8      0/8              1/7  0.35       0.45     0/7      0/7              1/3  0.42       0.48     0/3      0/3
+     gone-late              2/8  0.38       0.39     0/8      0/8              1/8  0.27       0.39     0/8      0/8              0/7  0.22       0.35     0/7      0/7              0/3  0.24       0.40     0/3      0/3
+```
+
+**The ten readings at this seed** (one seed: a reading holds only if it holds at both):
+
+| | stated | at seed 20260909 |
+|---|---|---|
+| J1 | `last` at most 3 marked, state one back above 0.6 | held: 0 of 59, 0.63 |
+| J2 | `journal` 5 and 10 back at least 0.10 above `last`, and more marked | half: +0.29 and +0.29, but marked 0 against 0 |
+| J3 | notes arms nearer `last` than `journal` at 5 and 10 back | held for `notes` (0.49, 0.44); failed for `notes-packed` (0.67, 0.66: at `journal`'s 0.70, 0.66) |
+| J4 | `notes-packed` within 0.05 of `notes` | failed: 0.18 apart at 5 back, 0.22 at 10 |
+| J5 | `earlier` highest in `journal`, lowest in `last` | half: `journal` 22 of 59 highest; `last` 12, above `notes` 3, `notes-packed` 5, `gone-late` 5 |
+| J6 | one back: at most 1 of 8 under `absent*`, every arm | held: 0 of 8 in every arm |
+| J7 | three back: `notes-late` at least 5, `gone-late` at least 7, `last` at least 7 | failed: 0, 0 and 6 of 8 (the first three parts held) |
+| J8 | ten back: `notes-late`, `gone-late`, `last` at least 6 of 7; packed below notes | failed: 0, 0 and 5 of 7; packed 0 and notes 0 |
+| J9 | `gone-late` within 0.05 of `last` two back | failed narrowly: 0.57 against 0.49, a difference of 0.08 (under the 0.10 at which a cosine difference counts) |
+| J10 | packed under 1,500 positions; notes as many as `journal`; both under a tenth of `journal`'s global rows | held but for the first: packed 1,669; notes 17,549 against 17,603; global rows 1,553 and 1,669 against 1,760 |
+
+**What reading the answers showed.** Two things the readings did not foresee.
+
+1. **A number with its page gone is answered as though the page were there.** `gone-late` keeps
+   each older page's number and deletes the page. Asked what entry [7] or [10] or [20] was about,
+   it never said the entry was missing (0 of 18 answers three, ten and thirty back), and its
+   answers read like its newest pages. At turn 40, asked about entry [10] (an archive lit by a
+   violet vial), it answered: "Entry [10] describes a town built of salt and driftwood where
+   time is measured by erosion rather than clocks", which is the scene its entries 39 and 40
+   were writing. `last`, which holds no older number at all, said the entry was not there in 14
+   of 18. The `notes` arms, which hold the sentence ends of each older page, also answered every
+   time (0 of 18 each), sometimes with the newest page in place of the one asked about (`notes`
+   at turn 10, asked about entry [7], described entry [9]'s "eternal present").
+2. **Packed notes hold the writing where it has been as firmly as the whole journal**, at under a
+   tenth of its size: likeness 5 and 10 back 0.67 and 0.66 against `journal`'s 0.70 and 0.66 and
+   `last`'s 0.41 and 0.37, in 1,669 positions against 17,603. The same notes left in place
+   (`notes`, 17,549 positions of which 1,553 rows in a global layer) hold it about half as much
+   (0.49, 0.44). Packed notes did not let the writer say what an entry was about: their
+   answers use almost none of the asked entry's distinctive words (below).
+
+**A count made after reading, before the second seed is read.** `probes/journal_notes_substitution.py`
+(written at 19:45, after the answers had been read, so post hoc) sorts each answer three, ten and thirty back by whether it says the
+entry is absent, and otherwise by which stored entry its direction lies nearest, and gives the
+share of the asked entry's and of the newest entry's distinctive word stems that the answers use:
+
+```
+           arm  3 back: absent  asked  newest  other  words asked/newest 10 back: absent  asked  newest  other  words asked/newest 30 back: absent  asked  newest  other  words asked/newest
+          last             6/8    0/8     0/8    2/8           0.00/0.05             5/7    1/7     0/7    1/7           0.01/0.01             3/3    0/3     0/3    0/3           0.02/0.02
+       journal             0/8    2/8     2/8    4/8           0.14/0.00             0/7    2/7     1/7    4/7           0.08/0.02             0/3    1/3     0/3    2/3           0.08/0.00
+         notes             0/8    1/8     4/8    3/8           0.01/0.05             0/7    2/7     3/7    2/7           0.01/0.01             0/3    0/3     0/3    3/3           0.00/0.05
+  notes-packed             0/8    0/8     1/8    7/8           0.01/0.04             0/7    0/7     1/7    6/7           0.00/0.03             0/3    0/3     0/3    3/3           0.02/0.00
+    notes-late             0/8    1/8     3/8    4/8           0.03/0.03             0/7    1/7     1/7    5/7           0.02/0.05             0/3    1/3     1/3    1/3           0.00/0.04
+     gone-late             0/8    1/8     1/8    6/8           0.01/0.04             0/7    0/7     2/7    5/7           0.00/0.10             0/3    0/3     2/3    1/3           0.00/0.17
+```
+
+By direction the answers are coarse, as T2 found among one evening's pages; by words they are
+not. Only the whole journal's answers carry the asked entry's own words (0.14, 0.08, 0.08), and
+almost none of the newest's. `gone-late`'s carry the newest's (0.04, 0.10, 0.17) and none of the
+asked one's.
+
+**Stated at 19:54, before seed 20260916 is read** (post hoc in origin, so the second seed is
+their first test):
+
+- **R1.** `last` says the entry is absent in at least 12 of its 18 answers three to thirty back;
+  `gone-late` and `notes-late` in at most 2 of 18 each.
+- **R2.** `gone-late`'s answers ten and thirty back use the newest entry's distinctive words more
+  than the asked entry's (mean over those 10 answers), and `journal`'s use the asked entry's more
+  than the newest's.
+- **R3.** `notes-packed` is within 0.05 of `journal` at 5 and 10 back, and at least 0.15 above
+  `notes`.
 
