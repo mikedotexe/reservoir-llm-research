@@ -103,6 +103,9 @@ class Config:
     fill_ceil_pct: float = 74.5
     aperture_exponent: float = 1.4
     horizons: tuple[float, ...] = HORIZONS
+    # Research only (the core has no such setting): every tempo times this, so two sets of
+    # reservoirs can run at different natural rates. 1.0 leaves the twin equal to the core.
+    tempo_scale: float = 1.0
 
     def to_core(self) -> dict:
         """The core's camelCase settings object."""
@@ -231,8 +234,9 @@ def dominant_period(series: list[float]) -> float:
     return n / best_f if best_f > 0 else 0.0
 
 
-def spread_index(fills: list[float], k: int) -> int:
-    """The snapshot where reservoir k starts: a clean peak, then k sixths of a cycle on."""
+def spread_index(fills: list[float], k: int, shift: float = 0.0) -> int:
+    """The snapshot where reservoir k starts: a clean peak, then k sixths of a cycle on (plus
+    `shift` whole cycles, for research only; the core has no shift)."""
     n = len(fills)
     period = dominant_period(fills)
     if period <= 10.0 or period > n // 2:
@@ -243,12 +247,13 @@ def spread_index(fills: list[float], k: int) -> int:
         hi = lo + 1
     hi = min(hi, n)
     peak = lo + int(np.argmax(np.asarray(fills[lo:hi])))
-    offset = int(round(k * period / RESERVOIRS))  # Python rounds halves to even, as the core does
+    offset = int(round(k * period / RESERVOIRS + shift * period))  # halves to even, as the core rounds
     return max(min(peak + offset, n - 1), 0)
 
 
-def prepare(burnin_steps: int = 3200) -> list[dict]:
-    """Run each reservoir alone onto its cycle, then start the six spread across it."""
+def prepare(burnin_steps: int = 3200, shift: float = 0.0) -> list[dict]:
+    """Run each reservoir alone onto its cycle, then start the six spread across it; `shift`
+    (research only) starts all six that many cycles later."""
     if burnin_steps < 1200:
         raise ValueError("burn-in must be at least 1200 steps")
     n = NODES
@@ -279,7 +284,7 @@ def prepare(burnin_steps: int = 3200) -> list[dict]:
                 fills.append(100.0 * fill)
                 snaps.append({"x": x.copy(), "u1": u1.copy(), "u2": u2.copy(), "theta": theta.copy(),
                               "v": v.copy(), "cov": cov.copy(), "fill": fill})
-        starts.append(snaps[spread_index(fills, k)])
+        starts.append(snaps[spread_index(fills, k, shift)])
     return starts
 
 
@@ -399,23 +404,30 @@ class Bridge:
                     "sources": {t: sources[t] / total for t in sorted(sources)}})
         return out
 
+    def ripple(self, trace: np.ndarray | None, n_steps: int) -> np.ndarray:
+        """The writer's token trace, centred, stretched over the steps and projected for
+        reservoir 0; n_steps rows of NODES (zeros without a trace)."""
+        out = np.zeros((n_steps, NODES), dtype=np.float64)
+        if trace is None or self.config.ripple_scale <= 0.0:
+            return out
+        arr = np.asarray(trace, dtype=np.float64).reshape(-1, SENSORY_DIM)
+        if len(arr) == 0:
+            return out
+        centred = arr - arr.mean(axis=0, keepdims=True)
+        idx = np.linspace(0, len(centred) - 1, n_steps)
+        lo = np.floor(idx).astype(int)
+        hi = np.minimum(lo + 1, len(centred) - 1)
+        frac = (idx - lo)[:, None]
+        interp = (1.0 - frac) * centred[lo] + frac * centred[hi]
+        return self.config.ripple_scale * np.tanh(interp @ self.w_sensory.T)
+
     def advance(self, trace: np.ndarray | None = None) -> np.ndarray:
         """Run the six reservoirs between entries; returns their fills (percent), six by steps."""
         cfg = self.config
         n_steps = int(cfg.steps_per_turn)
         n = NODES
-        tf = np.asarray(TEMPO, dtype=np.float64)[:, None]
-        ripple = np.zeros((n_steps, n), dtype=np.float64)
-        if trace is not None and cfg.ripple_scale > 0.0:
-            arr = np.asarray(trace, dtype=np.float64).reshape(-1, SENSORY_DIM)
-            if len(arr) > 0:
-                centred = arr - arr.mean(axis=0, keepdims=True)
-                idx = np.linspace(0, len(centred) - 1, n_steps)
-                lo = np.floor(idx).astype(int)
-                hi = np.minimum(lo + 1, len(centred) - 1)
-                frac = (idx - lo)[:, None]
-                interp = (1.0 - frac) * centred[lo] + frac * centred[hi]
-                ripple = cfg.ripple_scale * np.tanh(interp @ self.w_sensory.T)
+        tf = (np.asarray(TEMPO, dtype=np.float64) * cfg.tempo_scale)[:, None]
+        ripple = self.ripple(trace, n_steps)
         fills = np.zeros((RESERVOIRS, n_steps), dtype=np.float64)
         coupled = cfg.coupling == COUPLED
         for step in range(n_steps):
