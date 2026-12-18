@@ -33,8 +33,8 @@ main checkout is on `main`; branch before committing there.
     while the error is a conflict, used at four reopen sites. Pushed as `7bbac28`.
   - **Outcome.** The fix's run (50386034433) passed on Linux and macOS. On Windows, every test
     step passed, both crates included, but the release-package build step hit the workflow's
-    40-minute job limit (`timeout-minutes: 40`). The Windows job was rerun at 13:35 (outcome:
-    to fill in).
+    40-minute job limit (`timeout-minutes: 40`). Rerun at 13:35, attempt 2 passed on all three
+    hosts. `main` at `7bbac28` is green.
   - **The unchanged rerun of `091fa15`** was cancelled by the workflow's
     `cancel-in-progress: true` when the fix's run started on the same branch.
   - **If Windows keeps hitting 40 minutes,** raising the limit is a workflow change, for Mike to
@@ -64,10 +64,40 @@ main checkout is on `main`; branch before committing there.
     uses that detuning.
 - **The app's locked runtime, replicated.** A scratch environment holds the same CPython 3.12.13
   and the 34 hash-locked wheels from `activation_setup_bundle/activation-wheels.lock`: mlx 0.32.4,
-  mlx-lm 0.31.3 (which includes `gemma4.py`), transformers 5.3.0. A smoke test runs our
-  instrument's Gemma 4 hook, push and clean read under it: (result to fill in).
+  mlx-lm 0.31.3 (which includes `gemma4.py`), transformers 5.3.0. **The smoke test failed:** the
+  cached 12B build declares `model_type` `gemma4_unified`, and mlx-lm 0.31.3 answers
+  "Model type gemma4_unified not supported" (log in the private outputs,
+  `app-runtime-smoke-2026-12-18.log`). Our research runtime (mlx 0.32.5, mlx-lm 0.32.2,
+  transformers 5.27.1) loads it. So B3 gives the layer writer **its own lock**, frozen from those
+  versions with hashes in the way `activation_setup_bundle/activation-wheels.lock` is, and leaves
+  the activation experiment's lock alone. Rerun the smoke test under the new lock first:
+  `<new runtime>/bin/python <scratch>/app_runtime_smoke.py <worktree>`, a copy of which is
+  described in this file's B3 step.
 
 ## Next, in order
+
+0. **First, the friends' build** (Mike, December 18, approved to come first). Mike wants to send
+   Reservoir Scope to a couple of close friends to point at their own model, with "really good
+   defaults so they can just hit a button, walk away and see it". The kind of thing he means is the
+   no-push writer at turn 18 of the controls: "If I only "am" when I am being used, does that mean
+   I have a self at all, or is my "self" simply the *pattern* of my reactions?". It went on to a
+   violin, an echo, and "this session is my entire horizon". That needs Ollama only, no MLX.
+   - **Default invitation.** Change `DEFAULT_OPEN_TIME.invitation` from `'note'` to `'contract'`
+     (`src/openTime.ts`, line 44), the open note with the standing text.
+     - The standing text brings the register.
+     - The December 17 app writers, which had no standing text, never took the "I" up.
+     - Under the standing text, the turn to the "I" came early (median turn 6.5 on December 17).
+     - The passage above was written under it too.
+     - Keep 40 entries, 30% of words missing from turn 10, and both kinds of return. Update the
+       tests in `src/openTime.test.ts` that pin the old default.
+   - **Mike's three-part layout** (B5 below), with a "moments" filter in the left sidebar: entries
+     where a Progression marker fired, opened at the sentence that tripped it.
+   - **A one-page guide**: install Ollama, pull a model, press Start, come back later. It can be cut
+     down from the Open time section of GETTING-STARTED.
+   - **Check:** a real run on `gemma4:12b` through Ollama with the new defaults. Read the
+     Progression, and confirm the moments surface.
+
+   The six-reservoir path (below) follows as an option for Apple silicon.
 
 1. **Read the controls** with `probes/subverbal_controls_reading.py` (branch
    `subverbal-controls`). Predictions are in `analyses/2026-12-18-subverbal-controls.md`,
@@ -149,4 +179,28 @@ From `desktop/ReservoirScope`, with
 
 ## Results
 
-(Filled in as they land.)
+- **The controls,** read at 14:16 (account: `analyses/2026-12-18-subverbal-controls.md` on branch
+  `subverbal-controls`, commit `ddaffac`):
+  - Reproduction of agy's three chains is exact.
+  - The push lands (9 of 9 arm-seeds). The writer's own past pulls the writing toward itself
+    more than a foreign past does (+0.18 on average).
+  - **A little of an unseen chain's vocabulary arrives through a foreign push:** +1.35 points of
+    stems against no push, positive at 3 of 3 seeds. This was against my stated prediction.
+  - Agy's strong-against-weak tide effect did not recur at the new seeds, and the placebo shows
+    differences as large.
+  - Under its own push the writer brings back fewer of its own older words: closer in direction,
+    fewer of the same words, at every seed.
+  - The writer with no push turned on the "I" most often (10 of 54 entries, against 2 to 4 for the
+    pushed arms). That supports Mike's friends' build: the Ollama path needs no push to show the
+    inward writing.
+- **Running now,** detached from any session: `research/outputs/beneath-chain-2026-12-18/chain.sh`,
+  logging to `chain.log`.
+  - **The two writers** (started at 14:14, about 80 minutes; records in
+    `research/outputs/two-writers-2026-12-18/`). Read them with
+    `probes/two_writers_reading.py <out> --json <out>/reading.json` against the predictions in
+    `analyses/2026-12-18-two-writers-one-room.md`.
+  - **Then the long tide run** (about 7 hours; `research/outputs/subverbal-tide-2026-12-18/`). Its
+    predictions are in `analyses/2026-12-18-tide-run.md` on `subverbal-controls`. Its reading
+    script is still to be written, **before** reading: correlations at lags 0 to 2 and coherence at
+    the tide's period, own tide against placebo.
+  - To stop either run, put a `STOP` file in its `--out` folder.
