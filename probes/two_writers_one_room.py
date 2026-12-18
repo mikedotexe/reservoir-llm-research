@@ -58,7 +58,8 @@ ROOM_BEAM_SEED = 710_000
 # of December 18: phase locking 0.54 and 0.76 apart, 0.77 and 0.91 in a room).
 TEMPO_SCALE = {"A": 1.0, "B": 1.06}
 OTHER_MODEL_SCRIPTS = ("subverbal_reservoir_journal.py", "subverbal_controls.py", "native_memory.py",
-                       "journal_notes.py", "fork_chain.py")
+                       "journal_notes.py", "fork_chain.py",
+                       "ollama_beneath.py", "oscillatory-reservoirs/probes/")
 
 
 def other_model_processes() -> list[str]:
