@@ -99,6 +99,28 @@ main checkout is on `main`; branch before committing there.
 
    The six-reservoir path (below) follows as an option for Apple silicon.
 
+0b. **The tidy list** (Mike, December 18: "how else might we tidy up this repo so it's not
+   confusing"). Do it with or right after the friends' build. Here is the repo's shape: 219 probe
+   scripts in one folder, 158 dated accounts, an older app in `native/` (354 files) beside
+   `desktop/`, and 80 local branches.
+   - **One front door.** The README's "Run it" becomes the one-button Open time path with the
+     new defaults. Follow it with a **Reproduce it** checklist: app version, model, defaults, how
+     long, and where to look. The older All-settings recipe moves to GETTING-STARTED as the
+     October recipe. The section "How the past comes back" is already written, on branch
+     `readme-recurrence` (`75badba`, not pushed).
+   - **Two labelled paths at the top of the README:** run the app, and do the research.
+   - **Indexes, not moves:** `probes/README.md` (live probes by line, superseded ones marked)
+     and `analyses/README.md` (for each line, the account to read first and its chain).
+     Moving files would break links across 158 accounts.
+   - **Banners, not moves,** for `native/` and `essentials/`. They feed the desktop app's frozen
+     reference checks.
+   - **Refresh** `research/NOW.md` (it stops at December 17) and `research/CURRENT-RELEASE.md`
+     (the build friends get).
+   - **When agy's branch lands:** plain names instead of "sovereignty", "self-recollection" and
+     "whisper", and arguments instead of hard-coded paths.
+   - **Mike's calls:** pruning merged local branches and worktrees, and the Windows CI job's
+     40-minute limit (raise it to 60, or split the package build into its own job).
+
 1. **Read the controls** with `probes/subverbal_controls_reading.py` (branch
    `subverbal-controls`). Predictions are in `analyses/2026-12-18-subverbal-controls.md`,
    committed before the run.
