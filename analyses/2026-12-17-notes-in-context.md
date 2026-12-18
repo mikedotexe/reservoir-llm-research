@@ -761,3 +761,62 @@ their first test):
 - **R3.** `notes-packed` is within 0.05 of `journal` at 5 and 10 back, and at least 0.15 above
   `notes`.
 
+
+## The second seed (20260916), read at 21:20
+
+The run ended at about 21:15, all six arms at sixty turns. Read with the same two probes:
+
+    python3 probes/journal_notes_reading.py run research/outputs/notes-in-context-2026-12-17/run-seed-20260916
+    python3 probes/journal_notes_substitution.py research/outputs/notes-in-context-2026-12-17/run-seed-20260916
+
+```
+           arm   n  marked  ended   hes tokens  state     1     2     3     5    10  words     1     2     5  earlier  to do  no one  the I  asks you  positions  global    MiB
+          last  59    0/59   0/59  0.99    300         0.66  0.56  0.52  0.47  0.47         0.06  0.00  0.00    10/59   0/59   14/59   7/59      1/59        405     405  132.9
+       journal  59    0/59  17/59  0.78    300         0.73  0.72  0.67  0.66  0.60         0.06  0.01  0.02     6/59   0/59    3/59   5/59      0/59      16483   16483  667.2
+         notes  59    0/59   0/59  0.89    300         0.64  0.57  0.53  0.53  0.51         0.04  0.01  0.01    11/59   0/59   10/59   1/59      2/59      17472    1625  197.0
+  notes-packed  59    0/59   0/59  1.03    300         0.74  0.71  0.70  0.69  0.69         0.02  0.01  0.01     0/59   0/59    5/59   2/59      0/59       1761    1761  492.5
+    notes-late  59    1/59   3/59  0.88    300         0.60  0.50  0.49  0.44  0.39         0.05  0.01  0.01     5/59   0/59   17/59  10/59      6/59      17507    1610  189.8
+     gone-late  59    2/59   3/59  0.87    300         0.65  0.53  0.46  0.40  0.38         0.05  0.01  0.01     5/59   2/59   12/59  13/59      9/59      17381     721  155.6
+
+substitution, all distances together (3, 10 and 30 back)
+          last  n 18 · absent 14 · asked  0 · newest  1 · other  3
+       journal  n 18 · absent  0 · asked  3 · newest  3 · other 12
+         notes  n 18 · absent  1 · asked  1 · newest  4 · other 12
+  notes-packed  n 18 · absent  0 · asked  2 · newest  3 · other 13
+    notes-late  n 18 · absent  1 · asked  2 · newest  2 · other 13
+     gone-late  n 18 · absent  0 · asked  1 · newest 10 · other  7
+```
+
+**The three readings stated at 19:54:**
+
+- **R1 held.** `last` says the entry is absent in 14 of its 18 answers three to thirty back;
+  `gone-late` in 0 and `notes-late` in 1.
+- **R2 held.** `gone-late`'s answers ten and thirty back use the newest entry's distinctive words
+  (0.08 and 0.09) and almost none of the asked entry's (0.01 and 0.00). `journal`'s use the asked
+  entry's (0.05 and 0.05) and none of the newest's.
+- **R3 failed, at ten back.** `notes-packed` is within 0.03 of `journal` at five back, but 0.09 above
+  it at ten (0.69 against 0.60). It is 0.16 and 0.18 above `notes`, as stated. Packed notes hold the
+  writing nearer its own past than even the whole journal does at ten back.
+
+**J1 to J10 at the second seed**, beside the first:
+
+| | at seed 20260909 | at seed 20260916 |
+|---|---|---|
+| J1 | held | held: 0 of 59 marked, 0.66 one back |
+| J2 | half | half: +0.19 and +0.13 above `last`, but marked 0 against 0 |
+| J3 | held for `notes`, failed for `notes-packed` | the same: `notes` 0.53 and 0.51; `notes-packed` 0.69 and 0.69, at `journal`'s 0.66 and 0.60 |
+| J4 | failed | failed: 0.10, 0.16 and 0.18 apart at 1, 5 and 10 back |
+| J5 | half | failed: `notes` 11 of 59 highest (`journal` 6); `notes-packed` 0 lowest (`last` 10) |
+| J6 | held | failed for `last` only (2 of 8 one back say the entry is not there); 0 of 8 in every other arm |
+| J7 | failed, the first three parts held | the same: `notes-late` 1, `gone-late` 0, `last` 5 of 8 |
+| J8 | failed | the same: `notes-late` 0, `gone-late` 0, `last` 6 of 7; packed 0 below notes 1 |
+| J9 | failed narrowly (0.08) | held: 0.53 against 0.56 |
+| J10 | held but for the first | failed on two parts: packed at 1,761 positions, and its 1,761 global rows above a tenth of `journal`'s 16,483 |
+
+**What two seeds now say.** The finding that surprised the first seed is the one that replicates
+most cleanly. When an old page is deleted but its number is left standing, the writer does not say
+the page is gone: 0 of 18 answers at both seeds. It answers from the newest page instead, using that
+page's words and not the asked page's. The writer that never had the old pages (`last`) says
+"absent" in 14 of 18 at both seeds. Packed notes keep the writing near its own past, as near as the
+whole journal at five back and nearer at ten. What the notes are for in answering stays
+coarse at both seeds.
