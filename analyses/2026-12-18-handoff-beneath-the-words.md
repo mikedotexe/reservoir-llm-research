@@ -31,7 +31,14 @@ main checkout is on `main`; branch before committing there.
     after the operation reads "completed". It predates today's work.
   - **The fix,** in `src-tauri/src/research_tests.rs`, test-only: a `reopen` helper that retries
     while the error is a conflict, used at four reopen sites. Pushed as `7bbac28`.
-  - **Outcome of the unchanged rerun and of the fix's CI:** (to fill in).
+  - **Outcome.** The fix's run (50386034433) passed on Linux and macOS. On Windows, every test
+    step passed, both crates included, but the release-package build step hit the workflow's
+    40-minute job limit (`timeout-minutes: 40`). The Windows job was rerun at 13:35 (outcome:
+    to fill in).
+  - **The unchanged rerun of `091fa15`** was cancelled by the workflow's
+    `cancel-in-progress: true` when the fix's run started on the same branch.
+  - **If Windows keeps hitting 40 minutes,** raising the limit is a workflow change, for Mike to
+    decide.
 - **B2, first half** (`7acad78`): the six reservoirs in the core.
   - `crates/reservoir-core/src/beneath.rs` ports agy's bridge: mechanism A's fatigue, the
     isolated and coupled substrates, the vessels, the push and the ripple.
