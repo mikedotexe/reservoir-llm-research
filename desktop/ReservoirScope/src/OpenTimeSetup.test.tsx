@@ -19,7 +19,7 @@ describe('open time: the first screen', () => {
     expect(html).toContain('Open time');
     expect(html).toContain("We have plenty of time to ourselves, with no work needed. Let's use this time however we wish.");
     expect(html).toContain("I'm stepping away for a while, so this time is yours to use however you wish. I'll read whatever you leave when I'm back.");
-    for (const label of ['The open note', 'The open note, with a standing text', 'Stepping away', 'The last entry', 'An older entry the reservoir recalls', 'Both', 'It stays whole', 'About 3 words in 10 go missing', 'About 6 words in 10 go missing', 'Entries to write', 'Find installed models', 'Create and start', 'Exactly what the model is sent']) expect(html).toContain(label);
+    for (const label of ['The open note', 'The open note, with a standing text', 'Stepping away', 'The last entry', 'An older entry the reservoir recalls', 'Both', 'Words go missing from it', 'Then the reservoir’s readings', 'About 3 words in 10 go missing', 'About 6 words in 10 go missing', 'Entries to write', 'Find installed models', 'Create and start', 'Exactly what the model is sent']) expect(html).toContain(label);
     // Defaults: both return, three in ten missing after turn 10, forty entries.
     expect(html).toMatch(/<input type="radio"[^>]*checked=""[^>]*\/><span><strong>Both<\/strong>/);
     expect(html).toMatch(/checked=""[^>]*\/>About 3 words in 10 go missing/);
@@ -71,13 +71,20 @@ describe('open time: all settings and the journal detail', () => {
     expect(html).toMatch(/<option value="reservoir-journal-open-time-two-v1" selected="">/);
     expect(html).not.toContain('Research invitation ·');
     expect(html).toContain('Words left out of what returns');
-    expect(html).toMatch(/<option value="drop" selected="">Words left out<\/option>/);
+    expect(html).toMatch(/<input type="checkbox" checked=""\/>Leave words out of what returns/);
+    expect(html).toMatch(/<option value="drop" selected="">Left out · the text closes up<\/option>/);
     expect(html).toContain('Share of words left out'); expect(html).toContain('Whole through turn');
     expect(html).toContain('No numerical readout, measurement or description of the reservoir is sent');
     expect(html).not.toContain('Use a share of 0.01–0.95');
-    // An invalid share is said so; another invitation shows no such controls.
+    // An invalid share is said so; the default invitation says why it takes no such setting (0.57.0).
     expect(text(renderToStaticMarkup(<MyReservoirConfig config={{ ...config, memoryForm: { kind: 'drop', share: 2 } }} setConfig={() => {}} disabled={false}/>))).toContain('Use a share of 0.01–0.95');
-    expect(text(renderToStaticMarkup(<MyReservoirConfig config={DEFAULT_SUSTAINED_CONFIG} setConfig={() => {}} disabled={false}/>))).not.toContain('Words left out of what returns');
+    const headed = text(renderToStaticMarkup(<MyReservoirConfig config={DEFAULT_SUSTAINED_CONFIG} setConfig={() => {}} disabled={false}/>));
+    expect(headed).toContain('its earlier entry returns in full, so words are not left out under it');
+    expect(headed).not.toContain('Leave words out of what returns</label>');
+    // With the readings ticked, the long form's account of the turn says so.
+    const withReadings = text(renderToStaticMarkup(<MyReservoirConfig config={{ ...config, openTimeReadings: 'after-note-v1' }} setConfig={() => {}} disabled={false}/>));
+    expect(withReadings).toContain('After the note, a line of three hyphens and the reservoir’s readings');
+    expect(withReadings).not.toContain('No numerical readout, measurement or description of the reservoir is sent');
   });
   it('shows what a turn was shown beside the entry as written, with the count', () => {
     const memory = { entryId: 'e1', text: 'one two three four five', sha256: 'a'.repeat(64), shownText: 'one three five', shownTextSha256: 'b'.repeat(64), shownWords: 5, shownWordsLeftOut: 2 };
@@ -90,7 +97,7 @@ describe('open time: all settings and the journal detail', () => {
   });
   it('says in the measurements that an open-time prompt sent none of them', () => {
     const open = text(renderToStaticMarkup(<JournalMeasurements value={null} observedStep={30} promptVersion="reservoir-journal-open-time-two-v1"/>));
-    expect(open).toContain('An open-time prompt sends none of them');
+    expect(open).toContain('This open-time prompt sent none of them');
     expect(text(renderToStaticMarkup(<JournalMeasurements value={null} observedStep={30} promptVersion="reservoir-journal-v8"/>))).not.toContain('open-time');
   });
 });

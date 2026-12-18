@@ -101,3 +101,5 @@
 .my-reservoir-action-rejection { color: #efc0b4 !important; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .my-reservoir-inquiry-question,.my-reservoir-inquiry-decision p,.my-reservoir-inquiry-receipt p { overflow-wrap: anywhere; }
+/* 0.57.0: a ticked setting in the long form sits on one line with its box. */
+.my-reservoir-config .my-reservoir-tick{flex-direction:row;align-items:center;gap:9px;margin:4px 0 12px}.my-reservoir-config .my-reservoir-tick input{width:auto;flex:0 0 auto}

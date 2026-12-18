@@ -36,7 +36,7 @@ export function ProgressionTable({ rows, config, selectedEntryId, onSelect }: { 
   const lossBegins = after === null ? null : rows.find(row => row.turnId > after && row.returned.firstEntryId)?.entryId ?? null;
   const settings = openTimeSummary(config);
   return <>
-    {settings && <p className="my-reservoir-small">{settings.invitation} · each turn brings back {settings.returns} · {settings.lossAfterTurn === null ? 'whole throughout' : `${settings.loss} after turn ${settings.lossAfterTurn}`}</p>}
+    {settings && <p className="my-reservoir-small">{settings.invitation} · each turn brings back {settings.returns} · {settings.lossAfterTurn === null ? 'whole throughout' : `${settings.loss} after turn ${settings.lossAfterTurn}`}{settings.readings && ' · the reservoir’s readings follow the note'}</p>}
     <ul className="open-time-progression-key">{MARKER_KEYS.map(key => <li key={key} title={MARKER_LABELS[key].long}>
       <span className="open-time-mark" data-on="true" data-kind={key}/>{MARKER_LABELS[key].short}: {summary[key].count} of {rows.length}{summary[key].firstTurn !== null && ` · first at turn ${summary[key].firstTurn}`}
     </li>)}</ul>

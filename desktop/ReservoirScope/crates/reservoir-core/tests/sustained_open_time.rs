@@ -259,13 +259,60 @@ fn open_time_versions_identity_texts_and_gates() {
         "{\"kind\":\"gaps\",\"share\":0.6}"
     );
     // Words go missing only under the open-time versions.
-    for v in [MeasurementMeaningJournalV8, InertPlainContractNoTagV1] {
-        assert!(SustainedSpecification {
+    // 0.57.0: words go missing wherever the frozen text does not say the earlier writing is
+    // whole. The headed journal forms say so ("Prior full text returns", "returns here in
+    // full", "Full previous text") or print the entry's checksum beside it; the legacy form
+    // is left as built; a version that returns nothing has nothing to thin. Those refuse.
+    for v in [
+        GroundedV2,
+        OpenJournalV3,
+        OpenJournalV4,
+        ContinuingJournalV5,
+        ActionScopeJournalV6,
+        WritingBoundaryJournalV7,
+        MeasurementMeaningJournalV8,
+        LegacyV1,
+        InertNoMemoryV1,
+    ] {
+        assert!(!v.takes_lossy_memory(), "{v:?}");
+        assert!(
+            SustainedSpecification {
+                memory_form: form(Drop, 0.3, 10),
+                ..open(v, SustainedMemoryPolicy::Latest)
+            }
+            .validate()
+            .is_err(),
+            "{v:?}"
+        );
+    }
+    for v in [
+        InertV1,
+        InertPlainContractV1,
+        InertInvitingContractV1,
+        InertOpenContractV1,
+        InertInvitingVariedContractV1,
+        InertEffectV1,
+        InertPlainContractEffectV1,
+        InertNoTagV1,
+        InertPlainContractNoTagV1,
+        InertPlainContractScrambledTagV1,
+    ] {
+        assert!(v.takes_lossy_memory(), "{v:?}");
+        SustainedSpecification {
             memory_form: form(Drop, 0.3, 10),
             ..open(v, SustainedMemoryPolicy::Latest)
         }
         .validate()
-        .is_err());
+        .unwrap();
+    }
+    for v in [InertPlainContractTwoV1, InertPlainContractTwoNoTagV1] {
+        assert!(v.takes_lossy_memory(), "{v:?}");
+        SustainedSpecification {
+            memory_form: form(Gaps, 0.6, 2),
+            ..open(v, SustainedMemoryPolicy::StateResidual)
+        }
+        .validate()
+        .unwrap();
     }
     for bad in [
         form(Drop, 0.0, 0),
@@ -711,4 +758,418 @@ fn changing_the_form_mid_run_starts_the_memory_context_again() {
         state.configuration_phase.unwrap().invalidated,
         vec!["incompatible-memory-context".to_string()]
     );
+}
+
+// ---- 0.57.0: the reservoir's readings after the note -------------------------------
+
+fn with_readings(version: SustainedPromptVersion, policy: SustainedMemoryPolicy) -> SustainedSpecification {
+    SustainedSpecification {
+        open_time_readings: SustainedOpenTimeReadings::AfterNoteV1,
+        ..open(version, policy)
+    }
+}
+
+#[test]
+fn the_readings_setting_is_omitted_when_off_and_only_open_time_takes_it() {
+    use SustainedPromptVersion::*;
+    // Off writes nothing, so every earlier specification keeps its bytes.
+    let plain = open(OpenTimeV1, SustainedMemoryPolicy::Latest);
+    assert!(!text(&plain).contains("openTimeReadings"), "{}", text(&plain));
+    assert!(!text(&SustainedSpecification::default()).contains("openTimeReadings"));
+    let decoded: SustainedSpecification =
+        serde_json::from_slice(&bytes(&SustainedSpecification::default())).unwrap();
+    assert!(decoded.open_time_readings.is_none());
+
+    let on = with_readings(OpenTimeV1, SustainedMemoryPolicy::Latest);
+    on.validate().unwrap();
+    assert!(
+        text(&on).contains("\"openTimeReadings\":\"after-note-v1\""),
+        "{}",
+        text(&on)
+    );
+    let back: SustainedSpecification = serde_json::from_slice(&bytes(&on)).unwrap();
+    assert_eq!(back.open_time_readings, SustainedOpenTimeReadings::AfterNoteV1);
+    assert!(serde_json::from_str::<SustainedOpenTimeReadings>("\"before-note\"").is_err());
+
+    // The older invitations carry their own readout in their own form; they take no second one.
+    for v in [MeasurementMeaningJournalV8, InertPlainContractNoTagV1] {
+        let refused = SustainedSpecification {
+            open_time_readings: SustainedOpenTimeReadings::AfterNoteV1,
+            prompt_version: v,
+            ..SustainedSpecification::default()
+        };
+        assert!(refused.validate().is_err(), "{v:?}");
+    }
+}
+
+#[test]
+fn the_readings_text_is_four_plain_lines_and_no_more() {
+    // An observation from a real session, with its numbers set by hand so the text can be read here.
+    let mut s = SustainedSession::new(with_readings(
+        SustainedPromptVersion::OpenTimeV1,
+        SustainedMemoryPolicy::Latest,
+    ))
+    .unwrap();
+    let mut store = Store::default();
+    let mut later = None;
+    for _ in 0..40 {
+        if let Some(m) = s.pending_memory().cloned() {
+            s.confirm_memory(&store.saved[m.entry_id().unwrap()]).unwrap();
+        }
+        if let Some(p) = s.pending_language() {
+            if p.observation.previous_measurements.is_some() {
+                later = Some(p.observation.clone());
+                break;
+            }
+        }
+        store.step(&mut s);
+    }
+    let mut o = later.expect("a turn with a previous reading");
+    o.step = 60;
+    o.previous_observation_step = Some(30);
+    o.rms = 0.77604837;
+    o.sensory.fill_percent = 86.75786962;
+    o.change_l2 = Some(5.0138239);
+    let p = o.previous_measurements.as_mut().unwrap();
+    p.rms = 0.46451914;
+    p.fill_percent = 64.6594008;
+    assert_eq!(
+        open_time_readings_v1(&o),
+        "Reservoir readings at step 60 (last read at step 30)\n\
+         state RMS 0.77604837, was 0.46451914\n\
+         fill 86.76%, was 64.66%\n\
+         distance moved 5.01382390"
+    );
+    let later_text = open_time_readings_v1(&o);
+    // A first reading has nothing to stand beside and no distance.
+    o.previous_observation_step = None;
+    o.previous_measurements = None;
+    o.change_l2 = None;
+    o.step = 30;
+    o.rms = 0.46451914;
+    o.sensory.fill_percent = 64.6594008;
+    assert_eq!(
+        open_time_readings_v1(&o),
+        "Reservoir readings at step 30\nstate RMS 0.46451914\nfill 64.66%"
+    );
+    assert_eq!(OPEN_TIME_DIVIDER_V1, "---");
+    // Every word of both forms, so that a word in an entry can be traced to them or not.
+    let words: std::collections::BTreeSet<String> = format!("{later_text} {}", open_time_readings_v1(&o))
+        .split(|c: char| !c.is_alphabetic())
+        .filter(|w| !w.is_empty())
+        .map(str::to_lowercase)
+        .collect();
+    assert_eq!(
+        words.into_iter().collect::<Vec<_>>(),
+        ["at", "distance", "fill", "last", "moved", "read", "readings", "reservoir", "rms", "state", "step", "was"]
+    );
+}
+
+#[test]
+fn the_note_comes_first_then_three_hyphens_then_the_readings() {
+    use SustainedPromptVersion::*;
+    for (version, policy, note) in [
+        (OpenTimeV1, SustainedMemoryPolicy::Latest, NOTE),
+        (OpenTimeAwayV1, SustainedMemoryPolicy::Latest, AWAY),
+        (OpenTimeTwoV1, SustainedMemoryPolicy::StateResidual, NOTE),
+    ] {
+        let mut s = SustainedSession::new(with_readings(version, policy)).unwrap();
+        // The same run without the setting, turn for turn, for what the setting adds.
+        let mut bare = SustainedSession::new(open(version, policy)).unwrap();
+        let (mut store, mut bare_store) = (Store::default(), Store::default());
+        let (mut first, mut later) = (0, 0);
+        for i in 0..60 {
+            if i % 20 == 0 {
+                acknowledge(&mut s);
+                acknowledge(&mut bare);
+            }
+            if let Some(m) = s.pending_memory().cloned() {
+                let entry = store.saved[m.entry_id().unwrap()].clone();
+                s.confirm_memory(&entry).unwrap();
+            }
+            if let Some(m) = bare.pending_memory().cloned() {
+                let entry = bare_store.saved[m.entry_id().unwrap()].clone();
+                bare.confirm_memory(&entry).unwrap();
+            }
+            if let (Some(p), Some(b)) = (s.pending_language(), bare.pending_language()) {
+                let readings = open_time_readings_v1(&p.observation);
+                // What the setting adds is exactly this tail; everything before it is the turn as built.
+                assert_eq!(p.prompt, format!("{}\n\n---\n\n{readings}", b.prompt), "{version:?}");
+                assert!(b.prompt.ends_with(note) && !b.prompt.contains("---\n\nReservoir"));
+                let lines: Vec<&str> = readings.lines().collect();
+                if p.observation.previous_measurements.is_some() {
+                    assert_eq!(lines.len(), 4, "{readings}");
+                    assert!(lines[0].starts_with("Reservoir readings at step ") && lines[0].contains(" (last read at step "));
+                    assert!(lines[1].starts_with("state RMS ") && lines[1].contains(", was "));
+                    assert!(lines[2].starts_with("fill ") && lines[2].ends_with('%') && lines[2].contains("%, was "));
+                    assert!(lines[3].starts_with("distance moved "));
+                    later += 1;
+                } else {
+                    assert_eq!(lines.len(), 3, "{readings}");
+                    assert_eq!(p.prompt, format!("{note}\n\n---\n\n{readings}"));
+                    first += 1;
+                }
+            }
+            let (with, without) = (store.step(&mut s), bare_store.step(&mut bare));
+            // The readings change nothing but the prompt: the two reservoirs stay step for step alike.
+            assert_eq!(bytes(&with), bytes(&without), "step {}", i + 1);
+        }
+        assert_eq!(first, 1, "{version:?}");
+        assert!(later >= 10, "{later}");
+        checkpoint(&s).validate().unwrap();
+    }
+}
+
+#[test]
+fn a_run_with_readings_replays_and_restores() {
+    let spec = SustainedSpecification {
+        memory_form: form(SustainedMemoryFormKind::Drop, 0.3, 2),
+        memory_recent_exclusion: 2,
+        ..with_readings(
+            SustainedPromptVersion::OpenTimeTwoV1,
+            SustainedMemoryPolicy::StateResidual,
+        )
+    };
+    let mut s = SustainedSession::new(spec.clone()).unwrap();
+    let mut store = Store::default();
+    let mut base = checkpoint(&s);
+    for i in 0..60 {
+        if i % 30 == 0 {
+            acknowledge(&mut s);
+            base = checkpoint(&s);
+        }
+        store.step(&mut s);
+    }
+    // A pending prompt is checked by rendering it again from saved state, readings included.
+    checkpoint(&s).validate().unwrap();
+    segment(&base, &s).verify().unwrap();
+    assert_eq!(store.prompts[0].lines().next(), Some(NOTE));
+    assert!(store
+        .prompts
+        .iter()
+        .all(|p| p.contains(&format!("{NOTE}\n\n---\n\nReservoir readings at step "))));
+    assert!(store.prompts[1..].iter().all(|p| p.contains(" (last read at step ") && p.contains("\ndistance moved ")));
+
+    // Restored every few steps, the run is the run that was never interrupted.
+    let mut straight = SustainedSession::new(spec.clone()).unwrap();
+    let mut restored = SustainedSession::new(spec).unwrap();
+    let (mut sa, mut sb) = (Store::default(), Store::default());
+    for i in 0..45 {
+        if i % 15 == 0 {
+            acknowledge(&mut straight);
+        }
+        let a = sa.step(&mut straight);
+        if i % 4 == 0 {
+            restored = SustainedSession::restore(checkpoint(&restored)).unwrap();
+        }
+        let b = sb.step(&mut restored);
+        assert_eq!(bytes(&a), bytes(&b), "step {}", i + 1);
+    }
+    assert_eq!(bytes(&straight.checkpoint()), bytes(&restored.checkpoint()));
+    assert_eq!(sa.prompts, sb.prompts);
+
+    // A saved prompt whose readings were altered no longer validates.
+    let mut altered = 0;
+    for _ in 0..12 {
+        if let Some(m) = straight.pending_memory().cloned() {
+            straight.confirm_memory(&sa.saved[m.entry_id().unwrap()]).unwrap();
+        }
+        let mut c = checkpoint(&straight);
+        if let SustainedPhase::Language(p) = &mut c.state.phase {
+            assert!(p.prompt.contains("\nstate RMS "));
+            p.prompt = p.prompt.replacen("\nstate RMS ", "\nstate RMS 9", 1);
+            rehash(&mut c);
+            assert!(c.validate().is_err());
+            altered += 1;
+            break;
+        }
+        sa.step(&mut straight);
+    }
+    assert_eq!(altered, 1);
+}
+
+// ---- 0.57.0: words left out under the short per-turn inputs --------------------------
+
+#[test]
+fn words_go_missing_under_the_short_per_turn_input_and_nothing_else_of_it_changes() {
+    use SustainedPromptVersion::*;
+    for (version, policy) in [
+        (InertV1, SustainedMemoryPolicy::Latest),
+        (InertPlainContractV1, SustainedMemoryPolicy::Latest),
+        (InertPlainContractNoTagV1, SustainedMemoryPolicy::Latest),
+        (InertPlainContractScrambledTagV1, SustainedMemoryPolicy::Latest),
+        (InertPlainContractTwoV1, SustainedMemoryPolicy::StateResidual),
+    ] {
+        let whole_spec = open(version, policy);
+        let lossy_spec = SustainedSpecification {
+            memory_form: form(SustainedMemoryFormKind::Gaps, 0.4, 3),
+            ..whole_spec.clone()
+        };
+        let mut lossy = SustainedSession::new(lossy_spec.clone()).unwrap();
+        let mut whole = SustainedSession::new(whole_spec).unwrap();
+        let (mut ls, mut ws) = (Store::default(), Store::default());
+        let (mut before, mut after, mut two) = (0, 0, 0);
+        for i in 0..75 {
+            if i % 25 == 0 {
+                acknowledge(&mut lossy);
+                acknowledge(&mut whole);
+            }
+            if let Some(m) = lossy.pending_memory().cloned() {
+                lossy.confirm_memory(&ls.saved[m.entry_id().unwrap()]).unwrap();
+            }
+            if let Some(m) = whole.pending_memory().cloned() {
+                whole.confirm_memory(&ws.saved[m.entry_id().unwrap()]).unwrap();
+            }
+            if let (Some(l), Some(w)) = (lossy.pending_language(), whole.pending_language()) {
+                let loss = lossy_spec.memory_loss(l.turn_id);
+                // The record of what returned is the entries as written, in both runs.
+                assert_eq!(text(&l.memory), text(&w.memory), "{version:?}");
+                assert_eq!(text(&l.latest_shown), text(&w.latest_shown));
+                match loss {
+                    None => {
+                        assert_eq!(l.prompt, w.prompt, "{version:?} turn {}", l.turn_id);
+                        before += 1;
+                    }
+                    Some(_) => {
+                        // The whole turn's prompt with each returned entry replaced by what was
+                        // shown of it is, byte for byte, the lossy turn's prompt.
+                        let (first, second) =
+                            open_time_slots(l.memory.as_ref(), l.latest_shown.as_ref(), loss, SEED);
+                        let mut expected = w.prompt.clone();
+                        match (&l.memory, &l.latest_shown, &first, &second) {
+                            (Some(o), Some(n), Some(a), Some(b)) => {
+                                assert_eq!(expected.matches(o.entry.text.as_str()).count(), 1);
+                                assert_eq!(expected.matches(n.entry.text.as_str()).count(), 1);
+                                expected = expected.replace(&o.entry.text, &a.text).replace(&n.entry.text, &b.text);
+                                two += 1;
+                            }
+                            (o, n, Some(a), None) => {
+                                let entry = o.as_ref().or(n.as_ref()).unwrap();
+                                assert_eq!(expected.matches(entry.entry.text.as_str()).count(), 1);
+                                expected = expected.replace(&entry.entry.text, &a.text);
+                            }
+                            other => panic!("a lossy turn with nothing returned: {other:?}"),
+                        }
+                        assert_eq!(l.prompt, expected, "{version:?} turn {}", l.turn_id);
+                        assert!(l.prompt.contains("___") && l.prompt != w.prompt);
+                        assert!(first.unwrap().left_out > 0);
+                        after += 1;
+                    }
+                }
+            }
+            // Leaving words out of the prompt moves nothing in the reservoir.
+            assert_eq!(bytes(&ls.step(&mut lossy)), bytes(&ws.step(&mut whole)), "step {}", i + 1);
+        }
+        assert!(before >= 3 && after >= 10, "{version:?}: {before} before, {after} after");
+        assert_eq!(two > 0, version.returns_two_entries(), "{version:?}: {two}");
+        checkpoint(&lossy).validate().unwrap();
+    }
+}
+
+#[test]
+fn a_lossy_per_turn_input_replays_restores_and_refuses_an_altered_prompt() {
+    let spec = SustainedSpecification {
+        memory_form: form(SustainedMemoryFormKind::Drop, 0.3, 2),
+        ..open(
+            SustainedPromptVersion::InertPlainContractNoTagV1,
+            SustainedMemoryPolicy::Latest,
+        )
+    };
+    let mut s = SustainedSession::new(spec.clone()).unwrap();
+    let mut store = Store::default();
+    let mut base = checkpoint(&s);
+    for i in 0..60 {
+        if i % 30 == 0 {
+            acknowledge(&mut s);
+            base = checkpoint(&s);
+        }
+        store.step(&mut s);
+    }
+    checkpoint(&s).validate().unwrap();
+    segment(&base, &s).verify().unwrap();
+    let mut straight = SustainedSession::new(spec.clone()).unwrap();
+    let mut restored = SustainedSession::new(spec).unwrap();
+    let (mut sa, mut sb) = (Store::default(), Store::default());
+    for i in 0..45 {
+        if i % 15 == 0 {
+            acknowledge(&mut straight);
+        }
+        let a = sa.step(&mut straight);
+        if i % 4 == 0 {
+            restored = SustainedSession::restore(checkpoint(&restored)).unwrap();
+        }
+        let b = sb.step(&mut restored);
+        assert_eq!(bytes(&a), bytes(&b), "step {}", i + 1);
+    }
+    assert_eq!(sa.prompts, sb.prompts);
+    // Put the missing words back into a saved lossy prompt and it no longer validates.
+    let mut altered = 0;
+    for _ in 0..12 {
+        if let Some(m) = straight.pending_memory().cloned() {
+            straight.confirm_memory(&sa.saved[m.entry_id().unwrap()]).unwrap();
+        }
+        let mut c = checkpoint(&straight);
+        if let SustainedPhase::Language(p) = &mut c.state.phase {
+            let entry = p.memory.as_ref().unwrap().entry.text.clone();
+            let shown = open_time_shown(&entry, c.state.specification.memory_loss(p.turn_id), SEED, 1);
+            assert!(p.prompt.contains(&shown) && !p.prompt.contains(&entry));
+            p.prompt = p.prompt.replace(&shown, &entry);
+            rehash(&mut c);
+            assert!(c.validate().is_err());
+            altered += 1;
+            break;
+        }
+        sa.step(&mut straight);
+    }
+    assert_eq!(altered, 1);
+}
+
+
+#[test]
+fn turning_the_readings_on_mid_run_keeps_what_returns_and_adds_only_the_tail() {
+    let spec = open(
+        SustainedPromptVersion::OpenTimeV1,
+        SustainedMemoryPolicy::Latest,
+    );
+    let mut s = SustainedSession::new(spec.clone()).unwrap();
+    let mut store = Store::default();
+    for _ in 0..40 {
+        acknowledge(&mut s);
+        store.step(&mut s);
+        if s.checkpoint().state.latest_memory.is_some() && s.configuration_ready() {
+            break;
+        }
+    }
+    acknowledge(&mut s);
+    let before = s.checkpoint().state.latest_memory.clone().expect("an applied entry");
+    assert!(store.prompts.iter().all(|p| !p.contains("Reservoir readings")));
+    s.reconfigure(ConfigurationChange {
+        version: 1,
+        operation_id: "operation-readings".into(),
+        expected_revision: s.configuration_revision(),
+        predecessor_sha256: s.checkpoint().sha256,
+        specification: SustainedSpecification {
+            open_time_readings: SustainedOpenTimeReadings::AfterNoteV1,
+            ..spec
+        },
+        host_configuration: json!({}),
+        elapsed_millis: 1000,
+    })
+    .unwrap();
+    // Unlike a change of what returns or of its form, this one leaves the memory context alone.
+    let state = s.checkpoint().state;
+    assert_eq!(text(&state.latest_memory), text(&Some(before.clone())));
+    assert!(state.configuration_phase.unwrap().invalidated.is_empty());
+    let sent = store.prompts.len();
+    for _ in 0..12 {
+        acknowledge(&mut s);
+        store.step(&mut s);
+    }
+    assert!(store.prompts.len() > sent);
+    let next = &store.prompts[sent];
+    assert!(
+        next.starts_with(&format!("Earlier you wrote:\n\n{}\n\n{NOTE}\n\n---\n\nReservoir readings at step ", before.entry.text)),
+        "{next}"
+    );
+    checkpoint(&s).validate().unwrap();
 }

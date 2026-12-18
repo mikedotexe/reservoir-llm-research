@@ -322,16 +322,24 @@ impl SustainedSession {
 }
 
 pub(super) fn render_prompt(
-    version: SustainedPromptVersion,
+    spec: &SustainedSpecification,
+    turn: u64,
     observation: &SustainedObservation,
     memory: Option<&SustainedMemory>,
     latest: Option<&SustainedMemory>,
-    seed: u64,
-    loss: Option<MemoryLoss>,
     check_in: Option<&SustainedCheckInContext>,
 ) -> String {
     let Some(context) = check_in else {
-        return prompt(version, observation, memory, latest, seed, loss);
+        // An ordinary turn: everything about its form comes from the specification.
+        return prompt(
+            spec.prompt_version,
+            observation,
+            memory,
+            latest,
+            spec.seed,
+            spec.memory_loss(turn),
+            spec.open_time_readings,
+        );
     };
     if !context.include_telemetry {
         return context.prompt.clone();

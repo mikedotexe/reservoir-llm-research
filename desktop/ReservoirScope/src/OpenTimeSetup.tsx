@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { errorText } from './api';
-import { DEFAULT_OPEN_TIME, OPEN_TIME_INVITATIONS, OPEN_TIME_LOSSES, OPEN_TIME_RETURNS, OPEN_TIME_STANDING_OPENING, openTimeConfig, openTimeError, openTimePreview, openTimeSentNote, type OpenTimeChoices } from './openTime';
+import { DEFAULT_OPEN_TIME, OPEN_TIME_INVITATIONS, OPEN_TIME_LOSSES, OPEN_TIME_RETURNS, OPEN_TIME_STANDING_OPENING, openTimeConfig, openTimeError, openTimeLossToggle, openTimePreview, openTimeReservoirNote, openTimeSentNote, type OpenTimeChoices, type OpenTimeLoss } from './openTime';
 import { listInstalledModels, modelLabel, type InstalledModel, type InstalledModelsApi } from './openTimeModels';
 import type { SustainedConfig } from './myReservoirTypes';
 import './openTime.css';
@@ -10,6 +10,8 @@ import './openTime.css';
  * how long. Everything else keeps the app's defaults and stays editable under
  * "All settings". Nothing contacts the local server until a button is pressed.
  * 0.55.1: exactly what the model is sent stands beside the choices and follows them.
+ * 0.57.0: two things are a tick each: words going missing from what comes back, and the
+ * reservoir's readings sent after the note.
  */
 export default function OpenTimeSetup({ disabled, blocked, startNote, initial, onStart, modelsApi }: {
   disabled: boolean;
@@ -23,6 +25,8 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, initial, o
   modelsApi?: InstalledModelsApi;
 }) {
   const [choices, setChoices] = useState<OpenTimeChoices>(initial ?? DEFAULT_OPEN_TIME);
+  // The amount last chosen, so that clearing the tick and setting it again brings it back.
+  const [lastLoss, setLastLoss] = useState<OpenTimeLoss>(initial && initial.loss !== 'whole' ? initial.loss : 'some');
   const [models, setModels] = useState<InstalledModel[] | null>(null), [looking, setLooking] = useState(false), [inventoryError, setInventoryError] = useState('');
   const id = useId(), patch = (value: Partial<OpenTimeChoices>) => setChoices(current => ({ ...current, ...value }));
   const error = openTimeError(choices), preview = openTimePreview(choices), lossy = choices.loss !== 'whole';
@@ -65,6 +69,10 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, initial, o
           ? <span className="open-time-adds">The same note, sent under a standing text (a system message) that begins: <q>{OPEN_TIME_STANDING_OPENING}</q></span>
           : <q>{option.text}</q>}<small>{option.about}</small></span>
       </label>)}
+      <label className="open-time-option open-time-tick">
+        <input type="checkbox" checked={choices.readings} onChange={event => patch({ readings: event.target.checked })}/>
+        <span><strong>Then the reservoir’s readings</strong><small>After the note comes a line of three hyphens, then a few short lines of numbers from the reservoir. The note still comes first, and nothing asks the model to use the numbers. Left clear, nothing of the reservoir is sent.</small></span>
+      </label>
     </fieldset>
     <fieldset disabled={disabled}>
       <legend>3 · What comes back each turn</legend>
@@ -75,14 +83,18 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, initial, o
     </fieldset>
     <fieldset disabled={disabled}>
       <legend>4 · What happens to it</legend>
-      <div className="open-time-row">{OPEN_TIME_LOSSES.map(option => <label key={option.id} className="open-time-chip">
-        <input type="radio" name={`${id}-loss`} checked={choices.loss === option.id} onChange={() => patch({ loss: option.id })}/>{option.label}
-      </label>)}</div>
+      <label className="open-time-option open-time-tick">
+        <input type="checkbox" checked={lossy} onChange={event => patch({ loss: openTimeLossToggle(event.target.checked, lastLoss) })}/>
+        <span><strong>Words go missing from it</strong><small>Left clear, every entry comes back exactly as it was written.</small></span>
+      </label>
+      {lossy && <div className="open-time-row">{OPEN_TIME_LOSSES.filter(option => option.id !== 'whole').map(option => <label key={option.id} className="open-time-chip">
+        <input type="radio" name={`${id}-loss`} checked={choices.loss === option.id} onChange={() => { setLastLoss(option.id); patch({ loss: option.id }); }}/>{option.label}
+      </label>)}</div>}
       {lossy && <div className="open-time-row">
         <label className="open-time-inline">starting after turn<input type="number" min={1} max={359} step={1} value={Number.isFinite(choices.lossAfterTurn) ? choices.lossAfterTurn : ''} onChange={event => patch({ lossAfterTurn: event.target.value === '' ? Number.NaN : Number(event.target.value) })}/></label>
         <label className="open-time-chip"><input type="checkbox" checked={choices.markGaps} onChange={event => patch({ markGaps: event.target.checked })}/>Leave ___ where each word was</label>
       </div>}
-      <p className="my-reservoir-small">{lossy ? 'Until then every entry comes back as written. After it, each word is left out by chance, a different draw every turn. Nothing tells the model that words are missing.' : 'Every entry comes back exactly as it was written.'}</p>
+      {lossy && <p className="my-reservoir-small">Until then every entry comes back as written. After it, each word is left out by chance, a different draw every turn. Nothing tells the model that words are missing.</p>}
     </fieldset>
     <fieldset disabled={disabled}>
       <legend>5 · How long</legend>
@@ -98,7 +110,7 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, initial, o
       <pre tabIndex={0}>{preview.first}</pre>
       <h4>Every later turn</h4>
       <pre tabIndex={0}>{preview.later}</pre>
-      <p>{openTimeSentNote(choices)} No measurement, number or description of the reservoir is sent. Each saved entry keeps the exact prompt it was written under.</p>
+      <p>{openTimeSentNote(choices)} {openTimeReservoirNote(choices)} Each saved entry keeps the exact prompt it was written under.</p>
     </aside>
     <div className="my-reservoir-actions open-time-start">
       <button type="button" className="primary-button" disabled={disabled || !!error || !!blocked} onClick={() => onStart(openTimeConfig(choices))}>Create and start</button>

@@ -8,6 +8,7 @@
       "loss": "some",
       "markGaps": false,
       "lossAfterTurn": 10,
+      "readings": false,
       "entries": 40
     },
     "config": {
@@ -61,6 +62,7 @@
       "loss": "whole",
       "markGaps": false,
       "lossAfterTurn": 10,
+      "readings": false,
       "entries": 40
     },
     "config": {
@@ -109,6 +111,7 @@
       "loss": "most",
       "markGaps": true,
       "lossAfterTurn": 4,
+      "readings": false,
       "entries": 14
     },
     "config": {
@@ -162,6 +165,7 @@
       "loss": "some",
       "markGaps": true,
       "lossAfterTurn": 1,
+      "readings": false,
       "entries": 2
     },
     "config": {
@@ -215,6 +219,7 @@
       "loss": "most",
       "markGaps": false,
       "lossAfterTurn": 359,
+      "readings": false,
       "entries": 360
     },
     "config": {
@@ -268,6 +273,7 @@
       "loss": "whole",
       "markGaps": false,
       "lossAfterTurn": 10,
+      "readings": false,
       "entries": 60
     },
     "config": {
@@ -305,6 +311,111 @@
       "differenceWatchdogWarmup": 0,
       "memoryPolicy": "state-residual",
       "memoryRecentExclusion": 5
+    }
+  },
+  {
+    "choices": {
+      "endpoint": "http://127.0.0.1:11434",
+      "model": "gemma4:12b",
+      "invitation": "note",
+      "returns": "both",
+      "loss": "some",
+      "markGaps": false,
+      "lossAfterTurn": 10,
+      "readings": true,
+      "entries": 40
+    },
+    "config": {
+      "promptVersion": "reservoir-journal-open-time-two-v1",
+      "seed": "20260909",
+      "turnEvery": 30,
+      "maximumSteps": 1201,
+      "maximumTurns": 50,
+      "maximumDurationSeconds": 86400,
+      "storageBudgetBytes": 268435456,
+      "paceMs": 1000,
+      "leak": 0.65,
+      "noiseAmplitude": 0.02,
+      "initialRetention": 0.955,
+      "regulationEnabled": true,
+      "language": {
+        "backend": "ollama",
+        "endpoint": "http://127.0.0.1:11434",
+        "model": "gemma4:12b",
+        "contextTokens": 8192,
+        "responseFormat": null,
+        "temperature": 0.7,
+        "thinking": false
+      },
+      "outputTokens": 2048,
+      "requestDeadlineSeconds": 600,
+      "sensoryNoiseAmplitude": 0.5,
+      "feedbackScale": 0.4,
+      "differenceGain": 0,
+      "differenceTau": 3,
+      "differenceDeadBand": 0.02,
+      "differenceClip": 0.2,
+      "differenceWatchdog": true,
+      "differenceWatchdogFillStd": 10,
+      "differenceWatchdogWarmup": 0,
+      "memoryPolicy": "state-residual",
+      "memoryRecentExclusion": 5,
+      "memoryForm": {
+        "kind": "drop",
+        "share": 0.3,
+        "afterTurns": 10
+      },
+      "openTimeReadings": "after-note-v1"
+    }
+  },
+  {
+    "choices": {
+      "endpoint": "http://127.0.0.1:11434",
+      "model": "gemma4:12b",
+      "invitation": "away",
+      "returns": "latest",
+      "loss": "whole",
+      "markGaps": false,
+      "lossAfterTurn": 10,
+      "readings": true,
+      "entries": 12
+    },
+    "config": {
+      "promptVersion": "reservoir-journal-open-time-away-v1",
+      "seed": "20260909",
+      "turnEvery": 30,
+      "maximumSteps": 361,
+      "maximumTurns": 17,
+      "maximumDurationSeconds": 86400,
+      "storageBudgetBytes": 268435456,
+      "paceMs": 1000,
+      "leak": 0.65,
+      "noiseAmplitude": 0.02,
+      "initialRetention": 0.955,
+      "regulationEnabled": true,
+      "language": {
+        "backend": "ollama",
+        "endpoint": "http://127.0.0.1:11434",
+        "model": "gemma4:12b",
+        "contextTokens": 8192,
+        "responseFormat": null,
+        "temperature": 0.7,
+        "thinking": false
+      },
+      "outputTokens": 2048,
+      "requestDeadlineSeconds": 600,
+      "sensoryNoiseAmplitude": 0.5,
+      "feedbackScale": 0.4,
+      "differenceGain": 0,
+      "differenceTau": 3,
+      "differenceDeadBand": 0.02,
+      "differenceClip": 0.2,
+      "differenceWatchdog": true,
+      "differenceWatchdogFillStd": 10,
+      "differenceWatchdogWarmup": 0,
+      "memoryPolicy": "latest",
+      "memoryRecentExclusion": 0,
+      "openTimeReadings": "after-note-v1"
     }
   }
 ]

@@ -35,7 +35,9 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
-use reservoir_core::sustained::{is_zero_u64, SustainedMemoryForm, SustainedMemoryPolicy};
+use reservoir_core::sustained::{
+    is_zero_u64, SustainedMemoryForm, SustainedMemoryPolicy, SustainedOpenTimeReadings,
+};
 #[path = "sustained_check_ins.rs"]
 mod check_ins;
 use check_ins::CheckInSummary;
@@ -165,9 +167,14 @@ pub struct SustainedConfig {
     #[serde(default, skip_serializing_if = "is_zero_u64")]
     pub memory_recent_exclusion: u64,
     /// How a returned entry is shown (0.55.0): whole (omitted, as built), or with a share of
-    /// its words left out after a number of turns. Only with the open-time prompt versions.
+    /// its words left out after a number of turns. 0.57.0: under any prompt version whose
+    /// text does not say the earlier entry is whole (the engine's `takes_lossy_memory`).
     #[serde(default, skip_serializing_if = "SustainedMemoryForm::is_whole")]
     pub memory_form: SustainedMemoryForm,
+    /// Whether an open-time turn also carries the reservoir's readings after its note and a
+    /// line of three hyphens (0.57.0); omitted (`none`) is as built: nothing numeric is sent.
+    #[serde(default, skip_serializing_if = "SustainedOpenTimeReadings::is_none")]
+    pub open_time_readings: SustainedOpenTimeReadings,
 }
 impl Default for SustainedConfig {
     fn default() -> Self {
@@ -209,6 +216,7 @@ impl Default for SustainedConfig {
             memory_policy: SustainedMemoryPolicy::Latest,
             memory_recent_exclusion: 0,
             memory_form: SustainedMemoryForm::default(),
+            open_time_readings: SustainedOpenTimeReadings::None,
         }
     }
 }
@@ -286,6 +294,7 @@ impl SustainedConfig {
             memory_policy: self.memory_policy,
             memory_recent_exclusion: self.memory_recent_exclusion,
             memory_form: self.memory_form,
+            open_time_readings: self.open_time_readings,
             codec: match &self.embedding_model {
                 None => reservoir_core::sustained::SustainedCodec::Surface,
                 Some(model) => {
@@ -2090,7 +2099,8 @@ impl SustainedState {
         // What an open-time turn showed of each returned entry when words were left out,
         // rebuilt by the function that built the prompt.
         let (shown_first, shown_second) = match config.specification() {
-            Ok(spec) if p.check_in.is_none() && spec.prompt_version.is_open_time() => {
+            // 0.57.0: wherever a lossy form is in effect, not under open time alone.
+            Ok(spec) if p.check_in.is_none() => {
                 match spec.memory_loss(p.entry.turn_id) {
                     Some(loss) => reservoir_core::sustained::open_time_slots(
                         p.memory.as_ref(),
@@ -2102,6 +2112,17 @@ impl SustainedState {
                 }
             }
             _ => (None, None),
+        };
+        // The readings an open-time turn carried after its note, rebuilt the same way.
+        let readings_shown = match config.specification() {
+            Ok(spec)
+                if p.check_in.is_none()
+                    && spec.prompt_version.is_open_time()
+                    && !spec.open_time_readings.is_none() =>
+            {
+                Some(reservoir_core::sustained::open_time_readings_v1(&p.observation))
+            }
+            _ => None,
         };
         // One entry, or the same entry in both places, stands once under the first heading:
         // the latest entry's evidence then carries that same shown text.
@@ -2143,6 +2164,9 @@ impl SustainedState {
             revision: manifest.revision.clone(),
             journal: serde_json::json!({"entryId":p.entry.id,"turnId":p.entry.turn_id,"attemptId":p.entry.attempt_id,"observedStep":p.entry.observed_step,"firstAppliedStep":index.first_applied_step,"text":p.entry.text,"sha256":p.entry.sha256,"prompt":p.prompt,"promptVersion":config.prompt_version,"rawReply":p.response.text,"observation":p.observation,"measurementReference":measurement_reference,"memory":memory,"memoryChoice":p.memory_choice,"latestShown":latest_shown,"encodedFeatures":p.encoded_features,"semanticVector":p.semantic_vector,"saveReceipt":{"entryId":entry_id,"sha256":index.sha256,"relativePath":format!("journals/{entry_id}.json")},"providerModel":p.response.provider_model,"stopReason":p.response.stop_reason,"tokenCount":p.response.token_count,"providerComplete":p.response.complete,"configuredModel":j.configured_model,"temperature":j.temperature,"samplingSeed":j.sampling_seed,"thinking":j.thinking,"feedbackProvenance":p.feedback_provenance,"objectSha256":object_hash,"requestStarted":j.request_started,"timing":j.timing,"status":index.status,"application":application}),
         };
+        if let Some(readings) = readings_shown {
+            detail.journal["readingsShown"] = readings.into();
+        }
         if let Some(action) = &p.action {
             detail.journal["action"] = serde_json::to_value(action).map_err(ce)?;
             detail.journal["bodySha256"] = crate::files::digest(action.body.as_bytes()).into();

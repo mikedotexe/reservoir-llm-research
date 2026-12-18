@@ -4,7 +4,7 @@ import { validActionReceipt, validActionSummary, validAuthoredActionConfig, vali
 import { extensionError, sessionLimits, validSessionLimits } from './sustainedLimits';
 import { errorText } from './api';
 import { myReservoirApi } from './myReservoirApi';
-import { embeddingConfigurationError, effectivePromptVersion, effectiveOutputTokens, effectiveRequestDeadline, isSustainedPromptVersion, validDifferenceControls, validFieldControls, validMemoryPolicy, validMemoryForm, validMemoryRecentExclusion, validWritingLimits } from './myReservoirTypes';
+import { embeddingConfigurationError, effectivePromptVersion, effectiveOutputTokens, effectiveRequestDeadline, isSustainedPromptVersion, validDifferenceControls, validFieldControls, validMemoryPolicy, validMemoryForm, validOpenTimeReadings, validMemoryRecentExclusion, validWritingLimits } from './myReservoirTypes';
 import type { SessionFrame } from './freshTypes';
 import type { MyReservoirApi, SustainedLimits, SustainedAction, SustainedActionReceipt, SustainedConfig, SustainedJournal, SustainedJournalPage, SustainedSummary, SustainedUpdate, SustainedBundleReport, SustainedRecoveryPage, SustainedRecoveryDetail } from './myReservoirTypes';
 
@@ -138,7 +138,8 @@ export class MyReservoirController {
     if (!validDifferenceControls(config)) { this.set({ error: 'Review the difference-signal settings before creating a session.' }); return false; }
     if (!validMemoryPolicy(config)) { this.set({ error: 'Review the earlier-entry policy before creating a session.' }); return false; }
     if (!validMemoryRecentExclusion(config)) { this.set({ error: 'Review the recent-return window before creating a session.' }); return false; }
-    if (!validMemoryForm(config)) { this.set({ error: 'Words can be left out of what returns only under an open-time invitation, at a share from 0.01 to 0.95.' }); return false; }
+    if (!validMemoryForm(config)) { this.set({ error: 'Words can be left out of what returns at a share from 0.01 to 0.95, under an open-time note or the plain journal, and not with reservoir actions.' }); return false; }
+    if (!validOpenTimeReadings(config)) { this.set({ error: 'The reservoir’s readings follow the note only under an open-time invitation.' }); return false; }
     const scheduleError = checkInConfigurationError(config);
     if (scheduleError) { this.set({ error: scheduleError }); return false; }
     const identity = this.identityEpoch, requestId = this.id(), prior = this.state.summary;

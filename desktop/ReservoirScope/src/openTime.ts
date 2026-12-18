@@ -1,4 +1,4 @@
-import { DEFAULT_SUSTAINED_CONFIG, DEFAULT_WRITING_TEMPERATURE, effectiveMemoryForm, effectiveMemoryPolicy, effectiveMemoryRecentExclusion, effectivePromptVersion, isOpenTimePrompt, returnsTwoEntries, type SustainedConfig, type SustainedMemoryForm, type SustainedPromptVersion } from './myReservoirTypes';
+import { DEFAULT_SUSTAINED_CONFIG, DEFAULT_WRITING_TEMPERATURE, effectiveMemoryForm, effectiveMemoryPolicy, effectiveMemoryRecentExclusion, effectivePromptVersion, isOpenTimePrompt, returnsTwoEntries, sendsOpenTimeReadings, type SustainedConfig, type SustainedMemoryForm, type SustainedPromptVersion } from './myReservoirTypes';
 
 /**
  * Open time (0.55.0): the first screen's few choices and the full session settings they
@@ -13,6 +13,15 @@ export const OPEN_TIME_STANDING_TEXT = 'You are a language agent connected to a 
 export const OPEN_TIME_STANDING_OPENING = `${OPEN_TIME_STANDING_TEXT.split('. ').slice(0, 2).join('. ')}. …`;
 export const OPEN_TIME_EARLIER = 'Earlier you wrote:';
 export const OPEN_TIME_RECENT = 'More recently you wrote:';
+/** 0.57.0: the line between the note and the reservoir's readings, when the readings are sent. */
+export const OPEN_TIME_DIVIDER = '---';
+/**
+ * The readings as a first turn and as a later turn carry them, with the numbers of one
+ * recorded step standing as an example. The engine writes each turn's own; these two
+ * strings are the engine test's expected text, and `openTime.test.ts` holds them to it.
+ */
+export const OPEN_TIME_READINGS_FIRST_EXAMPLE = 'Reservoir readings at step 30\nstate RMS 0.46451914\nfill 64.66%';
+export const OPEN_TIME_READINGS_LATER_EXAMPLE = 'Reservoir readings at step 60 (last read at step 30)\nstate RMS 0.77604837, was 0.46451914\nfill 86.76%, was 64.66%\ndistance moved 5.01382390';
 
 export type OpenTimeInvitation = 'note' | 'contract' | 'away';
 /** What comes back each turn: the last entry, an older one the reservoir recalls, or both. */
@@ -27,10 +36,12 @@ export interface OpenTimeChoices {
   markGaps: boolean;
   /** What returns stays whole through this turn; words go missing from the next one on. */
   lossAfterTurn: number;
+  /** After the note and a line of three hyphens, the reservoir's readings (0.57.0). */
+  readings: boolean;
   entries: number;
 }
 export const OPEN_TIME_ENDPOINT = 'http://127.0.0.1:11434';
-export const DEFAULT_OPEN_TIME: OpenTimeChoices = { endpoint: OPEN_TIME_ENDPOINT, model: '', invitation: 'note', returns: 'both', loss: 'some', markGaps: false, lossAfterTurn: 10, entries: 40 };
+export const DEFAULT_OPEN_TIME: OpenTimeChoices = { endpoint: OPEN_TIME_ENDPOINT, model: '', invitation: 'note', returns: 'both', loss: 'some', markGaps: false, lossAfterTurn: 10, readings: false, entries: 40 };
 
 export const OPEN_TIME_INVITATIONS: { id: OpenTimeInvitation; label: string; text: string; standing: boolean; about: string }[] = [
   { id: 'note', label: 'The open note', text: OPEN_TIME_NOTE, standing: false, about: 'Two sentences and nothing else. No role, no task, no description of the system.' },
@@ -59,6 +70,8 @@ export const openTimeForm = (c: Pick<OpenTimeChoices, 'loss' | 'markGaps' | 'los
   if (!share) return undefined;
   return { kind: c.markGaps ? 'gaps' : 'drop', share, ...(c.lossAfterTurn > 0 ? { afterTurns: c.lossAfterTurn } : {}) };
 };
+/** The loss to set when "words go missing" is ticked or cleared; ticking brings back the amount last chosen. */
+export const openTimeLossToggle = (on: boolean, last: OpenTimeLoss): OpenTimeLoss => !on ? 'whole' : last === 'whole' ? 'some' : last;
 /** Why these choices cannot start a run, or null. */
 export function openTimeError(c: OpenTimeChoices): string | null {
   if (!/^http:\/\/(localhost|127\.0\.0\.1|\[::1\]):[0-9]{1,5}\/?$/.test(c.endpoint)) return 'Enter your local Ollama address, for example http://127.0.0.1:11434.';
@@ -82,17 +95,23 @@ export function openTimeConfig(c: OpenTimeChoices): SustainedConfig {
     maximumSteps: c.entries * turnEvery + 1, maximumTurns: c.entries + Math.max(5, Math.ceil(c.entries / 4)), maximumDurationSeconds: 86400,
     memoryPolicy: older ? 'state-residual' : 'latest', memoryRecentExclusion: older ? OPEN_TIME_RECENT_WINDOW : 0,
     ...(form ? { memoryForm: form } : {}),
+    ...(c.readings ? { openTimeReadings: 'after-note-v1' as const } : {}),
   };
 }
-/** Exactly what a turn sends, with `[…]` standing for a returned entry. */
-export function openTimePreview(c: Pick<OpenTimeChoices, 'invitation' | 'returns'>): { system: string | null; first: string; later: string } {
+/** Exactly what a turn sends, with `[…]` standing for a returned entry and, when readings are sent, one step's numbers standing as an example. */
+export function openTimePreview(c: Pick<OpenTimeChoices, 'invitation' | 'returns'> & Partial<Pick<OpenTimeChoices, 'readings'>>): { system: string | null; first: string; later: string } {
   const choice = OPEN_TIME_INVITATIONS.find(i => i.id === c.invitation)!;
   const one = c.returns === 'recalled' ? '[the entry the reservoir recalls]' : '[your last entry]';
   const later = c.returns === 'both'
     ? `${OPEN_TIME_EARLIER}\n\n[the entry the reservoir recalls]\n\n${OPEN_TIME_RECENT}\n\n[your last entry]\n\n${choice.text}`
     : `${OPEN_TIME_EARLIER}\n\n${one}\n\n${choice.text}`;
-  return { system: choice.standing ? OPEN_TIME_STANDING_TEXT : null, first: choice.text, later };
+  const tail = (readings: string) => c.readings ? `\n\n${OPEN_TIME_DIVIDER}\n\n${readings}` : '';
+  return { system: choice.standing ? OPEN_TIME_STANDING_TEXT : null, first: `${choice.text}${tail(OPEN_TIME_READINGS_FIRST_EXAMPLE)}`, later: `${later}${tail(OPEN_TIME_READINGS_LATER_EXAMPLE)}` };
 }
+/** What is said beside the preview about the reservoir: that nothing of it is sent, or what is (0.57.0). */
+export const openTimeReservoirNote = (c: Pick<OpenTimeChoices, 'readings'>): string => c.readings
+  ? 'After the note and a line of three hyphens come the reservoir’s readings: the step, the size of its state, the fill, and how far the state moved since the last reading, each beside its last value. Nothing asks the model to use them. The numbers above are one step’s, as an example; each turn carries its own.'
+  : 'No measurement, number or description of the reservoir is sent.';
 /** What the choices do to a returned entry, said beside the preview (0.55.1). */
 export function openTimeSentNote(c: Pick<OpenTimeChoices, 'loss' | 'markGaps' | 'lossAfterTurn'>): string {
   const share = OPEN_TIME_LOSSES.find(l => l.id === c.loss)?.share ?? 0;
@@ -120,15 +139,16 @@ export function openTimeChoicesOf(config: SustainedConfig): OpenTimeChoices | nu
     invitation: version.includes('-contract-') ? 'contract' : version.includes('-away-') ? 'away' : 'note',
     returns: returnsTwoEntries(version) ? 'both' : effectiveMemoryPolicy(config) === 'latest' ? 'latest' : 'recalled',
     loss, markGaps: form.kind === 'gaps', lossAfterTurn: form.kind === 'whole' ? DEFAULT_OPEN_TIME.lossAfterTurn : form.afterTurns ?? 0,
+    readings: sendsOpenTimeReadings(config),
     entries: (config.maximumSteps - 1) / config.turnEvery,
   };
   if (openTimeError(made)) return base;
   const again = openTimeConfig(made);
-  const decided = (c: SustainedConfig) => JSON.stringify([effectivePromptVersion(c), effectiveMemoryPolicy(c), effectiveMemoryRecentExclusion(c), effectiveMemoryForm(c).kind, effectiveMemoryForm(c).share ?? null, effectiveMemoryForm(c).afterTurns ?? 0, c.maximumSteps, c.turnEvery]);
+  const decided = (c: SustainedConfig) => JSON.stringify([effectivePromptVersion(c), effectiveMemoryPolicy(c), effectiveMemoryRecentExclusion(c), effectiveMemoryForm(c).kind, effectiveMemoryForm(c).share ?? null, effectiveMemoryForm(c).afterTurns ?? 0, c.openTimeReadings ?? null, c.maximumSteps, c.turnEvery]);
   return decided(again) === decided(config) ? made : base;
 }
 /** A saved session's open-time settings in a reader's words, or null for any other session. */
-export function openTimeSummary(config: SustainedConfig): { invitation: string; returns: string; loss: string; lossAfterTurn: number | null } | null {
+export function openTimeSummary(config: SustainedConfig): { invitation: string; returns: string; loss: string; lossAfterTurn: number | null; readings: boolean } | null {
   const version = effectivePromptVersion(config);
   if (!isOpenTimePrompt(version)) return null;
   const id: OpenTimeInvitation = version.includes('-contract-') ? 'contract' : version.includes('-away-') ? 'away' : 'note';
@@ -136,5 +156,5 @@ export function openTimeSummary(config: SustainedConfig): { invitation: string; 
   const returns = returnsTwoEntries(version) ? 'the recalled older entry, then the last entry'
     : policy === 'latest' ? 'the last entry' : policy === 'state-residual' ? 'an older entry the reservoir recalls' : `one entry (${policy})`;
   const loss = form.kind === 'whole' ? 'whole' : `about ${Math.round((form.share ?? 0) * 100)} words in 100 missing${form.kind === 'gaps' ? ', each marked ___' : ''}`;
-  return { invitation: OPEN_TIME_INVITATIONS.find(i => i.id === id)!.label, returns, loss, lossAfterTurn: form.kind === 'whole' ? null : form.afterTurns ?? 0 };
+  return { invitation: OPEN_TIME_INVITATIONS.find(i => i.id === id)!.label, returns, loss, lossAfterTurn: form.kind === 'whole' ? null : form.afterTurns ?? 0, readings: sendsOpenTimeReadings(config) };
 }

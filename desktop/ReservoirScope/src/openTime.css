@@ -23,6 +23,9 @@
 .open-time-option .open-time-adds q { font-size: 13px; }
 .open-time-option small { display: none; color: var(--muted, #9aaac0); font-size: 12px; line-height: 1.5; }
 .open-time-option:has(input:checked) small { display: block; }
+/* 0.57.0: a tick says what ticking does before it is ticked, and stands a little apart from the choices above it. */
+.open-time-option.open-time-tick small { display: block; }
+.open-time-option + .open-time-tick { margin-top: 12px; }
 .open-time-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 8px; }
 .open-time-chip { display: inline-flex; gap: 7px; align-items: center; padding: 7px 11px; border: 1px solid var(--line, #2b3a52); font-size: 13px; cursor: pointer; }
 .open-time-chip:has(input:checked) { border-color: var(--accent, #91baff); background: #14243c; }

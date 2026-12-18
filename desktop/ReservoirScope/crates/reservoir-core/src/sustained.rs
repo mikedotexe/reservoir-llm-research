@@ -553,6 +553,33 @@ impl SustainedPromptVersion {
     pub fn returns_earlier_entry(self) -> bool {
         !matches!(self, Self::InertNoMemoryV1)
     }
+    /// Whether words may be left out of what this version returns (0.57.0; until then the
+    /// open-time versions alone). True where the frozen text never says the earlier writing
+    /// is whole: the open-time versions, and the short per-turn inputs that return an entry
+    /// under "Earlier entry (reference, ...)". The headed journal forms tell the writer its
+    /// entry returns whole (v3 and v4: "Prior full text returns separately as journal
+    /// memory"; v5 to v8: "The latest applied entry also returns here in full" and "Full
+    /// previous text as one JSON string") or print the entry's checksum beside it (v2 to
+    /// v4); leaving words out under them would make the prompt say something untrue. The
+    /// legacy form (v1) and the action journals are left as built.
+    pub fn takes_lossy_memory(self) -> bool {
+        self.is_open_time()
+            || matches!(
+                self,
+                Self::InertV1
+                    | Self::InertPlainContractV1
+                    | Self::InertInvitingContractV1
+                    | Self::InertOpenContractV1
+                    | Self::InertInvitingVariedContractV1
+                    | Self::InertEffectV1
+                    | Self::InertPlainContractEffectV1
+                    | Self::InertNoTagV1
+                    | Self::InertPlainContractNoTagV1
+                    | Self::InertPlainContractScrambledTagV1
+                    | Self::InertPlainContractTwoV1
+                    | Self::InertPlainContractTwoNoTagV1
+            )
+    }
     /// Whether observations carry, and the prompt reports, what the previous entry did to
     /// the recurrent state at its application. False for every earlier version, so their
     /// frames, observations and prompts are byte for byte unchanged.
@@ -630,7 +657,8 @@ pub enum SustainedMemoryFormKind {
     Drop,
     Gaps,
 }
-/// The form of what returns, for the open-time prompt versions (0.55.0). Each word of a
+/// The form of what returns (0.55.0, for the open-time prompt versions; 0.57.0, for every
+/// version `takes_lossy_memory` names). Each word of a
 /// returned entry is left out with chance `share` on every turn after `after_turns`; until
 /// then, and always under `whole`, the entry returns as written. The draw depends on the
 /// session seed, the turn and the slot only, so a prompt can be rendered again exactly.
@@ -662,6 +690,24 @@ impl SustainedMemoryForm {
             },
             "A lossy memory form needs a share from 0.01 to 0.95; a whole one takes no share or delay",
         )
+    }
+}
+/// Whether an open-time turn also carries the reservoir's readings (0.57.0). `AfterNoteV1`
+/// puts them last: after the invitation and a line of three hyphens, with one line that
+/// says what they are, no caveat and no instruction, so that taking them up or leaving
+/// them is the writer's own choice. `None` is as built: nothing numeric is sent.
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum SustainedOpenTimeReadings {
+    #[default]
+    None,
+    AfterNoteV1,
+}
+impl SustainedOpenTimeReadings {
+    pub fn is_none(&self) -> bool {
+        *self == Self::None
     }
 }
 /// A lossy form in effect at one turn: what a prompt needs to leave the same words out again.
@@ -777,10 +823,14 @@ pub struct SustainedSpecification {
     /// policies' candidates (0.38.0); 0 is as built. Only those two policies accept it.
     #[serde(default, skip_serializing_if = "is_zero_u64")]
     pub memory_recent_exclusion: u64,
-    /// How a returned entry is shown (0.55.0); omitted (`whole`) is as built. Only the
-    /// open-time prompt versions accept a lossy form.
+    /// How a returned entry is shown (0.55.0); omitted (`whole`) is as built. A lossy form
+    /// is accepted under the prompt versions `takes_lossy_memory` names, without actions.
     #[serde(default, skip_serializing_if = "SustainedMemoryForm::is_whole")]
     pub memory_form: SustainedMemoryForm,
+    /// Whether an open-time turn also carries the reservoir's readings, after its note
+    /// (0.57.0); omitted (`none`) is as built. Only the open-time prompt versions accept it.
+    #[serde(default, skip_serializing_if = "SustainedOpenTimeReadings::is_none")]
+    pub open_time_readings: SustainedOpenTimeReadings,
 }
 pub fn default_recurrent_gain() -> f64 {
     1.0
@@ -825,6 +875,7 @@ impl Default for SustainedSpecification {
             memory_policy: SustainedMemoryPolicy::Latest,
             memory_recent_exclusion: 0,
             memory_form: SustainedMemoryForm::default(),
+            open_time_readings: SustainedOpenTimeReadings::None,
         }
     }
 }
@@ -987,8 +1038,13 @@ impl SustainedSpecification {
         )?;
         self.memory_form.validate()?;
         ensure(
-            self.memory_form.is_whole() || self.prompt_version.is_open_time(),
-            "A lossy memory form needs an open-time prompt version",
+            self.memory_form.is_whole()
+                || (self.prompt_version.takes_lossy_memory() && self.action_mode.is_none()),
+            "Words can be left out of what returns only where the prompt does not say the earlier writing is whole, and not with reservoir actions",
+        )?;
+        ensure(
+            self.open_time_readings.is_none() || self.prompt_version.is_open_time(),
+            "The reservoir's readings follow the note only under an open-time prompt version",
         )?;
         ensure(
             !self.prompt_version.is_open_time() || self.action_mode.is_none(),
@@ -3014,10 +3070,29 @@ fn prompt(
     latest: Option<&SustainedMemory>,
     seed: u64,
     loss: Option<MemoryLoss>,
+    readings: SustainedOpenTimeReadings,
 ) -> String {
     if let Some(invitation) = version.open_time_invitation() {
-        return prompt_open_time(invitation, memory, latest, loss, seed);
+        let turn = prompt_open_time(invitation, memory, latest, loss, seed);
+        return match readings {
+            SustainedOpenTimeReadings::None => turn,
+            SustainedOpenTimeReadings::AfterNoteV1 => format!(
+                "{turn}\n\n{OPEN_TIME_DIVIDER_V1}\n\n{}",
+                open_time_readings_v1(observation)
+            ),
+        };
     }
+    // 0.57.0: under the other versions that take a lossy form, the renderers are unchanged;
+    // they are handed copies of the returned entries with the words already left out, the
+    // same words the open-time slots would leave out and the saved evidence records.
+    let thinned;
+    let (memory, latest) = match loss {
+        Some(_) => {
+            thinned = lossy_memories(memory, latest, loss, seed);
+            (thinned.0.as_ref(), thinned.1.as_ref())
+        }
+        None => (memory, latest),
+    };
     match version {
         SustainedPromptVersion::OpenTimeV1
         | SustainedPromptVersion::OpenTimeContractV1
@@ -3187,6 +3262,37 @@ fn prompt_open_time(
         (None, None) => invitation.to_string(),
     }
 }
+/// The line that sets the reservoir's readings apart from the invitation (0.57.0). Frozen text.
+pub const OPEN_TIME_DIVIDER_V1: &str = "---";
+/// The reservoir's readings as an open-time turn carries them after its note (0.57.0):
+/// the step, the recurrent state's RMS, the fill, and how far the state moved since the
+/// last reading, each beside its previous value when there is one. One line says what
+/// they are; there is no caveat and no instruction. Frozen text.
+pub fn open_time_readings_v1(observation: &SustainedObservation) -> String {
+    let previous = observation.previous_measurements.as_ref();
+    let mut lines = vec![match observation.previous_observation_step {
+        Some(step) => format!(
+            "Reservoir readings at step {} (last read at step {step})",
+            observation.step
+        ),
+        None => format!("Reservoir readings at step {}", observation.step),
+    }];
+    lines.push(match previous {
+        Some(p) => format!("state RMS {}, was {}", fixed8(observation.rms), fixed8(p.rms)),
+        None => format!("state RMS {}", fixed8(observation.rms)),
+    });
+    lines.push(match previous {
+        Some(p) => format!(
+            "fill {:.2}%, was {:.2}%",
+            observation.sensory.fill_percent, p.fill_percent
+        ),
+        None => format!("fill {:.2}%", observation.sensory.fill_percent),
+    });
+    if let Some(distance) = observation.change_l2 {
+        lines.push(format!("distance moved {}", fixed8(distance)));
+    }
+    lines.join("\n")
+}
 /// The texts an open-time turn puts under its headings, exactly as the prompt carries
 /// them: `(under "Earlier you wrote:", under "More recently you wrote:")`. The second is
 /// present only when two different entries return; one entry, or the same entry in both
@@ -3207,6 +3313,31 @@ pub fn open_time_slots(
             (Some(open_time_entry(&m.entry.text, loss, seed, 1)), None)
         }
         (None, None) => (None, None),
+    }
+}
+/// The returned entries as a lossy turn shows them: copies whose text has the words left
+/// out, slot for slot as `open_time_slots` leaves them out. Identity and steps are untouched.
+fn lossy_memories(
+    older: Option<&SustainedMemory>,
+    latest: Option<&SustainedMemory>,
+    loss: Option<MemoryLoss>,
+    seed: u64,
+) -> (Option<SustainedMemory>, Option<SustainedMemory>) {
+    let shown = |m: &SustainedMemory, entry: &ShownEntry| {
+        let mut copy = m.clone();
+        copy.entry.text = entry.text.clone();
+        copy
+    };
+    match open_time_slots(older, latest, loss, seed) {
+        (Some(first), Some(second)) => (
+            older.map(|m| shown(m, &first)),
+            latest.map(|m| shown(m, &second)),
+        ),
+        (Some(only), None) => (
+            older.map(|m| shown(m, &only)),
+            latest.map(|m| shown(m, &only)),
+        ),
+        _ => (older.cloned(), latest.cloned()),
     }
 }
 /// A lean per-turn input modeled on the beings' own: the earlier entry as reference, one
@@ -3671,12 +3802,11 @@ fn render_pending_prompt(
             }
         }
         let prompt = check_ins::render_prompt(
-            state.specification.prompt_version,
+            &state.specification,
+            state.turn_cursor,
             observation,
             memory,
             latest,
-            state.specification.seed,
-            state.specification.memory_loss(state.turn_cursor),
             check_in,
         );
         if state.specification.action_mode.is_some()

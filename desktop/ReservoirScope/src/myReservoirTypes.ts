@@ -56,15 +56,27 @@ export const validMemoryRecentExclusion = (config: SustainedConfig): boolean => 
   const k = effectiveMemoryRecentExclusion(config);
   return Number.isInteger(k) && k >= 0 && k <= 256 && (k === 0 || choosesOlder(config));
 };
-/** How a returned entry is shown (0.55.0): whole (omitted, as built), or with a share of its words left out on every turn after `afterTurns`; `gaps` puts ___ where each stood. Open-time prompt versions only. */
+/** How a returned entry is shown (0.55.0): whole (omitted, as built), or with a share of its words left out on every turn after `afterTurns`; `gaps` puts ___ where each stood. Only under the invitations `takesLossyMemory` names. */
 export interface SustainedMemoryForm { kind: 'whole' | 'drop' | 'gaps'; share?: number; afterTurns?: number }
+/**
+ * The invitations under which words may be left out of what returns (0.57.0; until then the
+ * open-time notes alone): the open-time notes, and the short per-turn inputs that return an
+ * entry. The headed readout forms tell the writer that its entry returns in full, so words
+ * are not left out under them. Mirrors the engine's `takes_lossy_memory`; Rust decides.
+ */
+export const takesLossyMemory = (version: SustainedPromptVersion): boolean => isOpenTimePrompt(version)
+  || ((FRAME_ARM_PROMPT_VERSIONS as unknown[]).includes(version) && version !== 'reservoir-journal-inert-no-memory-v1');
+/** Whether an open-time turn also carries the reservoir's readings after its note (0.57.0). */
+export const sendsOpenTimeReadings = (config: SustainedConfig): boolean => config.openTimeReadings === 'after-note-v1';
+export const validOpenTimeReadings = (config: SustainedConfig): boolean => config.openTimeReadings === undefined
+  || (config.openTimeReadings === 'after-note-v1' && isOpenTimePrompt(effectivePromptVersion(config)));
 export const effectiveMemoryForm = (config: SustainedConfig): SustainedMemoryForm => config.memoryForm === undefined ? { kind: 'whole' } : config.memoryForm;
 /** Mirrors the engine's rule for immediate form feedback; Rust remains authoritative. */
 export const validMemoryForm = (config: SustainedConfig): boolean => {
   const form = effectiveMemoryForm(config), share = form.share ?? 0, after = form.afterTurns ?? 0;
   if (form.kind === 'whole') return share === 0 && after === 0;
   return (form.kind === 'drop' || form.kind === 'gaps') && Number.isFinite(share) && share >= .01 && share <= .95
-    && Number.isInteger(after) && after >= 0 && after <= 100000 && isOpenTimePrompt(effectivePromptVersion(config)) && !config.actionMode;
+    && Number.isInteger(after) && after >= 0 && after <= 100000 && takesLossyMemory(effectivePromptVersion(config)) && !config.actionMode;
 };
 export function validFieldControls(config: SustainedConfig): boolean {
   const noise = effectiveSensoryNoise(config), scale = effectiveFeedbackScale(config);
@@ -192,8 +204,10 @@ export interface SustainedConfig {
   differenceWatchdogWarmup?: number; memoryPolicy?: SustainedMemoryPolicy;
   /** 0.38.0: recent-return window in turns (omitted is 0, as built); only with the state-residual or random-older policy. */
   memoryRecentExclusion?: number;
-  /** 0.55.0: words left out of what returns (omitted is whole, as built); only with the open-time prompt versions. */
+  /** 0.55.0: words left out of what returns (omitted is whole, as built); 0.57.0: under any invitation `takesLossyMemory` names. */
   memoryForm?: SustainedMemoryForm;
+  /** 0.57.0: after an open-time note and a line of three hyphens, the reservoir's readings (omitted is none, as built); only with the open-time prompt versions. */
+  openTimeReadings?: 'after-note-v1';
   /** Text reduction (S-010 Part B): an embedding model name selects the embedding codec; omitted keeps the surface codec. */
   embeddingModel?: string | null; embeddingProjectionSeed?: string | null;
 }
@@ -256,6 +270,8 @@ export interface SustainedJournal extends Omit<SustainedJournalRow, 'textPreview
   actionReceipt?: SustainedActionReceipt | null;
   bodySha256?: string | null;
   observationSupplied?: boolean; systemContract?: string | null;
+  /** 0.57.0: the reservoir readings this turn's prompt carried after its note, exactly as sent; absent when none were. */
+  readingsShown?: string;
   providerPromptEvaluation?: ProviderPromptEvaluation | null;
   /** Sampling evidence; both absent for historical greedy journals. */
   temperature?: number | null; samplingSeed?: string | null; thinking?: boolean | null;

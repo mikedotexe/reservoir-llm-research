@@ -1,13 +1,15 @@
 import { isOpenTimePrompt, type SustainedPromptVersion } from './myReservoirTypes';
 import { formatRecordedMeasurement, readMeasurementReference } from './journalMeasurementReference';
 
-export default function JournalMeasurements({ value, observedStep, promptVersion }: { value: unknown; observedStep: number; promptVersion?: SustainedPromptVersion }) {
+export default function JournalMeasurements({ value, observedStep, promptVersion, readingsShown }: { value: unknown; observedStep: number; promptVersion?: SustainedPromptVersion; /** The readings this turn's prompt carried after its note, when it carried any (0.57.0). */ readingsShown?: string }) {
   const { reference, reason } = readMeasurementReference(value, observedStep);
   return <details className="my-reservoir-journal-measurements">
     <summary>Recorded measurements</summary>
     {(promptVersion === 'reservoir-journal-actions-v1' || promptVersion === 'reservoir-journal-actions-v2' || promptVersion === 'reservoir-journal-actions-v3') && <p>This table shows retained measurements for your inspection. The action prompt supplies current recurrent RMS, separate sensory fill and state-coordinate distance since the previous observation, alongside active controls and recent action results. It does not supply this full table.</p>}
     {(promptVersion === 'reservoir-journal-v5' || promptVersion === 'reservoir-journal-v6' || promptVersion === 'reservoir-journal-v7' || promptVersion === 'reservoir-journal-v8') && <p>This table shows retained measurements for your inspection. The {promptVersion.replace('reservoir-journal-', '')} prompt supplies only current and prior recurrent RMS and separate sensory fill with their differences, plus state-coordinate L2 distance since the previous observation; it does not supply this full table.</p>}
-    {isOpenTimePrompt(promptVersion) && <p>These measurements were recorded for your inspection. An open-time prompt sends none of them: the model was given the note and what returned, and nothing numeric.</p>}
+    {isOpenTimePrompt(promptVersion) && (readingsShown
+      ? <p>These measurements were recorded for your inspection. This turn’s prompt carried a few of them after its note: the step, the recurrent state’s RMS, the fill, and the distance the state moved since the last reading. The exact lines are under Evidence. It did not carry this table.</p>
+      : <p>These measurements were recorded for your inspection. This open-time prompt sent none of them: the model was given the note and what returned, and nothing numeric.</p>)}
     {reference ? <>
       <p>Observed at this entry’s writing step {reference.currentStep}. These are retained numerical readings, separate from the prose and the current live state.</p>
       {!reference.comparisonAvailable && <p>{reference.previousStep === null

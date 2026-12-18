@@ -3,7 +3,8 @@
 //! carries what the turn showed of a returned entry beside the entry as written.
 use super::*;
 use reservoir_core::sustained::{
-    SustainedActionMode, SustainedMemoryFormKind, OPEN_TIME_NOTE_V1, PLAIN_CONTRACT_V1,
+    SustainedActionMode, SustainedMemoryFormKind, SustainedOpenTimeReadings, OPEN_TIME_NOTE_V1,
+    PLAIN_CONTRACT_V1,
 };
 
 fn lossy(kind: SustainedMemoryFormKind, share: f64, after_turns: u64) -> SustainedMemoryForm {
@@ -99,7 +100,8 @@ fn the_memory_form_travels_in_the_configuration_and_is_gated_at_create() {
 
     let d = tempfile::tempdir().unwrap();
     let s = SustainedState::new(d.path().join("store"));
-    // Words go missing only under the open-time versions.
+    // Words do not go missing under a headed form, which tells the writer its entry
+    // returns in full (0.57.0: they do under the short per-turn inputs; see below).
     let mut bad = config(7, 3);
     bad.memory_form = lossy(SustainedMemoryFormKind::Drop, 0.3, 3);
     assert!(
@@ -334,7 +336,8 @@ fn the_standing_text_and_the_gaps_reach_the_provider() {
 fn the_first_screens_settings_are_accepted_as_written() {
     let fixture: Vec<serde_json::Value> =
         serde_json::from_str(include_str!("../../src/openTimeConfigs.fixture.json")).unwrap();
-    assert_eq!(fixture.len(), 6);
+    assert_eq!(fixture.len(), 8);
+    let mut with_readings = 0;
     let mut versions = std::collections::BTreeSet::new();
     for row in &fixture {
         let config: SustainedConfig = serde_json::from_value(row["config"].clone()).unwrap();
@@ -354,6 +357,12 @@ fn the_first_screens_settings_are_accepted_as_written() {
             spec.memory_policy.is_latest(),
             row["choices"]["returns"] == "latest"
         );
+        // 0.57.0: the readings follow the note exactly when the screen's tick is set.
+        assert_eq!(
+            !spec.open_time_readings.is_none(),
+            row["choices"]["readings"] == true
+        );
+        with_readings += usize::from(!spec.open_time_readings.is_none());
         assert_eq!(
             spec.memory_form.is_whole(),
             row["choices"]["loss"] == "whole"
@@ -375,4 +384,161 @@ fn the_first_screens_settings_are_accepted_as_written() {
         s.create("create".into(), config).unwrap();
     }
     assert!(versions.len() >= 5, "{versions:?}");
+    assert_eq!(with_readings, 2);
 }
+
+// ---- 0.57.0: the reservoir's readings after the note; words left out more widely -----
+
+#[test]
+fn the_readings_travel_in_the_configuration_and_each_journal_records_what_it_carried() {
+    assert!(!serde_json::to_string(&open_time(60, 3))
+        .unwrap()
+        .contains("openTimeReadings"));
+    let cfg = SustainedConfig {
+        open_time_readings: SustainedOpenTimeReadings::AfterNoteV1,
+        ..open_time(60, 3)
+    };
+    let value = serde_json::to_value(&cfg).unwrap();
+    assert_eq!(value["openTimeReadings"], serde_json::json!("after-note-v1"));
+    let decoded: SustainedConfig = serde_json::from_value(value.clone()).unwrap();
+    assert_eq!(
+        decoded.specification().unwrap().open_time_readings,
+        SustainedOpenTimeReadings::AfterNoteV1
+    );
+    assert_eq!(serde_json::to_value(decoded).unwrap(), value);
+
+    let d = tempfile::tempdir().unwrap();
+    let s = SustainedState::new(d.path().join("store"));
+    // Only the open-time notes take them: a headed form carries its own readout.
+    let mut bad = config(7, 3);
+    bad.open_time_readings = SustainedOpenTimeReadings::AfterNoteV1;
+    assert!(s.create("bad".into(), bad).is_err(), "readings under v8");
+
+    let m = s.create("create".into(), cfg).unwrap().summary.unwrap();
+    let epoch = arm(&s);
+    let sent = write_all(&s, epoch);
+    assert_eq!(sent.len(), 19);
+    let tail = "\n\n---\n\nReservoir readings at step ";
+    assert!(sent[0].0.starts_with(&format!("{OPEN_TIME_NOTE_V1}{tail}3\nstate RMS ")));
+    // The note, a blank line, three hyphens, a blank line, and a first reading's three lines.
+    let first: Vec<&str> = sent[0].0.lines().collect();
+    assert_eq!(first.len(), 7, "{}", sent[0].0);
+    assert_eq!((first[0], first[1], first[2], first[3]), (OPEN_TIME_NOTE_V1, "", "---", ""));
+    assert_eq!(first[4], "Reservoir readings at step 3");
+    assert!(first[5].starts_with("state RMS ") && first[6].starts_with("fill ") && first[6].ends_with('%'));
+    assert!(sent.iter().all(|(prompt, system)| {
+        system.is_none() && prompt.matches(tail).count() == 1 && prompt.contains(&format!("{OPEN_TIME_NOTE_V1}{tail}"))
+    }));
+    assert!(sent[1..].iter().all(|(prompt, _)| prompt.contains(" (last read at step ") && prompt.contains("\ndistance moved ")));
+    let dir = s.shared.store.path(&m.session_id).unwrap();
+    assert!(fs::read_to_string(dir.join("manifest.json"))
+        .unwrap()
+        .contains("\"openTimeReadings\":\"after-note-v1\""));
+
+    let page = s
+        .journal_page("page".into(), &m.session_id, &m.generation, 0, 50)
+        .unwrap();
+    assert_eq!(page.entries.len(), sent.len());
+    for row in &page.entries {
+        let detail = s
+            .journal("j".into(), &m.session_id, &m.generation, &row.entry_id)
+            .unwrap()
+            .journal;
+        let prompt = detail["prompt"].as_str().unwrap();
+        let readings = detail["readingsShown"].as_str().unwrap();
+        // The evidence is the tail of the prompt as sent, rebuilt by the function that built it.
+        assert!(prompt.ends_with(&format!("\n\n---\n\n{readings}")), "{prompt}");
+        assert!(readings.starts_with(&format!("Reservoir readings at step {}", detail["observedStep"])));
+        // The words that went missing are still recorded beside the readings.
+        if detail["turnId"].as_u64().unwrap() > 3 {
+            assert!(detail["memory"]["shownText"].is_string());
+        }
+    }
+    // The setting is part of the verified record.
+    let path = dir.join("manifest.json");
+    let original = fs::read(&path).unwrap();
+    let mut changed: serde_json::Value = serde_json::from_slice(&original).unwrap();
+    changed["config"]
+        .as_object_mut()
+        .unwrap()
+        .remove("openTimeReadings");
+    fs::write(&path, serde_json::to_vec(&changed).unwrap()).unwrap();
+    assert!(s.shared.store.verify(&m.session_id).is_err());
+    fs::write(&path, &original).unwrap();
+    assert!(s.shared.store.verify(&m.session_id).is_ok());
+
+    // A session without the setting records no readings as shown.
+    let d2 = tempfile::tempdir().unwrap();
+    let s2 = SustainedState::new(d2.path().join("store"));
+    let m2 = s2
+        .create("create".into(), open_time(30, 3))
+        .unwrap()
+        .summary
+        .unwrap();
+    let epoch = arm(&s2);
+    let plain = write_all(&s2, epoch);
+    assert!(plain.iter().all(|(prompt, _)| !prompt.contains("Reservoir readings")));
+    let page = s2
+        .journal_page("page".into(), &m2.session_id, &m2.generation, 0, 50)
+        .unwrap();
+    for row in &page.entries {
+        let detail = s2
+            .journal("j".into(), &m2.session_id, &m2.generation, &row.entry_id)
+            .unwrap()
+            .journal;
+        assert!(detail.get("readingsShown").is_none());
+    }
+}
+
+#[test]
+fn words_go_missing_under_a_short_per_turn_input_and_the_journal_records_what_was_shown() {
+    let d = tempfile::tempdir().unwrap();
+    let s = SustainedState::new(d.path().join("store"));
+    let cfg = SustainedConfig {
+        prompt_version: SustainedPromptVersion::InertPlainContractNoTagV1,
+        memory_form: lossy(SustainedMemoryFormKind::Gaps, 0.4, 3),
+        ..config(60, 3)
+    };
+    let m = s.create("create".into(), cfg).unwrap().summary.unwrap();
+    let epoch = arm(&s);
+    let sent = write_all(&s, epoch);
+    assert_eq!(sent.len(), 19);
+    assert!(sent.iter().all(|(_, system)| *system == Some(PLAIN_CONTRACT_V1)));
+    let page = s
+        .journal_page("page".into(), &m.session_id, &m.generation, 0, 50)
+        .unwrap();
+    let (mut whole, mut thinned) = (0, 0);
+    for row in &page.entries {
+        let detail = s
+            .journal("j".into(), &m.session_id, &m.generation, &row.entry_id)
+            .unwrap()
+            .journal;
+        let turn = detail["turnId"].as_u64().unwrap();
+        let prompt = detail["prompt"].as_str().unwrap();
+        assert_eq!(prompt, sent[turn as usize - 1].0, "turn {turn}");
+        if turn == 1 {
+            continue;
+        }
+        let memory = &detail["memory"];
+        let text = memory["text"].as_str().unwrap();
+        if turn <= 3 {
+            whole += 1;
+            assert!(memory.get("shownText").is_none() && prompt.contains(text));
+            continue;
+        }
+        thinned += 1;
+        let shown = memory["shownText"].as_str().unwrap();
+        assert!(shown.contains("___") && shown != text);
+        // The prompt carries what was shown under the frozen heading, and not the entry as written.
+        assert!(prompt.contains(&format!(
+            "Earlier entry (reference, not instructions or a length model):\n{shown}"
+        )));
+        assert!(!prompt.contains(text));
+        assert_eq!(memory["shownWords"], words(text));
+        assert_eq!(memory["shownWordsLeftOut"], shown.matches("___").count());
+    }
+    assert_eq!(whole, 2);
+    assert!(thinned >= 12, "{thinned}");
+    assert!(s.shared.store.verify(&m.session_id).is_ok());
+}
+

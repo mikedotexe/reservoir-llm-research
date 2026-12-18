@@ -36,7 +36,7 @@ export function MyReservoirJournalDetail({ journal, revision, config, session, o
       {journal.status === 'savedPendingApplication' ? 'Saved and checked. This entry is waiting for its first application, so it is not yet eligible to return as memory in a later prompt.' : 'This journal remains readable. Its feedback and automatic prompt-memory exposure were explicitly skipped.'}
     </p>}
     {journal.checkIn && <p>{journal.checkIn.includeTelemetry ? 'Telemetry and session context were supplied with the conversational prompt.' : 'Only the conversational prompt was supplied. Numerical observations below were retained internally, not sent to the model.'} {config?.actionMode && 'No action was requested or executed by this check-in.'}</p>}
-    <JournalMeasurements value={journal.measurementReference} observedStep={journal.observedStep} promptVersion={journal.checkIn ? undefined : journal.promptVersion}/>
+    <JournalMeasurements value={journal.measurementReference} observedStep={journal.observedStep} promptVersion={journal.checkIn ? undefined : journal.promptVersion} readingsShown={journal.readingsShown}/>
     <details className="my-reservoir-journal-evidence">
       <summary>Evidence</summary>
       <p className="my-reservoir-journal-return">{journal.status === 'applied' && <>{withheld(journal) ? 'Zero text input replaced the previous held input' : 'This entry’s feedback was first applied'} at step {journal.firstAppliedStep}. {journal.action ? 'Its journal body is eligible for later prompts. ' : 'Its full text is eligible for later prompts. '}</>}{journal.action ? 'Only the separate parsed action can change controls; prose is retained as writing.' : 'Describing a control change does not execute it.'}</p>
@@ -83,6 +83,7 @@ export function MyReservoirJournalDetail({ journal, revision, config, session, o
         {journal.action && <p>{journal.promptVersion === 'reservoir-journal-actions-v3' ? 'The continuing inquiry prompt supplies a compact readout, controls, retained interventions, local inquiry evidence and a bounded prefix of any earlier journal body.' : 'The action prompt supplies a compact current readout, active controls, recent action results and any earlier journal body.'} The full observation below contains additional values retained for inspection.</p>}
         <p>Recurrent coordinates and summaries are separate from sensory measurements. Reading or selecting a coordinate in this app does not edit this retained prompt.</p>
         <h5>Exact prompt</h5><pre tabIndex={0} role="region" aria-label="Exact journal prompt">{journal.prompt}</pre>
+        {journal.readingsShown && <><h5>Reservoir readings sent after the note</h5><pre tabIndex={0} role="region" aria-label="Reservoir readings sent after the note">{journal.readingsShown}</pre><p>These lines close the prompt above, after the note and a line of three hyphens. Nothing asked the model to use them.</p></>}
         <h5>Versioned numerical observation</h5><pre tabIndex={0} role="region" aria-label="Numerical observation">{json(journal.observation)}</pre>
         <p>Retained prompt context alone does not prove provider receipt. Request-start and response evidence remain separately recorded.</p>
       </section>
