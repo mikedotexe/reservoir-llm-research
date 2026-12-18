@@ -9,7 +9,7 @@ import JournalActionStrip from './JournalActionStrip';
 import RunIdentity from './RunIdentity';
 import type { JournalSession } from './journalActionResult';
 import type { MyReservoirController, MyReservoirState } from './myReservoirController';
-import { effectiveOutputTokens, effectiveRequestDeadline, isOpenTimePrompt, type SustainedConfig, type SustainedJournal, type SustainedJournalRow, type SustainedMemoryEvidence } from './myReservoirTypes';
+import { effectiveOutputTokens, effectivePromptVersion, effectiveRequestDeadline, isOpenTimePrompt, type SustainedConfig, type SustainedJournal, type SustainedJournalRow, type SustainedMemoryEvidence } from './myReservoirTypes';
 
 const withheld = (journal: Pick<SustainedJournal, 'actionReceipt'>) => journal.actionReceipt?.reservoirInput !== undefined && journal.actionReceipt.reservoirInput.disposition !== 'send';
 const status = (journal: Pick<SustainedJournalRow, 'status' | 'actionReceipt'>) => journal.status === 'applied'
@@ -132,6 +132,8 @@ export default function MyReservoirJournals({ state, controller }: { state: MyRe
   const position = state.journalPosition ?? (page && selectedIndex >= 0 ? page.total - page.offset - selectedIndex : null);
   const total = Math.max(summary.journalCount, page?.total ?? 0);
   const reading = state.readingPage || state.readingJournal;
+  // 0.55.1: an open-time session lists every entry in its Progression, so the history window is not drawn twice.
+  const openTime = isOpenTimePrompt(effectivePromptVersion(summary.config));
   return <section className="my-reservoir-journals" aria-label="Independent journal reading">
     <header className="my-reservoir-journal-header">
       <div className="journal-title-group">
@@ -150,7 +152,7 @@ export default function MyReservoirJournals({ state, controller }: { state: MyRe
         <nav className="my-reservoir-reading-navigation" aria-label="Journal reading position">
           <div>
             <strong aria-live="polite" aria-atomic="true">{position === null ? state.journal ? 'Selected journal' : 'Waiting for the first entry' : `Journal ${position} of ${total}`}</strong>
-            <p>{position === null ? 'Choose an entry from a history window to establish its reading position.' : state.followLatest ? 'Following latest · scroll to hold this entry.' : selectedIndex < 0 ? 'Held entry · outside this history window.' : 'Held here as new writing arrives.'}</p>
+            <p>{position === null ? summary.journalCount === 0 ? 'The reading position appears with the first saved entry.' : openTime ? 'Choose a row in the Progression below to open its entry.' : 'Choose an entry from a history window to establish its reading position.' : state.followLatest ? 'Following latest · scroll to hold this entry.' : selectedIndex < 0 && !openTime ? 'Held entry · outside this history window.' : 'Held here as new writing arrives.'}</p>
           </div>
           <div className="my-reservoir-actions">
             <button disabled={reading || position === null || position <= 1} onClick={() => void controller.adjacentJournal('earlier')} title="Earlier entry" aria-label="Earlier entry"><UiIcon name="previous"/></button>
@@ -167,7 +169,7 @@ export default function MyReservoirJournals({ state, controller }: { state: MyRe
         </div>}
         </div>
       </div>
-      <details className="journal-history-disclosure"><summary>Journal history</summary><section className="my-reservoir-history" aria-label="Journal history">
+      {!openTime && <details className="journal-history-disclosure"><summary>Journal history</summary><section className="my-reservoir-history" aria-label="Journal history">
         <p className="my-reservoir-history-order" role="status">{state.readingPage ? 'Updating history…' : 'History · newest first'}</p>
         <ul className="my-reservoir-journal-list">{page?.entries.map(entry => <li key={entry.entryId}>
           <button aria-pressed={state.journal?.entryId === entry.entryId} onClick={() => void controller.selectJournal(entry.entryId)}>
@@ -182,7 +184,7 @@ export default function MyReservoirJournals({ state, controller }: { state: MyRe
           <span className="my-reservoir-small">{page.total === 0 ? '0 journals' : `${page.offset + 1}–${page.offset + page.entries.length} of ${page.total}`}</span>
           <button disabled={state.readingPage || !page.hasMore} onClick={() => void controller.pageJournals('older')}>Older history</button>
         </div>}
-      </section></details>
+      </section></details>}
     </div>
   </section>;
 }

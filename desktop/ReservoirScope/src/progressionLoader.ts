@@ -18,6 +18,12 @@ export interface ProgressionRow {
   returned: ProgressionReturn;
   /** The reservoir's sensory fill at this entry's writing step, as recorded; never sent to the model under an open-time invitation. */
   fillPercent: number | null;
+  /**
+   * The entry's place among the saved entries, 1 for the oldest (0.55.1): the same count
+   * the journal reader shows as "Journal 5 of 40". It comes from the list page the entry
+   * was on; null when no page has listed it.
+   */
+  ordinal: number | null;
 }
 export function progressionReturn(journal: Pick<SustainedJournal, 'memory' | 'latestShown' | 'memoryChoice'>): ProgressionReturn {
   const first = journal.memory ?? null, latest = journal.latestShown ?? null;
@@ -34,7 +40,7 @@ export function progressionReturn(journal: Pick<SustainedJournal, 'memory' | 'la
 export function progressionRow(journal: SustainedJournal): ProgressionRow {
   const text = journal.action?.body ?? journal.text, read = progressionLine(text);
   const fill = journal.measurementReference?.rows?.find(row => row.key === 'fillPercent')?.current;
-  return { entryId: journal.entryId, turnId: journal.turnId, observedStep: journal.observedStep, markers: progressionMarkers(text), marker: read.marker, line: read.line, returned: progressionReturn(journal), fillPercent: typeof fill === 'number' && Number.isFinite(fill) ? fill : null };
+  return { entryId: journal.entryId, turnId: journal.turnId, observedStep: journal.observedStep, markers: progressionMarkers(text), marker: read.marker, line: read.line, returned: progressionReturn(journal), fillPercent: typeof fill === 'number' && Number.isFinite(fill) ? fill : null, ordinal: null };
 }
 
 let serial = 0;
@@ -50,13 +56,18 @@ export class ProgressionLoader {
   async load(summary: Pick<SustainedSummary, 'sessionId' | 'generation'>, onProgress?: (done: number, total: number) => void): Promise<ProgressionRow[] | null> {
     const identity = `${summary.sessionId}:${summary.generation}`, epoch = ++this.epoch;
     if (identity !== this.identity) { this.identity = identity; this.rows.clear(); }
-    const ids: string[] = [];
+    const ids: string[] = [], ordinals = new Map<string, number>();
     for (let offset = 0, more = true; more;) {
       const requestId = `progression-page-${Date.now()}-${++serial}`;
       const page = await this.api.journals(requestId, summary.sessionId, summary.generation, offset, 20);
       if (epoch !== this.epoch) return null;
       if (page.requestId !== requestId || page.sessionId !== summary.sessionId || page.generation !== summary.generation || !Array.isArray(page.entries)) throw new Error('The journal list does not match this session.');
-      for (const entry of page.entries) if (!ids.includes(entry.entryId)) ids.push(entry.entryId);
+      page.entries.forEach((entry, index) => {
+        if (!ids.includes(entry.entryId)) ids.push(entry.entryId);
+        // Newest first on the page, so this count from the oldest does not move as entries are added.
+        const ordinal = page.total - page.offset - index;
+        if (Number.isSafeInteger(ordinal) && ordinal >= 1) ordinals.set(entry.entryId, ordinal);
+      });
       offset += page.entries.length; more = page.hasMore && page.entries.length > 0;
     }
     let done = ids.filter(id => this.rows.has(id)).length;
@@ -69,6 +80,6 @@ export class ProgressionLoader {
       this.rows.set(entryId, progressionRow(result.journal));
       onProgress?.(++done, ids.length);
     }
-    return ids.map(id => this.rows.get(id)!).sort((a, b) => a.turnId - b.turnId || a.observedStep - b.observedStep);
+    return ids.map(id => ({ ...this.rows.get(id)!, ordinal: ordinals.get(id) ?? null })).sort((a, b) => a.turnId - b.turnId || a.observedStep - b.observedStep);
   }
 }

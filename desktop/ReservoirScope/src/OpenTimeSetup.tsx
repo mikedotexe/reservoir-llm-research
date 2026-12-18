@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { errorText } from './api';
-import { DEFAULT_OPEN_TIME, OPEN_TIME_INVITATIONS, OPEN_TIME_LOSSES, OPEN_TIME_RETURNS, openTimeConfig, openTimeError, openTimePreview, type OpenTimeChoices } from './openTime';
+import { DEFAULT_OPEN_TIME, OPEN_TIME_INVITATIONS, OPEN_TIME_LOSSES, OPEN_TIME_RETURNS, OPEN_TIME_STANDING_OPENING, openTimeConfig, openTimeError, openTimePreview, openTimeSentNote, type OpenTimeChoices } from './openTime';
 import { listInstalledModels, modelLabel, type InstalledModel, type InstalledModelsApi } from './openTimeModels';
 import type { SustainedConfig } from './myReservoirTypes';
 import './openTime.css';
@@ -9,15 +9,20 @@ import './openTime.css';
  * The first screen (0.55.0): a model, a note, what comes back, what happens to it, and
  * how long. Everything else keeps the app's defaults and stays editable under
  * "All settings". Nothing contacts the local server until a button is pressed.
+ * 0.55.1: exactly what the model is sent stands beside the choices and follows them.
  */
-export default function OpenTimeSetup({ disabled, blocked, onStart, modelsApi }: {
+export default function OpenTimeSetup({ disabled, blocked, startNote, initial, onStart, modelsApi }: {
   disabled: boolean;
+  /** The choices to begin from, such as those of the run just read; the defaults otherwise. */
+  initial?: OpenTimeChoices | null;
   /** Why a new session cannot be created right now, if it cannot. */
   blocked?: string | null;
+  /** What pressing the button does, when that is more than creating and starting. */
+  startNote?: string;
   onStart: (config: SustainedConfig) => void;
   modelsApi?: InstalledModelsApi;
 }) {
-  const [choices, setChoices] = useState<OpenTimeChoices>(DEFAULT_OPEN_TIME);
+  const [choices, setChoices] = useState<OpenTimeChoices>(initial ?? DEFAULT_OPEN_TIME);
   const [models, setModels] = useState<InstalledModel[] | null>(null), [looking, setLooking] = useState(false), [inventoryError, setInventoryError] = useState('');
   const id = useId(), patch = (value: Partial<OpenTimeChoices>) => setChoices(current => ({ ...current, ...value }));
   const error = openTimeError(choices), preview = openTimePreview(choices), lossy = choices.loss !== 'whole';
@@ -37,6 +42,8 @@ export default function OpenTimeSetup({ disabled, blocked, onStart, modelsApi }:
       <h2 id={`${id}-title`}>Open time</h2>
       <p>A model on this computer is given a short note and time of its own. Each turn, something it wrote before comes back to it. After a while, words go missing from what comes back. A reservoir hears every entry and can recall an older one.</p>
     </header>
+    <div className="open-time-columns">
+    <div className="open-time-choices">
     <fieldset disabled={disabled}>
       <legend>1 · The model</legend>
       <div className="open-time-model">
@@ -53,7 +60,10 @@ export default function OpenTimeSetup({ disabled, blocked, onStart, modelsApi }:
       <legend>2 · The note it is given, every turn</legend>
       {OPEN_TIME_INVITATIONS.map(option => <label key={option.id} className="open-time-option">
         <input type="radio" name={`${id}-invitation`} checked={choices.invitation === option.id} onChange={() => patch({ invitation: option.id })}/>
-        <span><strong>{option.label}</strong><q>{option.text}</q><small>{option.about}</small></span>
+        {/* 0.55.1: each row shows what is its own. The second sends the first's note, so it shows what it adds. */}
+        <span><strong>{option.label}</strong>{option.standing
+          ? <span className="open-time-adds">The same note, sent under a standing text (a system message) that begins: <q>{OPEN_TIME_STANDING_OPENING}</q></span>
+          : <q>{option.text}</q>}<small>{option.about}</small></span>
       </label>)}
     </fieldset>
     <fieldset disabled={disabled}>
@@ -79,19 +89,21 @@ export default function OpenTimeSetup({ disabled, blocked, onStart, modelsApi }:
       <label className="open-time-inline">Entries to write<input type="number" min={2} max={360} step={1} value={Number.isFinite(choices.entries) ? choices.entries : ''} onChange={event => patch({ entries: event.target.value === '' ? Number.NaN : Number(event.target.value) })}/></label>
       <p className="my-reservoir-small">An entry is due every 30 reservoir steps, one step a second: about {Number.isFinite(minutes) ? minutes : '…'} minutes of reservoir time, plus the time the model takes to write.</p>
     </fieldset>
-    <div className="my-reservoir-actions">
-      <button type="button" className="primary-button" disabled={disabled || !!error || !!blocked} onClick={() => onStart(openTimeConfig(choices))}>Create and start</button>
-      <p className="my-reservoir-small" role="status">{blocked || error || 'Creates the session and starts it. The first entry arrives after 30 steps.'}</p>
     </div>
-    <details className="open-time-preview">
-      <summary>Exactly what the model is sent</summary>
-      <h3>Standing text (the system message)</h3>
+    <aside className="open-time-preview" aria-labelledby={`${id}-sent`}>
+      <h3 id={`${id}-sent`}>Exactly what the model is sent</h3>
+      <h4>Standing text (the system message)</h4>
       {preview.system ? <pre tabIndex={0}>{preview.system}</pre> : <p>None.</p>}
-      <h3>First turn</h3>
+      <h4>First turn</h4>
       <pre tabIndex={0}>{preview.first}</pre>
-      <h3>Every later turn</h3>
+      <h4>Every later turn</h4>
       <pre tabIndex={0}>{preview.later}</pre>
-      <p>No measurement, number or description of the reservoir is sent. With words missing, the bracketed text arrives thinned and is not labelled as such. Each saved entry keeps the exact prompt it was written under.</p>
-    </details>
+      <p>{openTimeSentNote(choices)} No measurement, number or description of the reservoir is sent. Each saved entry keeps the exact prompt it was written under.</p>
+    </aside>
+    <div className="my-reservoir-actions open-time-start">
+      <button type="button" className="primary-button" disabled={disabled || !!error || !!blocked} onClick={() => onStart(openTimeConfig(choices))}>Create and start</button>
+      <p className="my-reservoir-small" role="status">{blocked || error || startNote || 'Creates the session and starts it. The first entry arrives after 30 steps.'}</p>
+    </div>
+    </div>
   </section>;
 }

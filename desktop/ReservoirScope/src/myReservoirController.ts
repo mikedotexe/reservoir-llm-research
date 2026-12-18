@@ -243,7 +243,14 @@ export class MyReservoirController {
     } catch (error) { if (epoch === this.pageEpoch && identity === this.identityEpoch) this.set({ journalError: errorText(error) }); }
     finally { if (epoch === this.pageEpoch && identity === this.identityEpoch) { this.set({ readingPage: false }); const refresh = this.followRefreshNeeded; this.followRefreshNeeded = false; if (accepted && refresh && this.active && this.state.followLatest) void this.journals(0, true); } }
   }
-  selectJournal(entryId: string) { this.pageEpoch++; this.followRefreshNeeded = false; this.set({ followLatest: false, readingPage: false, seenJournalCount: this.state.summary?.journalCount ?? 0 }); return this.readJournal(entryId); }
+  /**
+   * `knownPosition` (0.55.1) is the entry's saved ordinal as a caller read it from a list
+   * page, for an entry this reader's own page does not hold: the Progression opens any
+   * entry of a long run, and without it the reader showed no position and its earlier and
+   * later arrows stayed off. The reader's own page wins when it lists the entry, and the
+   * history paging checks an ordinal against the saved identity before it moves by it.
+   */
+  selectJournal(entryId: string, knownPosition: number | null = null) { this.pageEpoch++; this.followRefreshNeeded = false; this.set({ followLatest: false, readingPage: false, seenJournalCount: this.state.summary?.journalCount ?? 0 }); return this.readJournal(entryId, undefined, knownPosition); }
   refreshJournals() {
     const page = this.state.page, anchor = page?.entries[0];
     if (!page || !anchor) return this.journals(0);
@@ -311,11 +318,12 @@ export class MyReservoirController {
       if (epoch === this.pageEpoch && identity === this.identityEpoch) this.set({ readingPage: false });
     }
   }
-  private async readJournal(entryId: string, acceptedPage?: SustainedJournalPage) {
+  private async readJournal(entryId: string, acceptedPage?: SustainedJournalPage, knownPosition: number | null = null) {
     const summary = this.state.summary; if (!summary) return;
     const page = acceptedPage ?? this.state.page, index = page?.entries.findIndex(entry => entry.entryId === entryId) ?? -1;
     const row = page && index >= 0 ? page.entries[index] : null;
-    const position = row && page ? page.total - page.offset - index : this.state.journal?.entryId === entryId ? this.state.journalPosition : null;
+    const offered = knownPosition !== null && Number.isSafeInteger(knownPosition) && knownPosition >= 1 && knownPosition <= Math.max(summary.journalCount, page?.total ?? 0) ? knownPosition : null;
+    const position = row && page ? page.total - page.offset - index : this.state.journal?.entryId === entryId ? this.state.journalPosition ?? offered : offered;
     const expectedHash = row?.sha256 ?? (this.state.journal?.entryId === entryId ? this.state.journal.sha256 : null);
     const epoch = ++this.journalEpoch, identity = this.identityEpoch, requestId = this.id(); this.selectedId = entryId;
     this.set({ readingJournal: true, journalError: '' });
@@ -381,6 +389,19 @@ export class MyReservoirController {
       this.channelEpoch++; accepted = true; this.set({ recoveryMessage: result.summary.checkIns?.complete ? 'Completed scheduled conversations restored for reading. No new writing was started.' : result.summary.pendingEmbedding ? 'Completed writing restored without starting execution. Review the retained response, then Retry encoding explicitly.' : 'Verified continuation restored without starting execution. Review its boundary, then Start explicitly.' });
     } catch (error) { if (epoch === this.recoveryEpoch) this.set({ recoveryError: errorText(error) }); }
     finally { if (epoch === this.recoveryEpoch) this.set({ busy: null, recoveryBusy: false }); if (accepted) void this.connect(); }
+  }
+  /**
+   * 0.55.1: opens a saved run in one step. It inspects the run (which verifies its saved
+   * history) and, only if that succeeded for this run, restores it held. The host verifies
+   * the history again before restoring, and refuses while another session is not stopped.
+   */
+  async open(sessionId: string) {
+    if (this.state.busy || this.state.recoveryBusy) return false;
+    await this.inspect(sessionId);
+    const recovered = this.state.recovered;
+    if (this.state.recoveryError || !recovered || recovered.manifest.sessionId !== sessionId) return false;
+    await this.restore();
+    return !this.state.recoveryError && this.state.summary?.sessionId === sessionId;
   }
   async exportRecovery() {
     const recovered = this.state.recovered; if (!recovered || this.state.recoveryBusy || this.state.busy) return;

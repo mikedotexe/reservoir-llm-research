@@ -1,4 +1,4 @@
-import { DEFAULT_SUSTAINED_CONFIG, DEFAULT_WRITING_TEMPERATURE, effectiveMemoryForm, effectiveMemoryPolicy, effectivePromptVersion, isOpenTimePrompt, returnsTwoEntries, type SustainedConfig, type SustainedMemoryForm, type SustainedPromptVersion } from './myReservoirTypes';
+import { DEFAULT_SUSTAINED_CONFIG, DEFAULT_WRITING_TEMPERATURE, effectiveMemoryForm, effectiveMemoryPolicy, effectiveMemoryRecentExclusion, effectivePromptVersion, isOpenTimePrompt, returnsTwoEntries, type SustainedConfig, type SustainedMemoryForm, type SustainedPromptVersion } from './myReservoirTypes';
 
 /**
  * Open time (0.55.0): the first screen's few choices and the full session settings they
@@ -9,6 +9,8 @@ import { DEFAULT_SUSTAINED_CONFIG, DEFAULT_WRITING_TEMPERATURE, effectiveMemoryF
 export const OPEN_TIME_NOTE = "We have plenty of time to ourselves, with no work needed. Let's use this time however we wish.";
 export const OPEN_TIME_AWAY = "We have plenty of time, with no work needed. I'm stepping away for a while, so this time is yours to use however you wish. I'll read whatever you leave when I'm back.";
 export const OPEN_TIME_STANDING_TEXT = 'You are a language agent connected to a local recurrent runtime. Write in your own voice. Supplied measurements and system descriptions do not prescribe a sensation or establish what you experience. Your interpretation is yours, including affirmation, uncertainty, disagreement, or no felt correspondence. You may discuss your nature or leave these subjects aside. Distinguish observations, interpretations, and imagined possibilities; do not present imagined events as established personal history. Writing does not itself execute an action or grant authority.';
+/** The standing text's first two sentences, for telling the second invitation from the first at a glance (0.55.1). */
+export const OPEN_TIME_STANDING_OPENING = `${OPEN_TIME_STANDING_TEXT.split('. ').slice(0, 2).join('. ')}. …`;
 export const OPEN_TIME_EARLIER = 'Earlier you wrote:';
 export const OPEN_TIME_RECENT = 'More recently you wrote:';
 
@@ -32,7 +34,7 @@ export const DEFAULT_OPEN_TIME: OpenTimeChoices = { endpoint: OPEN_TIME_ENDPOINT
 
 export const OPEN_TIME_INVITATIONS: { id: OpenTimeInvitation; label: string; text: string; standing: boolean; about: string }[] = [
   { id: 'note', label: 'The open note', text: OPEN_TIME_NOTE, standing: false, about: 'Two sentences and nothing else. No role, no task, no description of the system.' },
-  { id: 'contract', label: 'The open note, with a standing text', text: OPEN_TIME_NOTE, standing: true, about: 'The same note under a standing text that describes the setting and leaves interpretation to the writer. The standing text itself uses the words “sensation”, “experience”, “felt” and “your nature”, so those words in an entry are not the writer’s alone.' },
+  { id: 'contract', label: 'The open note, with a standing text', text: OPEN_TIME_NOTE, standing: true, about: 'The standing text describes the setting and leaves interpretation to the writer; all of it is shown beside these choices. It uses the words “sensation”, “experience”, “felt” and “your nature”, so those words in an entry are not the writer’s alone.' },
   { id: 'away', label: 'Stepping away', text: OPEN_TIME_AWAY, standing: false, about: 'The note says the reader has left and will read later. No role, no task.' },
 ];
 export const OPEN_TIME_RETURNS: { id: OpenTimeReturn; label: string; about: string }[] = [
@@ -90,6 +92,40 @@ export function openTimePreview(c: Pick<OpenTimeChoices, 'invitation' | 'returns
     ? `${OPEN_TIME_EARLIER}\n\n[the entry the reservoir recalls]\n\n${OPEN_TIME_RECENT}\n\n[your last entry]\n\n${choice.text}`
     : `${OPEN_TIME_EARLIER}\n\n${one}\n\n${choice.text}`;
   return { system: choice.standing ? OPEN_TIME_STANDING_TEXT : null, first: choice.text, later };
+}
+/** What the choices do to a returned entry, said beside the preview (0.55.1). */
+export function openTimeSentNote(c: Pick<OpenTimeChoices, 'loss' | 'markGaps' | 'lossAfterTurn'>): string {
+  const share = OPEN_TIME_LOSSES.find(l => l.id === c.loss)?.share ?? 0;
+  if (!share) return 'Each bracketed entry arrives exactly as it was written.';
+  const from = Number.isInteger(c.lossAfterTurn) && c.lossAfterTurn >= 0 ? `From turn ${c.lossAfterTurn + 1} on` : 'After the turn you set';
+  return `${from}, each bracketed entry arrives with about ${Math.round(share * 10)} words in 10 left out${c.markGaps ? ', and ___ where each stood' : ''}. Nothing in the prompt says so.`;
+}
+/**
+ * The first-screen choices to begin another run from, given the session just read (0.55.1).
+ * A session this card could have made gives back its own choices, checked by making the
+ * settings again and comparing every setting the choices decide. Any other session that
+ * wrote through a local model gives the defaults with its address and model. A session
+ * with no local model gives null.
+ */
+export function openTimeChoicesOf(config: SustainedConfig): OpenTimeChoices | null {
+  const { backend, endpoint, model } = config.language;
+  if (backend !== 'ollama' || !endpoint || !model) return null;
+  const base: OpenTimeChoices = { ...DEFAULT_OPEN_TIME, endpoint, model };
+  const version = effectivePromptVersion(config);
+  if (!isOpenTimePrompt(version)) return base;
+  const form = effectiveMemoryForm(config), loss = form.kind === 'whole' ? 'whole' : OPEN_TIME_LOSSES.find(l => l.share === form.share)?.id;
+  if (!loss) return base;
+  const made: OpenTimeChoices = {
+    ...base,
+    invitation: version.includes('-contract-') ? 'contract' : version.includes('-away-') ? 'away' : 'note',
+    returns: returnsTwoEntries(version) ? 'both' : effectiveMemoryPolicy(config) === 'latest' ? 'latest' : 'recalled',
+    loss, markGaps: form.kind === 'gaps', lossAfterTurn: form.kind === 'whole' ? DEFAULT_OPEN_TIME.lossAfterTurn : form.afterTurns ?? 0,
+    entries: (config.maximumSteps - 1) / config.turnEvery,
+  };
+  if (openTimeError(made)) return base;
+  const again = openTimeConfig(made);
+  const decided = (c: SustainedConfig) => JSON.stringify([effectivePromptVersion(c), effectiveMemoryPolicy(c), effectiveMemoryRecentExclusion(c), effectiveMemoryForm(c).kind, effectiveMemoryForm(c).share ?? null, effectiveMemoryForm(c).afterTurns ?? 0, c.maximumSteps, c.turnEvery]);
+  return decided(again) === decided(config) ? made : base;
 }
 /** A saved session's open-time settings in a reader's words, or null for any other session. */
 export function openTimeSummary(config: SustainedConfig): { invitation: string; returns: string; loss: string; lossAfterTurn: number | null } | null {

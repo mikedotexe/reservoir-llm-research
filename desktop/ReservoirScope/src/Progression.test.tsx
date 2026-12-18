@@ -89,10 +89,10 @@ describe('progression: the table', () => {
     const plain = renderToStaticMarkup(<ProgressionTable rows={rows.slice(0, 2)} config={{ ...whole, promptVersion: 'reservoir-journal-v8' }}/>);
     expect(plain).not.toContain('each turn brings back'); expect(plain).not.toContain('<button');
   });
-  it('opens folded out and says what it is waiting for', () => {
+  it('is a plain section, not a fold, and says what it is waiting for', () => {
     const html = renderToStaticMarkup(<Progression summary={summary} api={{ journals: () => new Promise(() => {}), journal: () => new Promise(() => {}) }}/>);
-    expect(html).toContain('<details class="open-time-progression" open="">');
-    expect(html).toContain('Progression · 0 of 5 entries read');
+    expect(html).toMatch(/^<section class="open-time-progression" aria-labelledby="[^"]+"><h2 id="[^"]+">Progression <small>0 of 5 entries read<\/small><\/h2>/);
+    expect(html).not.toContain('<details class="open-time-progression"');
     expect(html).toContain('Reading the saved entries…');
     expect(renderToStaticMarkup(<Progression summary={{ ...summary, journalCount: 0 }} api={{ journals: () => new Promise(() => {}), journal: () => new Promise(() => {}) }}/>)).toContain('The first entry appears here once it is saved.');
   });

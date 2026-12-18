@@ -8,7 +8,8 @@ export function fillDetailWindow(value: number) {
   return { start, end: start + 10, position: (value - start) / 10 };
 }
 const quadrant = (r: number) => `M 20 150 L 20 ${150 - r} A ${r} ${r} 0 0 1 ${20 + r} 150 Z`;
-export default function FillCrossSection({ sample }: { sample: RecordedFillSample | null }) {
+/** `details={false}` leaves the exact-value region to a caller that states those values itself (0.55.1). */
+export default function FillCrossSection({ sample, details = true }: { sample: RecordedFillSample | null; details?: boolean }) {
   const id = useId(), radius = fillRadius(sample?.fillPercent), available = radius !== null && sample !== null;
   const detail = available ? fillDetailWindow(sample.fillPercent) : null;
   return <section className="fill-cross-section" aria-label="Sensory fill cross-section">
@@ -30,6 +31,6 @@ export default function FillCrossSection({ sample }: { sample: RecordedFillSampl
       <div className="fill-detail-track" role="img" aria-label={`Magnified fill scale, ${detail!.start} to ${detail!.end} percent. Current value ${sample.fillPercent} percent.`}><span style={{ left: `${detail!.position * 100}%` }}/></div>
       <div className="fill-detail-ticks">{[detail!.start, detail!.start + 5, detail!.end].map(value => <span key={value}>{value}%</span>)}</div>
     </> : <p className="fill-unavailable">No valid fill measurement.</p>}
-    <details><summary>Measurement details</summary><p>Sensory fill is a percentage, not a rate. The quadrant keeps the spherical volume scale; the ruler magnifies a labelled 10-point window and recentres in 5-point increments.</p><dl><dt>Exact fill</dt><dd>{available ? `${sample.fillPercent}%` : 'Unavailable'}</dd><dt>Radius / full radius</dt><dd>{radius ?? 'Unavailable'}</dd><dt>Source</dt><dd>{sample?.provenance ?? 'No source supplied'}</dd><dt>Observation</dt><dd>{sample?.sourceTimeLabel ?? 'Unavailable'}</dd></dl><p>The display adds no smoothing and does not map internal topology.</p></details>
+    {details && <details><summary>Measurement details</summary><p>Sensory fill is a percentage, not a rate. The quadrant keeps the spherical volume scale; the ruler magnifies a labelled 10-point window and recentres in 5-point increments.</p><dl><dt>Exact fill</dt><dd>{available ? `${sample.fillPercent}%` : 'Unavailable'}</dd><dt>Radius / full radius</dt><dd>{radius ?? 'Unavailable'}</dd><dt>Source</dt><dd>{sample?.provenance ?? 'No source supplied'}</dd><dt>Observation</dt><dd>{sample?.sourceTimeLabel ?? 'Unavailable'}</dd></dl><p>The display adds no smoothing and does not map internal topology.</p></details>}
   </section>;
 }

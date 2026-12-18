@@ -26,7 +26,7 @@ describe('My reservoir explicit operation and evidence', () => {
   });
   it('keeps surface state separate from compact sensory fill and preserves exact disclosures', () => {
     const html = renderToStaticMarkup(<MyReservoirVisuals summary={reservoirSummary({ step: 3 })} frame={reservoirFrame(3)} node={0} onNode={() => {}} pose={DEFAULT_CAMERA} onPose={() => {}} tableOnly/>);
-    expect(html).toContain('My reservoir · 32 coordinates'); expect(html).toContain('Separate reduced sensory'); expect(html).toContain('Measurement details'); expect(html).toContain('Exact fill'); expect(html).toContain('Sensory eigenvalues'); expect(html).toContain('0.125'); expect(html).not.toContain('evidence of learned');
+    expect(html).toContain('My reservoir · 32 coordinates'); expect(html).toContain('Separate reduced sensory'); expect(html).toContain('Exact sensory fill'); expect(html).toContain('<dd>62%</dd>'); expect(html).toContain('Sensory eigenvalues'); expect(html).toContain('0.125'); expect(html).not.toContain('evidence of learned');
   });
   it('does not turn unavailable fill into a zero value or spherical measurement', () => {
     const html = renderToStaticMarkup(<MyReservoirVisuals summary={reservoirSummary({ step: 3 })} frame={{ ...reservoirFrame(3), fillPercent: null }} node={0} onNode={() => {}} pose={DEFAULT_CAMERA} onPose={() => {}} tableOnly/>);

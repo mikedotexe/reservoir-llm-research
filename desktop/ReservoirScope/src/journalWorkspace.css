@@ -98,8 +98,11 @@ main { padding: 26px 28px; }
 .reservoir-session-tools { margin-top: 30px; }
 .reservoir-session-tools > summary, .reservoir-exploration > summary { font-size: 13px; }
 .reservoir-utility .my-reservoir-primary { display: block; margin: 0; }
-.reservoir-utility .live-frame-caption { font-size: 10px; margin: 0 6px 10px; }
+.reservoir-utility .live-frame-caption { font-size: 10px; margin: 4px 0 0; }
 .reservoir-state-view { margin: 18px 0 0; }
+/* 0.55.1: the live surface is a plain block with a heading like the fill's, not a fold. */
+.reservoir-state-view > header h2 { margin: 0; font-size: 16px; font-weight: 500; letter-spacing: -.2px; }
+.reservoir-state-view > header .eyebrow { font-size: 8px; margin-bottom: 4px; }
 .reservoir-state-view .scene-card { margin-top: 14px; }
 .reservoir-utility .my-reservoir-details { padding: 14px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
 .reservoir-utility .my-reservoir-vector-grid { grid-template-columns: 1fr; }
@@ -155,3 +158,27 @@ main { padding: 26px 28px; }
   .journal-reader-pane .my-reservoir-journal-detail { padding: 22px; }
   .journal-workspace .my-reservoir-check-ins { padding: 18px 0; }
 }
+
+/* 0.55.1: saved runs on the first screen, and the strip a run ends on. Both are plain sections. */
+.saved-runs { margin: 0 0 26px; padding: 0 0 20px; border-bottom: 1px solid var(--line); }
+.saved-runs > h2, .run-ended > h2 { margin: 0 0 10px; font-size: 18px; font-weight: 500; letter-spacing: -.2px; }
+.saved-runs > h2 small { margin-left: 10px; font-size: 12px; font-weight: 400; color: var(--muted, #9aaac0); }
+.saved-runs > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.saved-runs > ul > li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); min-width: 0; }
+.saved-runs > ul > li > div { display: grid; gap: 3px; min-width: 0; }
+.saved-runs > ul > li strong { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.saved-runs > ul > li span { font-size: 12px; color: var(--muted, #9aaac0); }
+.saved-runs > p { margin: 10px 0 0; }
+.saved-runs .text-button { margin-left: 0; padding-left: 0; font-size: 12px; text-decoration: underline; }
+.run-ended { margin: 22px 0 0; padding: 18px 0 0; border-top: 1px solid var(--line); }
+.run-ended > p { margin: 0; max-width: 72ch; }
+.run-ended .open-time-setup { margin: 22px 0 0; padding: 20px 0 0; border-top: 1px solid var(--line); border-bottom: 0; }
+/* Inside the reading column the setup has less room: the preview goes under the choices. */
+.reservoir-reading-column .open-time-columns { grid-template-columns: minmax(0, 1fr); grid-template-areas: "choices" "preview" "start"; }
+.reservoir-reading-column .open-time-preview { position: static; padding: 14px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+.reservoir-reading-column .open-time-start { margin-top: 12px; }
+/* The folded tools under the first screen's card: one rule and one rhythm for all of them. */
+.app-shell .my-reservoir .first-screen-tools > details { margin: 0; padding: 14px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
+.app-shell .my-reservoir .first-screen-tools > details > summary { font-size: 13px; }
+/* The fill slice no longer ends on its own fold; the region after it brings the rule. */
+.reservoir-utility .fill-cross-section { border-bottom: 0; padding-bottom: 8px; }

@@ -1,10 +1,46 @@
-import { useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import ProviderPromptEvidence from './ProviderPromptEvidence';
 import type { MyReservoirController, MyReservoirState } from './myReservoirController';
-import type { SustainedBundleReport } from './myReservoirTypes';
+import type { SustainedBundleReport, SustainedRecoveryEntry } from './myReservoirTypes';
 
 export function SustainedVerification({ report }: { report: SustainedBundleReport }) {
   return <section><dl className="my-reservoir-data"><dt>Format</dt><dd>{report.format}</dd><dt>Verified step / journals</dt><dd>{report.step} / {report.journalCount}</dd><dt>Committed segments</dt><dd>{report.segmentCount}</dd><dt>Bundle bytes</dt><dd>{report.sizeBytes}</dd></dl><details><summary>File checksums</summary><dl className="my-reservoir-data"><dt>Manifest SHA-256</dt><dd className="my-reservoir-hash">{report.manifestSha256}</dd><dt>Checkpoint SHA-256</dt><dd className="my-reservoir-hash">{report.checkpointSha256}</dd></dl><p className="my-reservoir-small">These checksums identify the saved manifest and checkpoint files.</p></details><p>{report.verification}</p>{report.diagnostics.length > 0 && <ul>{report.diagnostics.map((text, index) => <li key={index}>{text}</li>)}</ul>}</section>;
+}
+/** A session id made by this app carries its creation time (`sustained-<epoch ms>-<n>`); any other id gives null. */
+export function savedRunTime(sessionId: string): Date | null {
+  const match = /^sustained-(\d{13})-\d{1,6}$/.exec(sessionId); if (!match) return null;
+  const date = new Date(Number(match[1])); return Number.isNaN(date.getTime()) ? null : date;
+}
+const SAVED_PHASE: Record<string, string> = { ready: 'not started', paused: 'paused', stopped: 'stopped', budgetReached: 'reached its limit', scheduleComplete: 'schedule complete', interrupted: 'interrupted', storageBlocked: 'storage needs attention', attemptBlocked: 'writing needs attention', embeddingBlocked: 'encoding needs attention' };
+/** One saved run in a reader's words: how much it holds and how it was left. */
+export function savedRunLine(entry: SustainedRecoveryEntry): string {
+  const count = entry.journalCount ?? 0, phase = entry.phase === null ? 'unreadable' : SAVED_PHASE[entry.phase] ?? `left ${entry.phase}`;
+  return `${count === 0 ? 'no entries yet' : count === 1 ? '1 entry' : `${count} entries`} · ${phase}`;
+}
+const savedRunName = (entry: SustainedRecoveryEntry) => savedRunTime(entry.sessionId)?.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) ?? entry.sessionId;
+const SAVED_RUNS_SHOWN = 3;
+/**
+ * 0.55.1: the saved runs on this computer, listed as soon as the first screen opens
+ * (reading the list starts no work and no model request). Open verifies a run's saved
+ * history and restores it held. Inspecting or exporting without restoring stays under
+ * "Saved sessions and recovery". Nothing is drawn when there is nothing saved.
+ */
+export function SavedRuns({ state, controller }: { state: MyReservoirState; controller: MyReservoirController }) {
+  const [all, setAll] = useState(false), label = useId(), catalog = state.recovery;
+  useEffect(() => { const now = controller.snapshot(); if (!now.recovery && !now.recoveryBusy && !now.recoveryError) void controller.recovery(); }, [controller]);
+  const readable = catalog?.entries.filter(entry => entry.generation !== null) ?? [], unreadable = (catalog?.entries.length ?? 0) - readable.length;
+  if (!catalog || !catalog.entries.length) return state.recoveryError ? <section className="saved-runs" aria-labelledby={label}><h2 id={label}>Your saved runs</h2><p role="alert" className="my-reservoir-error">{state.recoveryError}</p><div className="my-reservoir-actions"><button disabled={state.recoveryBusy} onClick={() => void controller.recovery()}>Look again</button></div></section> : null;
+  const shown = all ? readable : readable.slice(0, SAVED_RUNS_SHOWN);
+  return <section className="saved-runs" aria-labelledby={label}>
+    <h2 id={label}>Your saved runs <small>{readable.length} on this computer{catalog.complete ? '' : ' shown; more may exist'}</small></h2>
+    <ul>{shown.map(entry => <li key={entry.sessionId}>
+      <div><strong>{savedRunName(entry)}</strong><span>{savedRunLine(entry)}</span></div>
+      <button disabled={state.recoveryBusy || !!state.busy} onClick={() => void controller.open(entry.sessionId)}>Open</button>
+    </li>)}</ul>
+    {state.recoveryError && <p role="alert" className="my-reservoir-error">{state.recoveryError}</p>}
+    <p className="my-reservoir-small">{state.recoveryBusy ? 'Checking the saved history…' : 'Open checks a run’s saved history, then restores it paused. Nothing is sent to a model until you press Resume.'}{unreadable > 0 && ` ${unreadable} more could not be read; see Saved sessions and recovery below.`}{' '}
+      {readable.length > SAVED_RUNS_SHOWN && <button type="button" className="text-button" aria-expanded={all} onClick={() => setAll(!all)}>{all ? `Show the latest ${SAVED_RUNS_SHOWN}` : `Show all ${readable.length}`}</button>}</p>
+  </section>;
 }
 export default function MyReservoirRecovery({ state, controller }: { state: MyReservoirState; controller: MyReservoirController }) {
   const [page, setPage] = useState(0), catalog = state.recovery, recovered = state.recovered;

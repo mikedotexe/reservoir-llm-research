@@ -28,9 +28,10 @@ describe('0.55.0 tidy: the header', () => {
 });
 
 describe('0.55.0 tidy: the session screen', () => {
-  it('leads with the live reservoir surface, open, then the fill', () => {
+  it('leads with the live reservoir surface, then the fill', () => {
     const html = renderToStaticMarkup(<MyReservoirVisuals summary={reservoirSummary({})} frame={reservoirFrame(30)} node={0} onNode={() => {}} pose={DEFAULT_CAMERA} onPose={() => {}} tableOnly/>);
-    expect(html).toContain('<details class="reservoir-state-view" open=""><summary>Reservoir state · 32 coordinates, live</summary>');
+    // 0.55.1: the surface is a plain block under its own heading, no longer a fold.
+    expect(html).toMatch(/<section class="reservoir-state-view" aria-labelledby="[^"]+"><header><div><span class="eyebrow">LIVE STATE · 32 COORDINATES<\/span><h2 id="[^"]+">Reservoir state<\/h2>/);
     expect(html.indexOf('reservoir-state-view')).toBeLessThan(html.indexOf('fill-cross-section'));
   });
   it('shows an open-time session as journal, progression and reservoir, with the tools under one More', async () => {
@@ -44,7 +45,9 @@ describe('0.55.0 tidy: the session screen', () => {
     const more = html.slice(html.indexOf('More · limits, export'));
     expect(more).toContain('Attention memory');
     expect(html.match(/Attention memory · compare a saved experiment/g)).toHaveLength(1);
+    // A session that can still write keeps the setup card under More, where it says why it waits.
     expect(more).toContain('Prepare another session'); expect(more).toContain('Open time');
+    expect(more).toContain('Stop the current session before creating another.');
   });
   it('keeps the exploration panel for a session that can use it', async () => {
     const { controller } = reservoirFixture(); await controller.create(DEFAULT_SUSTAINED_CONFIG); await settle();
