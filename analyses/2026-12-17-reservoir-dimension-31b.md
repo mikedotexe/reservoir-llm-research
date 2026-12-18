@@ -76,3 +76,42 @@ larger reservoir to hear those directions is the next step: today it has 96 unit
 bands of 32 for 18 inputs. The instrument would then need the number of directions and the
 reservoir's size as options, with the default left as it is so that every earlier run
 reads the same. That is not built yet.
+
+## The instrument with the larger dimension (Mike: "yeah this is great")
+
+`native_memory.py ground` takes two options, December 17: `--directions` (how many
+directions between entries the reservoir hears; 16 as built) and `--units` (units in each of
+its three bands; 32 as built). Every later step reads both from the ground file, since the
+readout was fitted on that reservoir, and a ground file made before them reads as 16 and 32.
+A default ground file is written as before (the band size is stored only when it is not 32).
+`--per-arm` grounds on up to that many entries of each arm, spread over its turns, because a
+fit cannot have more directions than entries less one, and `--also DIRECTIONS:UNITS:OUT`
+fits the same reading again at other dimensions into another folder, so both sizes are
+grounded on the very same entries. Tests in `tests/test_native_memory_arm.py` (a stub in
+place of the model).
+
+**The size, fixed now by rule, from the sample.** K is the smallest k of 16, 24, 32, 48, 64,
+96 and 128 at which the 31B's held-out `own: inside` on the Mini's sample reaches 0.75 (the
+12B's at 16, fitted on its 708 entries), or 128 if none does. Each band gets 2K units, the
+ratio the instrument was built with (32 units a band for 16 directions).
+
+**The run on the Mini.** One grounding reading of the sample's arms at `--per-arm 16`,
+fitted at 16 directions and 32 units, and again at K and 2K. Then the 31B's chains at each
+size, 30 turns at strength 0.3 (the morning's), in five arms whose return goes through the
+reservoir or controls for it: `none`, `echo` (the reservoir's echo is what comes back),
+`echo-yoked` (given the echo arm's directions), `choose-near` and `choose-far` (the
+reservoir's slow bands choose which older entry's direction comes back). The 4-bit build,
+under the guard, one MLX process at a time.
+
+**Stated before the grounding runs:**
+
+- **E1 (the readout keeps up).** The held-out R² of the readout's coordinates at K is no more
+  than 0.10 below the one at 16.
+- **E2 (the fresh replies lie more inside).** The share of a fresh reply's own part inside the
+  K directions is at least 0.15 above the share inside 16.
+- **E3 (the echo carries more of the entry).** In the `echo` arm, the cosine of what comes
+  back with the previous entry's own direction is at least 0.05 higher at K than at 16.
+- **E4 (no new looping).** The repetition marker fires in no more than 5 more entries of
+  `echo` at K than at 16.
+- **E5 (recall, a direction to read, no threshold).** How far back `choose-near` and
+  `choose-far` reach at each size.

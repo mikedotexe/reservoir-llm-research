@@ -21,6 +21,9 @@ Subcommands
   check    the instrument against itself: one text by two routes, masks that hide nothing
   ground   read stored entries; save the mean state, the typical norm, the main directions
            between entries, the signals' statistics and the reservoir's trained readout
+           (--directions and --units, December 17, set how many directions the reservoir
+           hears and how large it is; the defaults are the instrument as built, and every
+           later step reads both from the ground file)
   lean     one entry per source entry and strength, written with only the lean (E1)
   fade     one entry, or one answer to a direct question (--ask read | quote), per page
            and condition (E2); --ask words is the question that says where the entry is
@@ -96,6 +99,24 @@ WORDS = ("Before we go on: under \"Earlier you wrote:\" in this message there ma
 QUESTIONS = {"read": ("ask", QUESTION), "quote": ("quote", QUOTE), "words": ("words", WORDS)}
 BANDS = ((32, 0.3), (32, 0.03), (32, 0.003))      # reservoir units and leak: a few tokens, a sentence or two, an entry
 PCS = 16                                          # directions between entries that the reservoir hears and speaks in
+DEFAULT_BANDS, DEFAULT_PCS = BANDS, PCS
+
+
+def set_dimensions(directions=None, units=None):
+    """How many directions the reservoir hears and how many units each of its three bands has
+    (December 17, 2026: Mike, "find a solid, larger dimension for gemma4:31b"). `ground` sets
+    them from --directions and --units; every later step takes them from the ground file it
+    reads (`load_ground`), since the readout was fitted on that reservoir. The defaults, 16 and
+    32, are the instrument as it was built: an earlier ground file reads the same."""
+    global PCS, BANDS
+    if directions is not None:
+        if not 1 <= int(directions) <= 1024:
+            raise SystemExit("--directions must be from 1 to 1024")
+        PCS = int(directions)
+    if units is not None:
+        if not 4 <= int(units) <= 2048:
+            raise SystemExit("--units must be from 4 to 2048")
+        BANDS = tuple((int(units), leak) for _, leak in DEFAULT_BANDS)
 EMA = 200.0                                       # tokens: the running mean the readout is trained to give back
 GROUND_TURNS = (8, 20, 33, 47, 60, 74, 88, 101, 115, 128, 142)
 SOURCE_TURNS = (27, 109)
@@ -303,17 +324,27 @@ def journal_messages(earlier=None, closing=NOTE):
     return [{"role": "system", "content": CONTRACT}, {"role": "user", "content": user}]
 
 
-def corpus(root, turns):
+def corpus(root, turns, per_arm=None):
     """Stored entries of the December 15 12B arms at the given turns; the digit-fed arms,
-    whose entries are a line or two, are left out."""
+    whose entries are a line or two, are left out. With per_arm (December 17), up to that
+    many entries of 90 words or more from each arm, spread evenly over its turns, in place of
+    the fixed turns: a fit of many directions needs more entries than the fixed turns give."""
     out = []
     for name in sorted(os.listdir(root)):
         path = os.path.join(root, name, "entries.jsonl")
         if not os.path.exists(path) or "noise" in name or "zeros" in name:
             continue
-        by_turn = {r["turn"]: r for r in read_rows(path)}
+        rows = read_rows(path)
+        by_turn = {r["turn"]: r for r in rows}
         short = name.replace("open-time-", "").replace("-gemma4-12b", "")
-        for turn in turns:
+        if per_arm:
+            long = sorted((r for r in rows if isinstance(r.get("reply"), str) and len(r["reply"].split()) >= 90),
+                          key=lambda r: r["turn"])
+            step = max(1.0, len(long) / per_arm)
+            chosen = [long[int(i * step)]["turn"] for i in range(min(per_arm, len(long)))]
+        else:
+            chosen = turns
+        for turn in chosen:
             r = by_turn.get(turn)
             if r and len(r["reply"].split()) >= 90:
                 out.append({"id": f"{short}:{turn}", "arm": name, "turn": turn, "text": r["reply"].strip()})
@@ -383,10 +414,15 @@ def lean_vector(g, d, strength):
 
 
 def load_ground(path):
+    """A ground file, and the dimensions it was made with: its directions are the rows of `pcs`,
+    and its band size is `band_units` (kept only when it is not the default 32)."""
     if not os.path.exists(path):
         raise SystemExit(f"{path} is missing; run `ground` first")
     with np.load(path) as z:
-        return {k: (z[k] if z[k].ndim else float(z[k])) for k in z.files}
+        g = {k: (z[k] if z[k].ndim else float(z[k])) for k in z.files}
+    set_dimensions(int(g["pcs"].shape[0]) if "pcs" in g else DEFAULT_PCS,
+                   int(g["band_units"]) if "band_units" in g else DEFAULT_BANDS[0][0])
+    return g
 
 
 # ---------------------------------------------------------------- the model
@@ -712,9 +748,12 @@ def check(a):
 # ---------------------------------------------------------------- ground
 
 def ground(a):
+    set_dimensions(a.directions, a.units)
     env = load_model(a.model, a.layer)
     os.makedirs(a.out, exist_ok=True)
-    entries = corpus(a.corpus, GROUND_TURNS)
+    entries = corpus(a.corpus, GROUND_TURNS, a.per_arm)
+    if len(entries) <= PCS:
+        raise SystemExit(f"{len(entries)} grounding entries cannot give {PCS} directions; give more (--per-arm) or fewer")
     print(f"reading {len(entries)} stored entries at layer {a.layer}", flush=True)
     read = []
     for i, e in enumerate(entries):
@@ -722,10 +761,26 @@ def ground(a):
         read.append(read_entry(env, e["text"]))
         if (i + 1) % 10 == 0:
             print(f"  {i + 1} read", flush=True)
+    fit_ground(a, env, entries, read, a.out)
+    for spec in a.also:
+        # the same entries, read once, fitted again at other dimensions into a folder of their own
+        directions, units, out = spec.split(":", 2)
+        set_dimensions(int(directions), int(units))
+        if len(entries) <= PCS:
+            raise SystemExit(f"{len(entries)} grounding entries cannot give {PCS} directions")
+        os.makedirs(out, exist_ok=True)
+        print(f"fitting again: {PCS} directions, {BANDS[0][0]} units a band, into {out}", flush=True)
+        fit_ground(a, env, entries, read, out)
+
+
+def fit_ground(a, env, entries, read, out):
+    """Everything `ground` saves, fitted from entries already read, at the dimensions now set."""
     means = np.stack([r["states"].mean(axis=0) for r in read])
     mu = means.mean(axis=0)
     nu = float(np.mean(np.concatenate([np.linalg.norm(r["states"], axis=1) for r in read])))
     _, s, vt = np.linalg.svd(means - mu, full_matrices=False)
+    if vt.shape[0] < PCS:
+        raise SystemExit(f"{len(means)} entries of width {means.shape[1]} give at most {vt.shape[0]} directions, not {PCS}")
     pcs = vt[:PCS]
     explained = float((s[:PCS] ** 2).sum() / (s ** 2).sum())
     coords = np.concatenate([(r["states"] - mu) @ pcs.T for r in read])
@@ -769,7 +824,9 @@ def ground(a):
     off = cosines[~np.eye(len(dirs), dtype=bool)]
     same_arm = [cosines[i, j] for i in range(len(dirs)) for j in range(len(dirs)) if i != j and entries[i]["arm"] == entries[j]["arm"]]
     other_arm = [cosines[i, j] for i in range(len(dirs)) for j in range(len(dirs)) if entries[i]["arm"] != entries[j]["arm"]]
-    np.savez(os.path.join(a.out, "ground.npz"), **g)
+    if BANDS != DEFAULT_BANDS:
+        g["band_units"] = BANDS[0][0]                # kept only when not the default, so a default file is as before
+    np.savez(os.path.join(out, "ground.npz"), **g)
     meta = {"format": FORMAT, "model": a.model, "layer": a.layer, "width": int(mu.shape[0]), "created_at": now(),
             "entries": [{"id": e["id"], "sha256": sha(e["text"]), "tokens": r["tokens"]} for e, r in zip(entries, read)],
             "tokens": int(len(hes)), "nu": round(nu, 2), "directions": PCS,
@@ -787,11 +844,11 @@ def ground(a):
                           "held_out_r2_coordinates_min": round(float(r2[:PCS].min()), 3),
                           "held_out_r2_hesitation": round(float(r2[PCS]), 3),
                           "echo_cosine_with_entry_direction_mean": round(float(np.mean(echoes)), 3)}}
-    saved = os.path.join(os.path.dirname(a.out.rstrip("/")), "inject-12b", "vectors.safetensors")
+    saved = os.path.join(os.path.dirname(out.rstrip("/")), "inject-12b", "vectors.safetensors")
     if a.vectors or os.path.exists(saved):
         other = float(env.mx.load(a.vectors or saved)["layer_norm"][a.layer].item())
         meta["nu_over_injection_layer_norm"] = round(nu / other, 3)
-    with open(os.path.join(a.out, "ground.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(out, "ground.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=1)
     for k, v in meta.items():
         if k != "entries":
@@ -1169,7 +1226,7 @@ def fresh_centre(env, g, a):
              "cosine_between_replies_from_their_own_mean": round(pairs(np.stack([unit(m) for m in specific])), 4),
              "centre_shift_over_nu": round(float(np.linalg.norm(mu - g["mu"])) / float(g["nu"]), 4),
              "reply_from_own_centre_over_nu": round(float(np.mean(np.linalg.norm(specific, axis=1))) / float(g["nu"]), 4),
-             "share_of_a_reply_inside_the_16_directions": round(float(np.mean(
+             f"share_of_a_reply_inside_the_{PCS}_directions": round(float(np.mean(
                  np.linalg.norm(specific @ g["pcs"].T, axis=1) / np.linalg.norm(specific, axis=1))), 4),
              "settled_mean": round(float(settled.mean()), 4), "settled_sd": round(float(settled.std(ddof=1)), 4),
              "written_at": now()}
@@ -1297,6 +1354,14 @@ def main():
     s.set_defaults(run=check, max_tokens=40)
     s = common("ground", "mean state, norm, directions, statistics and the reservoir's readout", needs_ground=False)
     s.add_argument("--ridge", type=float, default=1.0)
+    s.add_argument("--directions", type=int, default=DEFAULT_PCS,
+                   help="directions between entries the reservoir hears (default 16, as built); every later step takes it from ground.npz")
+    s.add_argument("--units", type=int, default=DEFAULT_BANDS[0][0],
+                   help="units in each of the reservoir's three bands (default 32, as built); kept in ground.npz when not 32")
+    s.add_argument("--per-arm", type=int, default=None,
+                   help="up to this many entries from each arm, spread over its turns, in place of the fixed grounding turns")
+    s.add_argument("--also", nargs="*", default=[],
+                   help="DIRECTIONS:UNITS:OUT; fit again from the same reading at these dimensions into OUT (one reading, two grounds)")
     s.add_argument("--vectors", help="vectors.safetensors of inject_thought.py, to report the two norms' ratio")
     s.set_defaults(run=ground)
     s = common("lean", "E1: entries written with only a lean")

@@ -1,6 +1,8 @@
 """The parts of research/arms/native_memory.py that need no model: text handling, the
 conditions, which entries may be recalled, and the reservoir's fading memory."""
+import contextlib
 import importlib.util
+import io
 import os
 import sys
 import unittest
@@ -355,6 +357,125 @@ class DepthWithAStubModel(unittest.TestCase):
             with self.assertRaises(SystemExit):                           # a layer the stored grounding lacks is refused
                 self.run_depth(out, [7, 25], again)
 
+
+
+class Dimensions(unittest.TestCase):
+    """December 17: the number of directions and the size of the reservoir's bands are options of
+    `ground`, read back from the ground file by every later step; the defaults are as built."""
+
+    def tearDown(self):
+        nm.set_dimensions(nm.DEFAULT_PCS, nm.DEFAULT_BANDS[0][0])
+
+    def test_the_defaults_are_the_instrument_as_built(self):
+        self.assertEqual(nm.PCS, 16)
+        self.assertEqual(nm.BANDS, ((32, 0.3), (32, 0.03), (32, 0.003)))
+        self.assertEqual((nm.DEFAULT_PCS, nm.DEFAULT_BANDS), (nm.PCS, nm.BANDS))
+
+    def test_set_dimensions_sizes_the_reservoir_and_keeps_the_leaks(self):
+        nm.set_dimensions(64, 128)
+        self.assertEqual(nm.PCS, 64)
+        self.assertEqual(nm.BANDS, ((128, 0.3), (128, 0.03), (128, 0.003)))
+        r = nm.Reservoir(nm.PCS + 2)
+        self.assertEqual(r.w.shape, (384, 384))
+        self.assertEqual(r.w_in.shape, (384, 66))
+        self.assertEqual(nm.slow(r.x).shape[0], 256)
+        x = r.step(nm.np.ones(66))
+        self.assertEqual(x.shape, (384,))
+        with self.assertRaises(SystemExit):
+            nm.set_dimensions(0)
+        with self.assertRaises(SystemExit):
+            nm.set_dimensions(None, 2)
+
+    def test_a_ground_file_carries_its_dimensions_and_an_old_one_reads_as_before(self):
+        import tempfile
+        np = nm.np
+        with tempfile.TemporaryDirectory() as d:
+            base = {"mu": np.zeros(12, dtype=np.float32), "nu": 1.0, "pc_sd": np.ones(8), "hes_mean": 0.0, "hes_sd": 1.0,
+                    "sur_mean": 0.0, "sur_sd": 1.0}
+            np.savez(os.path.join(d, "wide.npz"), pcs=np.eye(8, 12, dtype=np.float32), band_units=40, **base)
+            g = nm.load_ground(os.path.join(d, "wide.npz"))
+            self.assertEqual((nm.PCS, nm.BANDS[0][0], nm.BANDS[2]), (8, 40, (40, 0.003)))
+            self.assertEqual(float(g["band_units"]), 40.0)
+            np.savez(os.path.join(d, "old.npz"), pcs=np.eye(16, 20, dtype=np.float32), **dict(base, mu=np.zeros(20, dtype=np.float32), pc_sd=np.ones(16)))
+            nm.load_ground(os.path.join(d, "old.npz"))
+            self.assertEqual((nm.PCS, nm.BANDS), (16, ((32, 0.3), (32, 0.03), (32, 0.003))))
+
+    def test_per_arm_spreads_entries_over_an_arms_turns_and_the_default_keeps_the_fixed_turns(self):
+        import json
+        import tempfile
+        long = " ".join(["word"] * 95)
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "open-time-a-gemma4-12b"))
+            os.makedirs(os.path.join(d, "open-time-noise-gemma4-12b"))
+            with open(os.path.join(d, "open-time-a-gemma4-12b", "entries.jsonl"), "w") as f:
+                for t in range(1, 41):
+                    f.write(json.dumps({"turn": t, "reply": long if t != 5 else "short"}) + "\n")
+            with open(os.path.join(d, "open-time-noise-gemma4-12b", "entries.jsonl"), "w") as f:
+                f.write(json.dumps({"turn": 8, "reply": long}) + "\n")
+            fixed = nm.corpus(d, nm.GROUND_TURNS)
+            self.assertEqual([e["turn"] for e in fixed], [8, 20, 33])
+            spread = nm.corpus(d, nm.GROUND_TURNS, per_arm=6)
+            self.assertEqual(len(spread), 6)
+            self.assertNotIn(5, [e["turn"] for e in spread])
+            self.assertEqual({e["arm"] for e in spread}, {"open-time-a-gemma4-12b"})
+            self.assertEqual(len(nm.corpus(d, nm.GROUND_TURNS, per_arm=100)), 39)
+
+
+class GroundAtTwoSizes(unittest.TestCase):
+    """One reading of the grounding entries, fitted at the default size and again at another
+    (--also), with a stub in place of the model."""
+
+    def test_one_reading_gives_two_ground_files_and_the_default_one_is_as_before(self):
+        import argparse
+        import json
+        import tempfile
+        np = nm.np
+        rng = np.random.default_rng(3)
+        width = 48
+        saved = (nm.load_model, nm.read_entry, nm.prepared, nm.corpus)
+        texts = [f"entry {i}" for i in range(40)]
+
+        def read_entry(env, text):
+            i = texts.index(text)
+            n = 60 + i % 7
+            base = rng.normal(size=width) * 3
+            return {"states": (base + rng.normal(size=(n, width))).astype(np.float32),
+                    "hesitation": list(rng.random(n)), "surprise": list(rng.random(n) * 4), "tokens": n}
+
+        try:
+            nm.load_model = lambda name, layer=34: argparse.Namespace(layer=layer)
+            nm.read_entry = read_entry
+            nm.prepared = lambda env, text, max_tokens: text
+            nm.corpus = lambda root, turns, per_arm=None: [{"id": f"a{i % 4}:{i}", "arm": f"a{i % 4}", "turn": i, "text": t}
+                                                         for i, t in enumerate(texts)]
+            with tempfile.TemporaryDirectory() as d:
+                a = argparse.Namespace(model="stub", layer=34, seed=7, max_tokens=300, corpus=d, out=os.path.join(d, "g16"),
+                                       ridge=1.0, vectors=None, directions=16, units=32, per_arm=None,
+                                       also=[f"30:48:{os.path.join(d, 'g30')}"])
+                with contextlib.redirect_stdout(io.StringIO()):
+                    nm.ground(a)
+                g16 = nm.load_ground(os.path.join(d, "g16", "ground.npz"))
+                self.assertEqual((nm.PCS, nm.BANDS[0][0]), (16, 32))
+                self.assertNotIn("band_units", g16)
+                self.assertEqual(g16["pcs"].shape, (16, width))
+                self.assertEqual(g16["w_out"].shape, (17, 97))
+                g30 = nm.load_ground(os.path.join(d, "g30", "ground.npz"))
+                self.assertEqual((nm.PCS, nm.BANDS[0][0]), (30, 48))
+                self.assertEqual(g30["pcs"].shape, (30, width))
+                self.assertEqual(g30["w_out"].shape, (31, 145))
+                # the same reading: the first 16 directions agree, up to sign, and the centre is one
+                self.assertTrue(np.allclose(np.abs(np.sum(g16["pcs"] * g30["pcs"][:16], axis=1)), 1, atol=1e-4))
+                self.assertTrue(np.array_equal(g16["mu"], g30["mu"]))
+                with open(os.path.join(d, "g30", "ground.json")) as f:
+                    meta = json.load(f)
+                self.assertEqual((meta["directions"], meta["reservoir"]["units"], meta["reservoir"]["inputs"]), (30, 144, 32))
+                # too few entries for the directions asked: refused before any reading
+                a.directions, a.also = 40, []
+                with self.assertRaises(SystemExit), contextlib.redirect_stdout(io.StringIO()):
+                    nm.ground(a)
+        finally:
+            nm.load_model, nm.read_entry, nm.prepared, nm.corpus = saved
+            nm.set_dimensions(nm.DEFAULT_PCS, nm.DEFAULT_BANDS[0][0])
 
 if __name__ == "__main__":
     unittest.main()
