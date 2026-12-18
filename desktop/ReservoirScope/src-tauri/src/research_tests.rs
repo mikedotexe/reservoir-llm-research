@@ -7,6 +7,24 @@ fn setup() -> (tempfile::TempDir, ResearchService) {
     let s = ResearchService::new(dir.path().to_owned(), primary).unwrap();
     (dir, s)
 }
+/// Opens the service again on the same folder. An operation's thread holds the previous
+/// service, and with it the folder's ownership lock, for a moment after the operation reads
+/// "completed", so a slow host can still find the old lock held: wait for it, and only for it.
+fn reopen(dir: &std::path::Path) -> ResearchService {
+    let until = Instant::now() + Duration::from_secs(30);
+    loop {
+        match ResearchService::new(
+            dir.to_owned(),
+            SustainedState::new(dir.join("sustained-v1")),
+        ) {
+            Ok(service) => return service,
+            Err(e) if e.category == "conflict" && Instant::now() < until => {
+                std::thread::sleep(Duration::from_millis(20))
+            }
+            Err(e) => panic!("the research service did not reopen: {e:?}"),
+        }
+    }
+}
 fn wait(s: &ResearchService, id: &str) -> Operation {
     // Copied scans and exact export replay may share CPU with the full host suite.
     let until = Instant::now() + Duration::from_secs(90);
@@ -175,8 +193,7 @@ fn idempotency_conflicts_and_restart_do_not_dispatch() {
     assert_eq!(result.status, "completed");
     let run = result.result.unwrap()["runId"].as_str().unwrap().to_owned();
     drop(s);
-    let primary = SustainedState::new(dir.path().join("sustained-v1"));
-    let restored = ResearchService::new(dir.path().to_owned(), primary).unwrap();
+    let restored = reopen(dir.path());
     assert_eq!(restored.run(&run).unwrap()["phase"], "retained");
     assert_eq!(restored.run(&run).unwrap()["step"], 0);
     assert_eq!(restored.operations().unwrap().len(), 1);
@@ -288,11 +305,7 @@ fn cancelling_scheduled_work_and_restart_never_dispatches_it() {
     s.0.closing.store(true, Ordering::SeqCst);
     assert_eq!(wait(&s, &op.id).status, "needsAttention");
     drop(s);
-    let restored = ResearchService::new(
-        dir.path().into(),
-        SustainedState::new(dir.path().join("sustained-v1")),
-    )
-    .unwrap();
+    let restored = reopen(dir.path());
     assert_eq!(restored.run(&run).unwrap()["step"], 0);
     assert_eq!(restored.operation(&op.id).unwrap().status, "needsAttention");
 }
@@ -323,11 +336,7 @@ fn effective_limits_survive_changes_cloning_and_retained_reads() {
     assert_eq!(cloned["configuration"]["leak"], 0.4);
     assert_eq!(cloned["step"], 0);
     drop(s);
-    let restored = ResearchService::new(
-        dir.path().into(),
-        SustainedState::new(dir.path().join("sustained-v1")),
-    )
-    .unwrap();
+    let restored = reopen(dir.path());
     assert_eq!(
         restored.settings(&run).unwrap()["effective"]["maximumSteps"],
         120
@@ -361,11 +370,7 @@ fn validation_is_read_only_for_retained_runs_and_returns_all_shape_issues() {
         .unwrap()
         .to_owned();
     drop(s);
-    let s = ResearchService::new(
-        dir.path().to_owned(),
-        SustainedState::new(dir.path().join("sustained-v1")),
-    )
-    .unwrap();
+    let s = reopen(dir.path());
     let before = s.run(&run).unwrap();
     let operations = s.operations().unwrap().len();
     assert_eq!(before["phase"], "retained");
