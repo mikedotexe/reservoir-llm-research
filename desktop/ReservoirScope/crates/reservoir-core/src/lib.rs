@@ -3,6 +3,7 @@
 pub mod actions;
 pub mod activation;
 pub mod attention_memory;
+pub mod beneath;
 pub mod cases;
 pub mod codec;
 pub mod comparison;
