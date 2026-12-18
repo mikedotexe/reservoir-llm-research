@@ -226,3 +226,34 @@ From `desktop/ReservoirScope`, with
     script is still to be written, **before** reading: correlations at lags 0 to 2 and coherence at
     the tide's period, own tide against placebo.
   - To stop either run, put a `STOP` file in its `--out` folder.
+
+## Update, 15:30 on December 18: where every run went
+
+- **The laptop.** It swapped for an hour: the other agent's `subverbal_linear_algebra_experiments.py`
+  (about 27 GB) was running unseen beside the first two-writer attempt. That attempt was stopped
+  with no entries written. Both runners now also wait for anything run from
+  `oscillatory-reservoirs/probes/` and for the writer server.
+- **volya.**
+  - **Freed on Mike's word.** He had its long-running jobs stopped. Our waiting
+    `run-next.sh` was stopped too; its job, `run-dimension.sh`, now runs at the end of the new
+    chain.
+  - **What runs there,** in `~/.cache/reservoir-research/beneath-20261218/` (`chain.sh`, logging to
+    `chain.log`, with copies of the committed trees as of `4d48936` and `8613878`), one after
+    another:
+    1. The writer server (`desktop/ReservoirScope/layer_writer/ollama_beneath.py`).
+    2. The tide run, 240 turns, records in `out/subverbal-tide/`.
+    3. The 31B dimension job.
+- **The in-app test.** The laptop's `app-test.sh` tunnels volya's port 11435 to the laptop and runs
+  the app's own headless Open time runner: 6 entries, standing text on, both returns, words
+  missing after turn 4. The app's records are in `research/outputs/app-beneath-2026-12-18/`; the
+  writer's reservoir records are on volya in `out/app-beneath-records/`.
+- **The two writers.** Now on the laptop, in `research/outputs/two-writers-2026-12-18b/`. They
+  start when the other agent's run ends.
+- **Reports, written automatically** by `reporter.sh` into
+  `research/outputs/beneath-chain-2026-12-18/reports/`:
+  - `1-app-test.md`;
+  - `2-two-writers.md` and its excerpts;
+  - `3-tide-excerpts-turn-N.md` every 60 turns, then `3-tide.md` and its final excerpts.
+- **The scripts behind them,** committed before any reading:
+  - `probes/tide_reading.py` (`8033289`, on `subverbal-controls`);
+  - `probes/run_excerpts.py` (`4a89a82`, on `beneath-the-words`).
