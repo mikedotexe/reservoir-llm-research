@@ -1,0 +1,145 @@
+# Handoff, December 18: "beneath the words" and the two sub-verbal studies
+
+This is for the agent who picks this work up next: agy, or Claude in a later session. Mike asked
+for the work to be left in a solid place this evening. It is a draft written mid-afternoon and
+updated as results land. The plan Mike approved is `desktop/ReservoirScope/PLAN-0.58.0.md`; read
+it first.
+
+Laptop apparatus only. Nothing here is evidence about Astrid or Minime, and nothing here touches
+their systems.
+
+## Where everything is
+
+| what | where | state |
+|---|---|---|
+| The build (0.58.0) | branch `beneath-the-words`, worktree `../reservoir-llm-research-open-time` | local commits, not pushed |
+| The controls study | branch `subverbal-controls`, worktree `../reservoir-llm-research-subverbal`, from agy's `6c1c088` | local commits, not pushed |
+| agy's own work | branch `oscillatory-reservoirs`, worktree `.research/oscillatory-reservoirs` | untouched by this work |
+| `main` on GitHub | `7bbac28` | the only push today besides `091fa15`: a test-only CI fix (below) |
+| Private records | `research/outputs/` in the main checkout (ignored) | `subverbal-controls-2026-12-18/`, `two-writers-2026-12-18/` |
+
+Pushing is Mike's decision, for named refs only (`git push origin main`, never `--all`). The
+main checkout is on `main`; branch before committing there.
+
+## Done
+
+- **B0, CI on `main`.**
+  - **The failure.** Run 50371686431 on `091fa15` failed one Linux test,
+    `research_service::tests::effective_limits_survive_changes_cloning_and_retained_reads`:
+    "Another process owns this research data directory".
+  - **The race.** An operation's thread holds the previous service, and its `flock`, for a moment
+    after the operation reads "completed". It predates today's work.
+  - **The fix,** in `src-tauri/src/research_tests.rs`, test-only: a `reopen` helper that retries
+    while the error is a conflict, used at four reopen sites. Pushed as `7bbac28`.
+  - **Outcome of the unchanged rerun and of the fix's CI:** (to fill in).
+- **B2, first half** (`7acad78`): the six reservoirs in the core.
+  - `crates/reservoir-core/src/beneath.rs` ports agy's bridge: mechanism A's fatigue, the
+    isolated and coupled substrates, the vessels, the push and the ripple.
+    - Noise is SplitMix64 through Box–Muller.
+    - The six weights use shipped critical gains, checked against nalgebra to 1e-12.
+  - `research/arms/beneath_reference.py` is its Python twin.
+  - `probes/beneath_parity_fixture.py` writes `tests/fixtures/beneath-parity.json`, and
+    `tests/beneath_parity.rs` replays it:
+    - from set starts: largest difference 3.6e-15 (always run, about 14 s);
+    - from the core's own 1200-step preparation: 1.4e-14 (`--ignored`, about 2 minutes in a
+      debug build).
+  - The reservoirs shrink last-bit differences instead of amplifying them.
+  - A resumed bridge continues exactly.
+- **B1, the controls:** writing since 12:19; see "Results" below when read.
+- **Two writers in one room** (`885b664`). Mike asked for it: "let's go ahead with it or queue it
+  up, this is so cool".
+  - The runner is `probes/two_writers_one_room.py` and the reading `probes/two_writers_reading.py`.
+  - It was dry-run end to end against a stand-in for the model.
+  - **Found before any model run:** two copies of the same six reservoirs keep a fixed phase
+    offset whether joined or not, so a room could not be told from apart. With writer B's
+    reservoirs 6% faster, apart sets drift and a room pulls them toward lock: phase locking
+    0.54 and 0.76 apart, 0.77 and 0.91 in a room (reservoirs only, two replicate pairs). The run
+    uses that detuning.
+- **The app's locked runtime, replicated.** A scratch environment holds the same CPython 3.12.13
+  and the 34 hash-locked wheels from `activation_setup_bundle/activation-wheels.lock`: mlx 0.32.4,
+  mlx-lm 0.31.3 (which includes `gemma4.py`), transformers 5.3.0. A smoke test runs our
+  instrument's Gemma 4 hook, push and clean read under it: (result to fill in).
+
+## Next, in order
+
+1. **Read the controls** with `probes/subverbal_controls_reading.py` (branch
+   `subverbal-controls`). Predictions are in `analyses/2026-12-18-subverbal-controls.md`,
+   committed before the run.
+   - Seed 20260909's first three arms reproduce agy's chains, so they were known in advance.
+   - The new information is the other two seeds, the placebo strengths and the foreign arm.
+2. **Run the two writers**, about 80 minutes on the 12B. Predictions are written before the
+   launch.
+3. **B2, second half.** A `beneath` field on the sustained configuration: the reservoirs'
+   settings, the source (own / another session / none) and the layers. It is omitted when off,
+   so existing hashes stay unchanged. Also the bridge state in the session checkpoint (cov is
+   6×64×64 and the vessels 6×width, so consider a side file with its hash in the checkpoint),
+   and replay that recomputes each push.
+4. **B3, the layer writer.** A sibling of `activation_worker/` (which stays untouched, because it
+   is qualified):
+   - **Package and protocol:** a package `layer_writer/` speaking `reservoir-layer-writer/1`, with
+     the commands `inspect`, `initialize`, `write` (with an optional push), `read` (clean means at
+     layers 25 and 34, plus the 18-number token trace), `cancel` and `shutdown`.
+   - **Code to reuse:** the Gemma 4 hook and signals from `research/arms/native_memory.py`
+     (`load_model`, `write`, `read_ids`, `inputs`, `signals`).
+   - **Model and grounding:** a manifest for `mlx-community/gemma-4-12B-it-bf16`, plus a grounding
+     resource of about 300 KB:
+     - the centres at layers 25 and 34 and ν₂₅ (264.549), from agy's first run's
+       `centres_25_34.npz`;
+     - the 16 directions and the signal statistics, from
+       `research/outputs/lossy-memory-2026-12-16/native-12b/ground.npz`.
+   - **Setup:** extend `activation_setup/driver.py` to install it, asking first and stating the
+     22 GB download.
+5. **B4, host.**
+   - `LanguageKind::LayerWriter` in `crates/reservoir-core/src/stage.rs`.
+   - Dispatch in the provider closure in `src-tauri/src/sustained.rs`.
+   - An optional push in `Sampling` and an optional layer receipt in `LanguageResponse`.
+   - The reading hook after each entry, shaped like the embedder hook.
+   - The session holds the GPU (`execution_admission.rs`) and owns its worker.
+   - Research API and arm runner support.
+6. **B5, screen.**
+   - The card switch and install flow.
+   - A Six reservoirs panel: six fills over the 155 steps between entries, how in step they are,
+     the push, and which older entries it is made of.
+   - A Beneath column in Progression.
+   - The update channel sending each turn's step history once.
+   - **Mike's layout** (December 18): a three-part view like the Claude app. Left, a sidebar of
+     entries. Middle, the current content (reservoir surface, Six reservoirs, Progression).
+     Right, a large reader that can be closed, showing the selected entry or, with "follow live",
+     entries as they arrive.
+7. **B6.** Real 14-entry runs in the app (beneath on and coupled, on and isolated, off), the same
+   specification through the twin, then `RELEASE-0.58.0.md`, STATUS, GETTING-STARTED, the board
+   card and a log entry.
+
+## How to check
+
+From `desktop/ReservoirScope`, with
+`CARGO_TARGET_DIR=<main checkout>/desktop/ReservoirScope/target` so the build is shared:
+
+- `cargo test --locked -p reservoir-core --test beneath_parity`, adding `-- --include-ignored`
+  for the full run.
+- `cargo test --locked -p reservoir-core` and `cargo test --locked -p reservoir-scope-desktop`:
+  the CI runs these per crate.
+- `npm test` and `npm run build`.
+- The Python suite at the CI's own version: Python 3.12 with numpy 2.2.6 (a CPython 3.12.13 is
+  bundled in `activation_setup_bundle/assets/`), `python -m unittest discover -s tests -p 'test_*.py'`.
+- **After changing the twin:** `probes/beneath_parity_fixture.py`, then `cmp` the fixture. Any
+  change in output means the core must change with it.
+
+## Working rules this line keeps
+
+- **One model process at a time on the laptop GPU.** Both runners wait while
+  `subverbal_reservoir_journal.py`, `subverbal_controls.py`, `native_memory.py`,
+  `journal_notes.py` or `fork_chain.py` is running.
+- **Before running, and before reading:** state predictions and commit them before a run; write
+  the reading script before reading.
+- **Numbers:** every number comes from a script, with its n.
+- **What models read:** no words for an inner life (conscious, aware, soul, and their
+  neighbours) in any text a model reads. Labels for people stay plain.
+- **Before any commit or push:** scan the staged diff for private names. The pattern is kept
+  in the agents' private notes, not in the repository; ask Mike for it if you lack it.
+- **Other agents' worktrees:** never edit one; read a branch with `git show`, or run it from a
+  `git archive` copy.
+
+## Results
+
+(Filled in as they land.)
