@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import MyReservoir, { runEnded, startFromCard } from './MyReservoir';
 import MyReservoirJournals from './MyReservoirJournals';
 import MyReservoirVisuals from './MyReservoirVisuals';
-import MyReservoirRecovery, { SavedRuns, savedRunLine, savedRunTime } from './MyReservoirRecovery';
+import MyReservoirRecovery, { formatSavedRunDate, SavedRuns, savedRunLine, savedRunTime } from './MyReservoirRecovery';
 import OpenTimeSetup from './OpenTimeSetup';
 import FillCrossSection from './FillCrossSection';
 import { DEFAULT_OPEN_TIME, openTimeChoicesOf, openTimeConfig, openTimeSentNote, type OpenTimeChoices } from './openTime';
@@ -55,7 +55,7 @@ describe('fewer folds: the first screen', () => {
     const html = text(renderToStaticMarkup(<OpenTimeSetup disabled={false} initial={choices} startNote="Closes the finished run first." onStart={() => {}}/>));
     expect(html).toContain('value="gemma4:12b"'); expect(html).toContain('value="6"'); expect(html).toContain('value="2"');
     expect(html).toContain('Closes the finished run first.');
-    expect(html).toMatch(/<button type="button" class="primary-button">Create and start<\/button>/);
+    expect(html).toMatch(/<button type="button" class="primary-button">Start<\/button>/);
     // A reason it cannot start still comes first.
     expect(text(renderToStaticMarkup(<OpenTimeSetup disabled={false} initial={choices} blocked="Stop the current session before creating another." startNote="Closes the finished run first." onStart={() => {}}/>))).not.toContain('Closes the finished run first.');
   });
@@ -81,6 +81,8 @@ describe('fewer folds: the first screen', () => {
   });
   it('reads a run’s time from its id and never guesses one', () => {
     expect(savedRunTime('sustained-1797543906716-1')?.toISOString()).toBe('2026-12-17T21:45:06.716Z');
+    expect(formatSavedRunDate(new Date(2027, 11, 19, 18, 43, 0))).toBe('12/19/2027 at 6:43 pm');
+    expect(formatSavedRunDate(new Date(2026, 0, 5, 9, 4, 0))).toBe('1/5/2026 at 9:04 am');
     for (const id of ['personal-1', 'sustained-17975439067-1', 'sustained-1797543906716', 'x-sustained-1797543906716-1']) expect(savedRunTime(id)).toBeNull();
     expect(savedRunLine(saved(0, { phase: 'somethingNew', journalCount: 2 }))).toBe('2 entries · left somethingNew');
     expect(savedRunLine(saved(0, { journalCount: 0, phase: 'ready' }))).toBe('no entries yet · not started');

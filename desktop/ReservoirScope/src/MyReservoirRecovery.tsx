@@ -17,7 +17,20 @@ export function savedRunLine(entry: SustainedRecoveryEntry): string {
   const count = entry.journalCount ?? 0, phase = entry.phase === null ? 'unreadable' : SAVED_PHASE[entry.phase] ?? `left ${entry.phase}`;
   return `${count === 0 ? 'no entries yet' : count === 1 ? '1 entry' : `${count} entries`} · ${phase}`;
 }
-const savedRunName = (entry: SustainedRecoveryEntry) => savedRunTime(entry.sessionId)?.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) ?? entry.sessionId;
+export function formatSavedRunDate(date: Date): string {
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  const year = date.getFullYear();
+  const h24 = date.getHours();
+  const hour = h24 % 12 || 12;
+  const minute = String(date.getMinutes()).padStart(2, '0');
+  const ampm = h24 >= 12 ? 'pm' : 'am';
+  return `${month}/${day}/${year} at ${hour}:${minute} ${ampm}`;
+}
+const savedRunName = (entry: SustainedRecoveryEntry) => {
+  const time = savedRunTime(entry.sessionId);
+  return time ? formatSavedRunDate(time) : entry.sessionId;
+};
 const SAVED_RUNS_SHOWN = 3;
 /**
  * 0.55.1: the saved runs on this computer, listed as soon as the first screen opens

@@ -19,7 +19,7 @@
 .app-shell :is(button, input, select, textarea) { border-radius: 3px; }
 .app-shell button { color: #dbe6f6; background: #142138; border-color: #344762; }
 .app-shell button:hover:not(:disabled) { background: #1c2e49; border-color: #6888b5; }
-.app-shell button.primary-button { color: #0b1830; background: var(--accent); border-color: var(--accent); }
+.app-shell button.primary-button { color: #0b1830; background: var(--accent); border-color: var(--accent); justify-content: center; text-align: center; }
 .app-shell button.primary-button:hover:not(:disabled) { background: var(--accent-bright); border-color: var(--accent-bright); }
 .app-shell :is(button, a, summary, select, input, textarea, canvas, pre[tabindex="0"]):focus-visible { outline-color: var(--accent); }
 .app-shell input { accent-color: var(--accent); }

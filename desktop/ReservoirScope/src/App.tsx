@@ -14,10 +14,10 @@ import MyReservoir, { SustainedClosePanel } from './MyReservoir';
 import DesktopDiagnostics from './DesktopDiagnostics';
 import StudyWalkthrough from './StudyWalkthrough';
 
-const workspaces = ['Study', 'Research runs', 'My reservoir', 'Guided tour', 'Experiments', 'Research cases', 'Geometry bookmarks', 'Observatory'] as const;
+const workspaces = ['Study', 'Research runs', 'Reservoir', 'Guided tour', 'Experiments', 'Research cases', 'Geometry bookmarks', 'Observatory'] as const;
 type Workspace = typeof workspaces[number];
 // 0.55.0: three workspaces stand in the header; the others are one step away under More.
-const PRIMARY_WORKSPACES: Workspace[] = ['My reservoir', 'Guided tour', 'Study'];
+const PRIMARY_WORKSPACES: Workspace[] = ['Reservoir', 'Guided tour', 'Study'];
 const MORE_WORKSPACES: Workspace[] = workspaces.filter(name => !PRIMARY_WORKSPACES.includes(name));
 
 export default function App() {
@@ -40,8 +40,8 @@ export default function App() {
   const exampleSequence = useRef(0);
   const [openRequest,setOpenRequest]=useState<RecordOpenRequest|null>(null);
   const [experimentView,setExperimentView]=useState<'library'|'recording'|'fresh'>('library');
-  // 0.55.0: the app opens on My reservoir, whose first card is Open time. The study stays one tab away.
-  const [workspace, setWorkspace] = useState<Workspace>('My reservoir');
+  // 0.55.0: the app opens on Reservoir, whose first card is Open time. The study stays one tab away.
+  const [workspace, setWorkspace] = useState<Workspace>('Reservoir');
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [observatoryView, setObservatoryView] = useState<ObservatoryView>('recordings');
   const main = useRef<HTMLElement>(null), moreMenu = useRef<HTMLDivElement>(null);
@@ -95,10 +95,10 @@ export default function App() {
       <GuidedTour active={workspace === 'Guided tour'} onOpenExample={openExample} />
       <CasesWorkspace active={workspace === 'Research cases'} />
       <GeometryWorkspace active={workspace === 'Geometry bookmarks'} />
-      <ObservatoryWorkspace active={workspace === 'Observatory'} view={observatoryView} onView={showObservatory} onOpenExample={openExample} onMyReservoir={() => navigate('My reservoir', true)} onNewExperiment={() => showExperiments('fresh', true)} />
+      <ObservatoryWorkspace active={workspace === 'Observatory'} view={observatoryView} onView={showObservatory} onOpenExample={openExample} onMyReservoir={() => navigate('Reservoir', true)} onNewExperiment={() => showExperiments('fresh', true)} />
       {workspace === 'Experiments' && <nav className="experiment-tabs" aria-label="Experiment views"><button aria-current={experimentView==='library'?'page':undefined} onClick={()=>showExperiments('library')}>Library</button><button aria-current={experimentView==='recording'?'page':undefined} onClick={()=>showExperiments('recording')}>Recording</button><button aria-current={experimentView==='fresh'?'page':undefined} onClick={()=>showExperiments('fresh')}>New experiment</button></nav>}
       <LibraryView onPreparationHistory={() => showObservatory('preparation', true)} active={workspace === 'Experiments' && experimentView==='library'} onOpen={result => { if (result.record) openRecording({ id: result.requestId, record: result.record }); }} />
-      <MyReservoir active={workspace === 'My reservoir'} />
+      <MyReservoir active={workspace === 'Reservoir'} />
       <FreshExperiments active={workspace === 'Experiments' && experimentView==='fresh'} onViewLibrary={() => showExperiments('library')} />
       <RecordedExperiments active={workspace === 'Experiments' && experimentView==='recording'} openRequest={openRequest} />
     </main>

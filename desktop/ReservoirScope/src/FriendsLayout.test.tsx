@@ -191,7 +191,7 @@ describe('friends build: default invitation, Moments filter, and three-part layo
 
     const setupHtml = renderToStaticMarkup(<OpenTimeSetup disabled={false} onStart={() => {}} />);
     expect(setupHtml).toContain('Coupled reservoir');
-    expect(setupHtml).toContain('Open room (no readings)');
+    expect(setupHtml).toContain('Open room');
     expect(setupHtml).toContain('Stepping away');
     expect(setupHtml).toContain('Empty (off)');
     expect(setupHtml).toContain('agenda: cancelled');

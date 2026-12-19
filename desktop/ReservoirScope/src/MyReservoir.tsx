@@ -362,7 +362,7 @@ export default function MyReservoir({ active, controller = myReservoirController
   </details> : null;
   const openTimeLive = openTimeSession && !blindReading;
   return <section className="my-reservoir journal-workspace" data-open-time-live={openTimeLive || undefined}>
-    <header className="my-reservoir-heading" data-compact={openTimeLive && readerOpen ? 'true' : undefined}><div><h1>My reservoir</h1>{!s && <p>A local model, a reservoir, and a journal that develops over time.</p>}</div>
+    <header className="my-reservoir-heading" data-compact={openTimeLive && readerOpen ? 'true' : undefined}><div><h1>Reservoir</h1>{!s && <p>A local model, a reservoir, and a journal that develops over time.</p>}</div>
       {s && <div className="my-reservoir-heading-actions">
         {openTimeLive && !readerOpen && <button type="button" className="reservoir-reader-reopen" onClick={() => setReaderOpen(true)}>Open Entries</button>}
         {!openTimeSession && <button ref={toolsButton} className="reservoir-tools-toggle" aria-expanded={toolsOpen} aria-controls={toolsId} onClick={() => setToolsOpen(!toolsOpen)}><UiIcon name={toolsOpen ? 'close' : 'menu'}/><span>Session controls{phaseNeedsAttention(s) ? ' · review needed' : ''}</span></button>}

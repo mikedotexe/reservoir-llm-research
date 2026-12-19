@@ -20,8 +20,8 @@ describe('0.55.0 tidy: the header', () => {
     const html = renderToStaticMarkup(<App/>);
     const nav = html.match(/<nav class="workspace-nav"[^>]*>(.*?)<\/nav>/)?.[1] ?? '';
     const [before, menu] = nav.split('<div class="workspace-more">');
-    expect(before.match(/<button[^>]*>([^<]+)<\/button>/g)?.map(b => b.replace(/<[^>]+>/g, ''))).toEqual(['My reservoir', 'Guided tour', 'Study']);
-    expect(before).toContain('<button aria-current="page">My reservoir</button>');
+    expect(before.match(/<button[^>]*>([^<]+)<\/button>/g)?.map(b => b.replace(/<[^>]+>/g, ''))).toEqual(['Reservoir', 'Guided tour', 'Study']);
+    expect(before).toContain('<button aria-current="page">Reservoir</button>');
     expect(menu).toContain('<button aria-haspopup="true" aria-expanded="false">More</button><div class="workspace-more-menu" hidden="">');
     expect(menu.match(/<button[^>]*>([^<]+)<\/button>/g)?.map(b => b.replace(/<[^>]+>/g, ''))).toEqual(['More', 'Research runs', 'Experiments', 'Research cases', 'Geometry bookmarks', 'Observatory']);
   });

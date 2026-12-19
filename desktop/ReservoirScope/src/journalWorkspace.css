@@ -160,18 +160,21 @@ main { padding: 10px 20px 16px; }
   .journal-workspace .my-reservoir-check-ins { padding: 18px 0; }
 }
 
-/* 0.55.1: saved runs on the first screen, and the strip a run ends on. Both are plain sections. */
-.saved-runs { margin: 0 0 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: #0c1726; }
-.saved-runs > h2, .run-ended > h2 { margin: 0 0 5px; font-size: 13px; font-weight: 600; letter-spacing: -.1px; }
-.saved-runs > h2 small { margin-left: 6px; font-size: 11px; font-weight: 400; color: var(--muted, #9aaac0); }
-.saved-runs > ul { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.saved-runs > ul > li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 7px; border: 1px solid #1e2f46; border-radius: 5px; background: #0f1d30; min-width: 0; }
-.saved-runs > ul > li > div { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
-.saved-runs > ul > li strong { font-size: 11.5px; font-weight: 500; overflow-wrap: anywhere; }
-.saved-runs > ul > li span { font-size: 10.5px; color: var(--muted, #9aaac0); }
-.saved-runs > ul > li button { font-size: 11px; padding: 2px 9px; }
-.saved-runs > p { margin: 5px 0 0; font-size: 10.5px; line-height: 1.35; }
-.saved-runs .text-button { margin-left: 0; padding-left: 0; font-size: 12px; text-decoration: underline; }
+/* 0.55.1 / 0.58.0: saved runs on the first screen as a clean flat ledger (no nested boxes), and the strip a run ends on. */
+.saved-runs { margin: 0 0 6px; padding: 0 0 10px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
+.saved-runs > h2, .run-ended > h2 { margin: 0 0 6px; font-size: 13px; font-weight: 500; letter-spacing: -.1px; color: #dfe8f5; }
+.saved-runs > h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.saved-runs > h2 small { margin-left: 0; font-size: 11px; font-weight: 400; color: var(--muted, #9aaac0); }
+.saved-runs > ul { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid rgba(43, 58, 82, 0.55); }
+.saved-runs > ul > li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 6px 2px; border: 0; border-bottom: 1px solid rgba(43, 58, 82, 0.4); border-radius: 0; background: transparent; min-width: 0; transition: background-color 100ms ease; }
+.saved-runs > ul > li:hover { background: rgba(145, 186, 255, 0.05); }
+.saved-runs > ul > li > div { display: flex; align-items: baseline; gap: 6px 10px; flex-wrap: wrap; min-width: 0; }
+.saved-runs > ul > li strong { font-size: 12px; font-weight: 500; color: #dce7f5; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.saved-runs > ul > li span { font-size: 11px; color: var(--muted, #9aaac0); }
+.saved-runs > ul > li button { font-size: 11.5px; font-weight: 500; padding: 1px 4px; border: 0; border-radius: 0; background: transparent; color: var(--accent, #91baff); flex: 0 0 auto; }
+.saved-runs > ul > li button:hover:not(:disabled) { background: transparent; color: #ffffff; text-decoration: underline; }
+.saved-runs > p { margin: 7px 0 0; font-size: 11px; line-height: 1.4; color: var(--muted, #9aaac0); }
+.saved-runs .text-button { margin-left: 4px; padding: 0; font-size: 11px; text-decoration: underline; border: 0; background: transparent; color: #b5cce8; }
 .run-ended { margin: 22px 0 0; padding: 18px 0 0; border-top: 1px solid var(--line); }
 .run-ended > p { margin: 0; max-width: 72ch; }
 .run-ended .open-time-setup { margin: 22px 0 0; padding: 20px 0 0; border-top: 1px solid var(--line); border-bottom: 0; }

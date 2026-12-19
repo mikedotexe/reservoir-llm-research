@@ -98,13 +98,14 @@ export interface OpenTimePreset {
   label: string;
   tag?: string;
   summary: string;
+  lines: string[];
   choices: Omit<OpenTimeChoices, 'endpoint' | 'model'>;
 }
 /**
  * Tightest V1 shortlist for the first screen (pure Ollama, zero extra setup):
  * 1. Coupled reservoir (Recommended): standing text + open note + reservoir recalls an older
  *    entry + appends live reservoir readings + 30% lossy returning entries after turn 10.
- * 2. Open room (no readings): recalled + lossy returning entries, no numbers shown.
+ * 2. Open room: recalled + lossy returning entries, no numbers shown.
  * 3. Stepping away: empty system prompt + solo "stepping away" note + recalled + lossy entries.
  */
 export const OPEN_TIME_PRESETS: OpenTimePreset[] = [
@@ -112,19 +113,34 @@ export const OPEN_TIME_PRESETS: OpenTimePreset[] = [
     id: 'coupled-reservoir',
     label: 'Coupled reservoir',
     tag: 'Recommended',
-    summary: 'Standing text + open note · reservoir recalls an older entry & sends live readings · 3 in 10 words fade after turn 10 · 40 entries.',
+    summary: 'Sends live reservoir readings each turn. Recalls an older entry beside your last. Words gently fade after turn 10.',
+    lines: [
+      'Sends live reservoir readings.',
+      'Recalls an older entry + your last.',
+      'Words gently fade after turn 10.',
+    ],
     choices: { invitation: 'contract', returns: 'both', loss: 'some', markGaps: false, lossAfterTurn: 10, readings: true, entries: 40 },
   },
   {
     id: 'open-room',
-    label: 'Open room (no readings)',
-    summary: 'Standing text + open note · recalled + lossy prior entries, no numbers shown to the model · 40 entries.',
+    label: 'Open room',
+    summary: 'No numbers or readings shown. Reservoir recalls older entries silently. Words gently fade after turn 10.',
+    lines: [
+      'No numbers or readings shown.',
+      'Reservoir recalls older entries.',
+      'Words gently fade after turn 10.',
+    ],
     choices: { invitation: 'contract', returns: 'both', loss: 'some', markGaps: false, lossAfterTurn: 10, readings: false, entries: 40 },
   },
   {
     id: 'stepping-away',
     label: 'Stepping away',
-    summary: 'Empty system prompt + “I’m stepping away for a while” note · recalled + lossy prior entries · 40 entries.',
+    summary: 'Empty system prompt. Solo “I’m stepping away for a while” note. Recalled entries fade after turn 10.',
+    lines: [
+      'Empty system prompt.',
+      '“I’m stepping away” turn note.',
+      'Recalled entries fade after turn 10.',
+    ],
     choices: { invitation: 'away', returns: 'both', loss: 'some', markGaps: false, lossAfterTurn: 10, readings: false, entries: 40 },
   },
 ];

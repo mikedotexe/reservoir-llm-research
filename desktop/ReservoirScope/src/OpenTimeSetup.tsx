@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { errorText } from './api';
 import { activeOpenTimePreset, DEFAULT_OPEN_TIME, OPEN_TIME_AGENDA_CANCELLED, OPEN_TIME_INVITATIONS, OPEN_TIME_LOSSES, OPEN_TIME_NOTE_OPTIONS, OPEN_TIME_PRESETS, OPEN_TIME_RETURNS, OPEN_TIME_STANDING_OPENING, OPEN_TIME_SYSTEM_OPTIONS, openTimeConfig, openTimeError, openTimeInvitationFor, openTimeLossToggle, openTimePreview, openTimeReservoirNote, openTimeSentNote, openTimeSystemOf, openTimeTurnNoteOf, type OpenTimeChoices, type OpenTimeLoss } from './openTime';
 import { isLikelyEmbeddingModel, listInstalledModels, modelLabel, pickPreferredWriterModel, type InstalledModel, type InstalledModelsApi } from './openTimeModels';
@@ -13,6 +13,24 @@ import './openTime.css';
  * 0.57.0: two things are a tick each: words going missing from what comes back, and the
  * reservoir's readings sent after the note.
  */
+const LAST_MODEL_KEY = 'reservoir.openTimeModel';
+function readRememberedModel(): string {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const saved = window.localStorage.getItem(LAST_MODEL_KEY)?.trim() ?? '';
+      if (saved && !isLikelyEmbeddingModel(saved)) return saved;
+    }
+  } catch { /* ignore */ }
+  return '';
+}
+function rememberModel(model: string) {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage && model.trim() && !isLikelyEmbeddingModel(model.trim())) {
+      window.localStorage.setItem(LAST_MODEL_KEY, model.trim());
+    }
+  } catch { /* ignore */ }
+}
+
 export default function OpenTimeSetup({ disabled, blocked, startNote, initial, onStart, modelsApi, topRight }: {
   disabled: boolean;
   /** The choices to begin from, such as those of the run just read; the defaults otherwise. */
@@ -26,15 +44,45 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, initial, o
   /** Optional upper-right companion slot on the landing screen (e.g. Your saved runs). */
   topRight?: ReactNode;
 }) {
-  const [choices, setChoices] = useState<OpenTimeChoices>(initial ?? DEFAULT_OPEN_TIME);
+  const [choices, setChoices] = useState<OpenTimeChoices>(() => {
+    if (initial) return initial;
+    const remembered = readRememberedModel();
+    return remembered ? { ...DEFAULT_OPEN_TIME, model: remembered } : DEFAULT_OPEN_TIME;
+  });
   // The amount last chosen, so that clearing the tick and setting it again brings it back.
   const [lastLoss, setLastLoss] = useState<OpenTimeLoss>(initial && initial.loss !== 'whole' ? initial.loss : 'some');
   const [models, setModels] = useState<InstalledModel[] | null>(null), [looking, setLooking] = useState(false), [inventoryError, setInventoryError] = useState('');
   const [fineTuneOpen, setFineTuneOpen] = useState(() => initial ? activeOpenTimePreset(initial) === null : false);
-  const id = useId(), patch = (value: Partial<OpenTimeChoices>) => setChoices(current => ({ ...current, ...value }));
+  const id = useId();
+  const patch = (value: Partial<OpenTimeChoices>) => setChoices(current => {
+    const next = { ...current, ...value };
+    if (value.model !== undefined && value.model.trim()) rememberModel(value.model);
+    return next;
+  });
   const error = openTimeError(choices), preview = openTimePreview(choices), lossy = choices.loss !== 'whole';
   const presetId = activeOpenTimePreset(choices);
   const systemId = openTimeSystemOf(choices.invitation), turnNoteId = openTimeTurnNoteOf(choices.invitation);
+  // Silently query local Ollama on mount so an installed model is ready and Start is enabled immediately.
+  useEffect(() => {
+    let alive = true;
+    listInstalledModels(choices.endpoint, modelsApi)
+      .then(found => {
+        if (!alive || !found.length) return;
+        setModels(found);
+        setChoices(current => {
+          const currentOk = current.model && found.some(m => m.name === current.model && !isLikelyEmbeddingModel(m.name));
+          if (currentOk) return current;
+          const remembered = readRememberedModel();
+          const rememberedOk = remembered && found.some(m => m.name === remembered && !isLikelyEmbeddingModel(m.name));
+          const chosenModel = rememberedOk ? remembered : pickPreferredWriterModel(found);
+          if (!chosenModel) return current;
+          rememberModel(chosenModel);
+          return { ...current, model: chosenModel };
+        });
+      })
+      .catch(() => { /* stay quiet until user explicitly clicks Find installed models */ });
+    return () => { alive = false; };
+  }, []);
   const find = async () => {
     setLooking(true); setInventoryError('');
     try {
@@ -91,7 +139,11 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, initial, o
               <strong>{preset.label}</strong>
               {preset.tag && <span className="open-time-preset-tag">{preset.tag}</span>}
             </span>
-            <small>{preset.summary}</small>
+            <span className="open-time-preset-lines">
+              {preset.lines.map(line => (
+                <span key={line}>{line}</span>
+              ))}
+            </span>
           </button>
         ))}
       </div>
@@ -207,8 +259,8 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, initial, o
     </fieldset>
     </div>
     <div className="my-reservoir-actions open-time-start">
-      <button type="button" className="primary-button" disabled={disabled || !!error || !!blocked} onClick={() => onStart(openTimeConfig(choices))}>Create and start</button>
-      <p className="my-reservoir-small" role="status">{blocked || error || startNote || 'Creates the session and starts it. The first entry arrives after 30 steps.'}</p>
+      <button type="button" className="primary-button" disabled={disabled || !!error || !!blocked} onClick={() => { rememberModel(choices.model); onStart(openTimeConfig(choices)); }}>Start</button>
+      <p className="my-reservoir-small" role="status">{blocked || error || startNote || 'First entry writes after 30 reservoir steps.'}</p>
     </div>
     </div>
     <div className="open-time-right-rail">
