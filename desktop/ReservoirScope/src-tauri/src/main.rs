@@ -10,6 +10,7 @@ mod execution_admission;
 mod files;
 mod geometry;
 mod guide;
+mod layer_writer;
 mod library;
 #[cfg(target_os = "macos")]
 mod macos_lifecycle;
