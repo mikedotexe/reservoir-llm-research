@@ -191,9 +191,15 @@ export default function EntriesStreamPane({
     setHighlightedId(fromMoments ? row.entryId : null);
     onSelectEntry?.(row, fromMoments);
     const el = typeof document !== 'undefined' ? document.getElementById(`entry-card-${row.entryId}`) : null;
-    if (el && scrollRef.current) {
+    const container = scrollRef.current;
+    if (el && container) {
       programmaticScroll.current = true;
-      el.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+      const top = Math.max(0, el.offsetTop - container.offsetTop - 12);
+      if (typeof container.scrollTo === 'function') {
+        container.scrollTo({ top, behavior: 'smooth' });
+      } else {
+        container.scrollTop = top;
+      }
       setTimeout(() => { programmaticScroll.current = false; }, 350);
     }
   };
