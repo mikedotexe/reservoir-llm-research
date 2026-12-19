@@ -132,6 +132,45 @@ pub async fn stop_sustained(
         .map_err(worker)?
 }
 #[tauri::command]
+pub async fn send_sustained_note(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, SustainedState>,
+    request_id: String,
+    session_id: String,
+    generation: String,
+    prompt: String,
+    include_context: Option<bool>,
+) -> Result<SustainedUpdate, AppError> {
+    let s = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::execution_admission::start_sustained(&app, || {
+            s.send_note(
+                request_id,
+                &session_id,
+                &generation,
+                prompt,
+                include_context.unwrap_or(true),
+            )
+        })
+    })
+    .await
+    .map_err(worker)?
+}
+#[tauri::command]
+pub async fn cancel_sustained_note(
+    state: tauri::State<'_, SustainedState>,
+    request_id: String,
+    session_id: String,
+    generation: String,
+) -> Result<SustainedUpdate, AppError> {
+    let s = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        s.cancel_note(request_id, &session_id, &generation)
+    })
+    .await
+    .map_err(worker)?
+}
+#[tauri::command]
 pub async fn retry_sustained_save(
     state: tauri::State<'_, SustainedState>,
     request_id: String,

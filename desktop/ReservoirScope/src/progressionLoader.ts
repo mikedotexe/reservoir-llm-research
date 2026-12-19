@@ -26,6 +26,8 @@ export interface ProgressionRow {
    * was on; null when no page has listed it.
    */
   ordinal: number | null;
+  /** Present when this entry answered a user-injected custom note. */
+  customNote?: string;
 }
 export function progressionReturn(journal: Pick<SustainedJournal, 'memory' | 'latestShown' | 'memoryChoice'>): ProgressionReturn {
   const first = journal.memory ?? null, latest = journal.latestShown ?? null;
@@ -47,6 +49,7 @@ export function progressionRow(journal: SustainedJournal): ProgressionRow {
     markers: progressionMarkers(text), marker: read.marker, line: read.line,
     matchMarker: match.marker, matchSentence: match.sentence, matchStart: match.start, matchEnd: match.end,
     returned: progressionReturn(journal), fillPercent: typeof fill === 'number' && Number.isFinite(fill) ? fill : null, ordinal: null,
+    ...(journal.checkIn?.operatorId ? { customNote: journal.checkIn.prompt } : {}),
   };
 }
 

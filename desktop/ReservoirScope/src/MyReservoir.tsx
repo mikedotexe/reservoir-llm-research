@@ -84,6 +84,89 @@ export function MyReservoirStatus({ state }: { state: MyReservoirState }) {
   const fillAvailable = typeof fill === 'number' && Number.isFinite(fill) && fill >= 0 && fill <= 100;
   return <section className={`my-reservoir-status${phaseNeedsAttention(s) ? ' needs-attention' : ''}`} aria-label="Current reservoir session"><div className="my-reservoir-status-main"><div><strong>{phase(s.phase)}</strong>{settledLimit(s) && <p>Saved entries remain available to read and export.</p>}<p>{s.config.language.backend === 'scripted' ? 'Example writing · offline' : `Local model · ${s.config.language.model}`} · journals save automatically</p><p>Live step {s.step}; saved through step {s.durableStep}.</p></div><dl><div className="my-reservoir-current-fill"><dt>Current sensory fill</dt><dd>{fillAvailable ? `${fill.toFixed(2)}%` : 'Unavailable'}</dd></div><div><dt>Saved journals</dt><dd>{s.journalCount}</dd></div><div><dt>Running time / limit</dt><dd>{formatSessionDuration(s.elapsedSeconds)} / {formatSessionDuration(sessionLimits(s).maximumDurationSeconds)}</dd></div><div><dt>Storage / budget</dt><dd>{bytes(s.usedBytes)} / {bytes(s.config.storageBudgetBytes)}</dd></div></dl></div><details className="my-reservoir-status-details"><summary>Session measurements and limits</summary><dl><div><dt>Numerical step</dt><dd>{s.step} / {sessionLimits(s).maximumSteps}</dd></div><div><dt>Saved through step</dt><dd>{s.durableStep}</dd></div><div><dt>Simulated seconds</dt><dd>{s.simulatedTime.toFixed(3)}</dd></div><div><dt>Elapsed / limit seconds</dt><dd>{s.elapsedSeconds.toFixed(1)} / {sessionLimits(s).maximumDurationSeconds}</dd></div><div><dt>Attempts / limit</dt><dd>{s.turnCount} / {sessionLimits(s).maximumTurns}</dd></div></dl><p>{s.checkIns ? 'The scheduled end waits for the final answer’s save and feedback. Step, attempt and storage limits still apply. ' : 'The first duration, step, attempt or storage bound holds the session. '}Writing and saving hold numerical time; running time is a separate clock.</p></details></section>;
 }
+export function MyReservoirNoteComposer({
+  state,
+  controller,
+  ended,
+  onSent,
+  onOpenReply,
+}: {
+  state: MyReservoirState;
+  controller: MyReservoirController;
+  ended: boolean;
+  onSent?: () => void;
+  onOpenReply?: (entryId: string) => void;
+}) {
+  const s = state.summary;
+  const [draft, setDraft] = useState('');
+  useEffect(() => { setDraft(''); }, [s?.sessionId, s?.generation]);
+  if (!s || ended) return null;
+  const note = s.customNote ?? null;
+  const busy = !!state.busy;
+  const submit = async () => {
+    const clean = draft.trim();
+    if (!clean || busy || note?.status === 'queued' || note?.status === 'writing') return;
+    if (await controller.sendNote(clean, true)) {
+      setDraft('');
+      onSent?.();
+    }
+  };
+  const cancelQueued = async () => {
+    const restore = note?.prompt ?? '';
+    if (await controller.cancelNote() && restore) setDraft(restore);
+  };
+  return (
+    <section className="reservoir-note-composer" aria-label="Send a note">
+      <div className="reservoir-note-header">
+        <strong>Send a note</strong>
+        {note?.status === 'queued' && <span className="reservoir-note-pill" data-status="queued">Queued for next turn</span>}
+        {note?.status === 'writing' && <span className="reservoir-note-pill" data-status="writing">Sending now{note.turnId ? ` · Turn ${note.turnId}` : ''}</span>}
+        {note?.status === 'answered' && <span className="reservoir-note-pill" data-status="answered">Answered{note.turnId ? ` · Turn ${note.turnId}` : ''}</span>}
+        {note?.status === 'failed' && <span className="reservoir-note-pill" data-status="failed">Paused · review above</span>}
+      </div>
+      {note?.status === 'queued' ? (
+        <div className="reservoir-note-live" role="status" aria-live="polite">
+          <p className="reservoir-note-live-copy">Queued — sends as soon as the current turn finishes, and opens the reply automatically.</p>
+          <p className="reservoir-note-preview">“{note.prompt}”</p>
+          <button type="button" disabled={busy} onClick={() => void cancelQueued()}>Cancel</button>
+        </div>
+      ) : note?.status === 'writing' ? (
+        <div className="reservoir-note-live" role="status" aria-live="polite">
+          <p className="reservoir-note-live-copy">Writing reply now — it will open automatically in the reader.</p>
+          <p className="reservoir-note-preview">“{note.prompt}”</p>
+        </div>
+      ) : (
+        <>
+          {note?.status === 'answered' && (
+            <div className="reservoir-note-answered" role="status" aria-live="polite">
+              <span>Reply saved{note.turnId ? ` in Turn ${note.turnId}` : ''}{note.entryId && state.journal?.entryId === note.entryId ? ' · showing in reader' : ''}.</span>
+              {note.entryId && state.journal?.entryId !== note.entryId && onOpenReply && (
+                <button type="button" onClick={() => onOpenReply(note.entryId!)}>Open reply</button>
+              )}
+            </div>
+          )}
+          <form className="reservoir-note-form" onSubmit={event => { event.preventDefault(); void submit(); }}>
+            <textarea
+              rows={2}
+              value={draft}
+              disabled={busy}
+              aria-label="Send a note for the next turn"
+              placeholder="Send a note for the next turn…"
+              onChange={event => setDraft(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+                  event.preventDefault();
+                  void submit();
+                }
+              }}
+            />
+            <button type="submit" disabled={busy || !draft.trim()}>Send</button>
+          </form>
+        </>
+      )}
+    </section>
+  );
+}
 export default function MyReservoir({ active, controller = myReservoirController }: { active: boolean; controller?: MyReservoirController }) {
   const state = useSyncExternalStore(controller.subscribe, controller.snapshot, controller.snapshot);
   const [config, setConfig] = useState<SustainedConfig>({ ...DEFAULT_SUSTAINED_CONFIG, language: { backend: 'scripted' } });
@@ -200,6 +283,13 @@ export default function MyReservoir({ active, controller = myReservoirController
                 <button className="icon-button" title="Pause" aria-label="Pause" disabled={busy || !s.canPause} onClick={() => void controller.action('pause')}><UiIcon name="pause"/></button>
                 <button className="reservoir-stop" title={stopLabel} disabled={busy || !s.canStop} onClick={() => void controller.action('stop')}><UiIcon name="stop"/><span>{stopLabel}</span></button>
               </div>
+              <MyReservoirNoteComposer
+                state={state}
+                controller={controller}
+                ended={ended}
+                onSent={() => { setReaderOpen(true); setHighlight(null); }}
+                onOpenReply={entryId => openEntry(entryId, null)}
+              />
               <MyReservoirBoundary state={state} controller={controller}/>
               {state.message && <p role="status" className="my-reservoir-message">{state.message}</p>}
             </div>
@@ -253,6 +343,7 @@ export default function MyReservoir({ active, controller = myReservoirController
                 <button className="icon-button" title="Pause" aria-label="Pause" disabled={busy || !s.canPause} onClick={() => void controller.action('pause')}><UiIcon name="pause"/></button>
                 <button className="reservoir-stop" title={stopLabel} disabled={busy || !s.canStop} onClick={() => void controller.action('stop')}><UiIcon name="stop"/><span>{stopLabel}</span></button>
               </div>
+              {!blindReading && <MyReservoirNoteComposer state={state} controller={controller} ended={ended} onOpenReply={entryId => void controller.selectJournal(entryId)}/>}
               {!blindReading && <MyReservoirBoundary state={state} controller={controller}/>}
               {state.message && <p role="status" className="my-reservoir-message">{state.message}</p>}
             </div>

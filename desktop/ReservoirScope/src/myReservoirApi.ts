@@ -30,5 +30,7 @@ export const myReservoirApi: MyReservoirApi = {
   recovery: requestId => command('list_sustained_recovery', { requestId }),
   inspect: (requestId, sessionId) => command('inspect_sustained_recovery', { requestId, sessionId }),
   restore: (requestId, sessionId, expectedGeneration, expectedRevision) => command('resume_sustained', { requestId, sessionId, expectedGeneration, expectedRevision }),
+  sendNote: (requestId, sessionId, generation, prompt, includeContext = true) => command('send_sustained_note', { requestId, sessionId, generation, prompt, includeContext }),
+  cancelNote: (requestId, sessionId, generation) => command('cancel_sustained_note', { requestId, sessionId, generation }),
   beneathStatus: endpoint => readBeneathWriterStatus(endpoint),
 };

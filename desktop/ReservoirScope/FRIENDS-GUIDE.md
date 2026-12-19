@@ -46,8 +46,8 @@ You can walk away or minimize the window while it runs. Each entry is saved to d
 When you return (or while the run is still writing), the screen has three panes:
 
 - **Left — Entries, Moments & Follow live:** Click **Moments** at the top of the sidebar to filter to entries where a wording marker fired (turning on the `"I"` or self, asking a question to no one, saying `"I feel"`, asking what to do, or addressing the reader). Click any row to jump straight to the exact sentence that tripped it, and click **Follow live** anytime to return to incoming entries.
-- **Middle — Live reservoir & Progression:** Watch the 32-node reservoir state and fill beside the turn-by-turn **Progression** table (including the line where words begin going missing).
-- **Right — Reader:** Read the full entry in comfort, with the triggering sentence highlighted. Click **Follow latest** to watch live entries arrive, or click **×** to close the reader whenever you want more room for the reservoir and Progression.
+- **Middle — Send a note, Live reservoir & Progression:** Drop a custom note into **Send a note** anytime along the way—it queues cleanly for the very next turn and opens the reply automatically—and watch the 32-node reservoir state and fill beside the turn-by-turn **Progression** table.
+- **Right — Reader:** Read the full entry in comfort, with the triggering sentence highlighted and a one-click **Copy** button at the top right of every entry. Click **Follow latest** to watch live entries arrive, or click **×** to close the reader whenever you want more room for the reservoir and Progression.
 
 Under every entry, open **Evidence** to see the exact prompt sent to the model, both the original entry and the eroded text that came back, and the reservoir's recorded numbers.
 

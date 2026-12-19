@@ -418,6 +418,26 @@ pub struct PendingApplication {
     pub observed_step: u64,
     pub intended_step: u64,
 }
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CustomNoteView {
+    pub operation_id: String,
+    pub prompt: String,
+    pub include_context: bool,
+    pub status: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub attempt_id: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub turn_id: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub entry_id: Option<String>,
+}
+#[derive(Clone, Debug)]
+struct QueuedCustomNote {
+    operation_id: String,
+    prompt: String,
+    include_context: bool,
+}
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SustainedSummary {
@@ -425,6 +445,8 @@ pub struct SustainedSummary {
     pub actions: Option<ActionsSummary>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub check_ins: Option<CheckInSummary>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub custom_note: Option<CustomNoteView>,
     pub effective_limits: SustainedRunLimits,
     pub can_extend_limits: bool,
     pub limit_extension_count: usize,
@@ -509,6 +531,9 @@ struct Active {
     worker_active: bool,
     run_requested: bool,
     dispatch_once: bool,
+    queued_note: Option<QueuedCustomNote>,
+    last_custom_note: Option<CustomNoteView>,
+    note_seq: u64,
     last_accounted: Instant,
 }
 struct Inner {
@@ -672,6 +697,7 @@ impl SustainedState {
             && g.active.as_ref().is_none_or(|a| {
                 !a.worker_active
                     && !a.run_requested
+                    && a.queued_note.is_none()
                     && a.engine.events().is_empty()
                     && a.engine.pending_journal().is_none()
                     && a.engine.pending_language().is_none()
@@ -702,6 +728,7 @@ impl SustainedState {
             // Prepared boundary. Recovery clears ephemeral application permission
             // and restores paused; only a later explicit Start can apply it.
             a.run_requested = false;
+            a.queued_note = None;
             if allow_discard && !matches!(a.engine.phase(), SustainedPhase::Ready) {
                 a.engine.skip_pending("User explicitly discarded the held opportunity when closing; it cannot become future memory or feedback.").map_err(ce)?;
             }
@@ -817,6 +844,9 @@ impl SustainedState {
             worker_active: false,
             run_requested: false,
             dispatch_once: false,
+            queued_note: None,
+            last_custom_note: None,
+            note_seq: 0,
             last_accounted: Instant::now(),
         });
         self.shared.busy.store(true, Ordering::SeqCst);
@@ -880,6 +910,99 @@ impl SustainedState {
             return Ok(self.update(&g, request_id));
         }
         self.launch(a);
+        let update = self.update(&g, request_id);
+        drop(g);
+        self.emit();
+        Ok(update)
+    }
+    pub fn send_note(
+        &self,
+        request_id: String,
+        id: &str,
+        generation: &str,
+        prompt: String,
+        include_context: bool,
+    ) -> Result<SustainedUpdate, AppError> {
+        if prompt.trim().is_empty()
+            || prompt.len() > reservoir_core::sustained::MAX_CHECK_IN_PROMPT_BYTES
+        {
+            return Err(err(
+                "note",
+                "Enter a note of up to 16,384 UTF-8 bytes before sending.",
+            ));
+        }
+        let mut g = self.lock()?;
+        let a = active(&mut g, id, generation)?;
+        if sustained_store::storage_held(&a.manifest)
+            || a.engine.blocked().is_some()
+            || a.engine
+                .pending_feedback()
+                .is_some_and(|p| p.failure.is_some())
+            || matches!(
+                a.manifest.phase.as_str(),
+                "stopped"
+                    | "storageBlocked"
+                    | "providerFailed"
+                    | "compatibilityBlocked"
+                    | "budgetReached"
+            )
+        {
+            return Err(err(
+                "phase",
+                "Resolve the held outcome or run limit before sending a note.",
+            ));
+        }
+        if a.engine.check_in_complete()
+            || self.duration_reached(a)
+            || self.step_budget_reached(a)
+            || a.engine.checkpoint().state.attempt_cursor
+                >= a.manifest.effective_limits().maximum_turns
+        {
+            return Err(err("budget", "A configured run limit is exhausted."));
+        }
+        a.note_seq = a.note_seq.saturating_add(1);
+        let operation_id = format!("note-{}-{}", a.manifest.generation, a.note_seq);
+        a.queued_note = Some(QueuedCustomNote {
+            operation_id: operation_id.clone(),
+            prompt: prompt.clone(),
+            include_context,
+        });
+        a.last_custom_note = Some(CustomNoteView {
+            operation_id,
+            prompt,
+            include_context,
+            status: "queued".into(),
+            attempt_id: None,
+            turn_id: None,
+            entry_id: None,
+        });
+        if !a.worker_active {
+            self.shared.pause.store(false, Ordering::SeqCst);
+            self.shared.cancel.store(false, Ordering::SeqCst);
+            self.shared.interrupted.store(false, Ordering::SeqCst);
+            a.last_accounted = Instant::now();
+            self.launch(a);
+        }
+        let update = self.update(&g, request_id);
+        drop(g);
+        self.emit();
+        Ok(update)
+    }
+    pub fn cancel_note(
+        &self,
+        request_id: String,
+        id: &str,
+        generation: &str,
+    ) -> Result<SustainedUpdate, AppError> {
+        let mut g = self.lock()?;
+        let a = active(&mut g, id, generation)?;
+        if a.queued_note.take().is_some()
+            && a.last_custom_note
+                .as_ref()
+                .is_some_and(|n| n.status == "queued")
+        {
+            a.last_custom_note = None;
+        }
         let update = self.update(&g, request_id);
         drop(g);
         self.emit();
@@ -1022,6 +1145,13 @@ impl SustainedState {
         let a = active(&mut g, id, generation)?;
         a.run_requested = false;
         a.dispatch_once = false;
+        a.queued_note = None;
+        if a.last_custom_note
+            .as_ref()
+            .is_some_and(|n| n.status != "answered")
+        {
+            a.last_custom_note = None;
+        }
         self.shared.pause.store(true, Ordering::SeqCst);
         self.shared.cancel.store(true, Ordering::SeqCst);
         a.epoch = self.shared.epoch.fetch_add(1, Ordering::SeqCst) + 1;
@@ -1214,6 +1344,12 @@ impl SustainedState {
                 "User explicitly skipped this opportunity; previous applied feedback remains held.",
             )
             .map_err(ce)?;
+        if a.last_custom_note
+            .as_ref()
+            .is_some_and(|n| n.status == "writing" || n.status == "failed")
+        {
+            a.last_custom_note = None;
+        }
         a.manifest.phase = if a.engine.check_in_complete() {
             "scheduleComplete"
         } else {
@@ -1318,6 +1454,22 @@ impl SustainedState {
             }
         };
         a.engine.confirm_saved(&receipt, &readback).map_err(ce)?;
+        if let Some(op_id) = pending
+            .check_in
+            .as_ref()
+            .and_then(|c| c.operator_id.as_deref())
+        {
+            if let Some(view) = a
+                .last_custom_note
+                .as_mut()
+                .filter(|n| n.operation_id == op_id)
+            {
+                view.status = "answered".into();
+                view.entry_id = Some(pending.entry.id.clone());
+                view.turn_id = Some(pending.entry.turn_id);
+                view.attempt_id = Some(pending.entry.attempt_id);
+            }
+        }
         a.manifest.journal_count += 1;
         a.manifest.phase = if a.run_requested { "running" } else { "paused" }.into();
         a.manifest.revision = next(&a.manifest.revision);
@@ -1511,6 +1663,7 @@ impl SustainedState {
         }
         if !a.run_requested
             && !a.dispatch_once
+            && a.queued_note.is_none()
             && (a.engine.pending_memory().is_some() || a.engine.pending_language().is_some())
         {
             a.manifest.phase = "paused".into();
@@ -1549,6 +1702,58 @@ impl SustainedState {
             a.manifest.revision = next(&a.manifest.revision);
             self.persist(a)?;
             return Ok(Work::Done);
+        }
+        let can_admit_queued = a.queued_note.is_some()
+            && !self.shared.pause.load(Ordering::SeqCst)
+            && !self.duration_reached(a)
+            && !a.engine.check_in_complete()
+            && a.engine.step() < a.engine.specification().maximum_steps
+            && a.engine.latest_frame().is_some()
+            && a.engine.pending_check_in().is_none()
+            && (matches!(
+                a.engine.phase(),
+                SustainedPhase::Ready | SustainedPhase::Memory(_)
+            ) || a
+                .engine
+                .pending_language()
+                .is_some_and(|p| !p.request_started));
+        if can_admit_queued {
+            let note = a.queued_note.take().expect("checked queued note");
+            if let Err(error) = a.engine.admit_custom_prompt(
+                note.operation_id.clone(),
+                note.prompt.clone(),
+                note.include_context,
+                a.manifest.elapsed_millis,
+            ) {
+                if a.last_custom_note
+                    .as_ref()
+                    .is_some_and(|n| n.operation_id == note.operation_id)
+                {
+                    a.last_custom_note = None;
+                }
+                return Err(ce(error));
+            }
+            if !a.run_requested {
+                a.dispatch_once = true;
+            }
+            if let Some(view) = a
+                .last_custom_note
+                .as_mut()
+                .filter(|n| n.operation_id == note.operation_id)
+            {
+                view.status = "writing".into();
+                view.turn_id = a
+                    .engine
+                    .pending_memory()
+                    .map(|p| p.turn_id)
+                    .or_else(|| a.engine.pending_language().map(|p| p.turn_id));
+                view.attempt_id = a.engine.pending_language().map(|p| p.attempt_id);
+            }
+            a.manifest.revision = next(&a.manifest.revision);
+            self.persist(a)?;
+            if a.manifest.phase == "budgetReached" {
+                return Ok(Work::Done);
+            }
         }
         if let Some(p) = a.engine.pending_memory().cloned() {
             let read = match p.entry_id() {
@@ -1600,6 +1805,17 @@ impl SustainedState {
                 return Ok(Work::Done);
             }
             a.engine.start_language(p.attempt_id).map_err(ce)?;
+            if let Some(op_id) = p.check_in.as_ref().and_then(|c| c.operator_id.as_deref()) {
+                if let Some(view) = a
+                    .last_custom_note
+                    .as_mut()
+                    .filter(|n| n.operation_id == op_id)
+                {
+                    view.status = "writing".into();
+                    view.turn_id = Some(p.turn_id);
+                    view.attempt_id = Some(p.attempt_id);
+                }
+            }
             a.manifest.revision = next(&a.manifest.revision);
             a.dispatch_once = false;
             a.manifest.attempt_timing = Some(sustained_store::AttemptTiming {
@@ -1708,6 +1924,20 @@ impl SustainedState {
         }
         if let Some(b) = a.engine.blocked() {
             let reason = b.reason.clone();
+            if let Some(op_id) = b
+                .pending
+                .check_in
+                .as_ref()
+                .and_then(|c| c.operator_id.as_deref())
+            {
+                if let Some(view) = a
+                    .last_custom_note
+                    .as_mut()
+                    .filter(|n| n.operation_id == op_id)
+                {
+                    view.status = "failed".into();
+                }
+            }
             a.run_requested = false;
             a.manifest.phase = "attemptBlocked".into();
             a.manifest.revision = next(&a.manifest.revision);
@@ -1715,7 +1945,9 @@ impl SustainedState {
             self.persist(a)?;
             return Ok(Work::Done);
         }
-        if !a.run_requested {
+        let stepping_for_queued_note =
+            a.queued_note.is_some() && !self.shared.pause.load(Ordering::SeqCst);
+        if !a.run_requested && !stepping_for_queued_note {
             a.manifest.phase = "paused".into();
             a.manifest.revision = next(&a.manifest.revision);
             self.persist(a)?;
@@ -1747,7 +1979,11 @@ impl SustainedState {
         {
             self.persist(a)?;
         }
-        Ok(Work::Continue(a.manifest.current_config().pace_ms))
+        Ok(Work::Continue(if a.queued_note.is_some() {
+            0
+        } else {
+            a.manifest.current_config().pace_ms
+        }))
     }
     fn settle(
         &self,
@@ -1912,6 +2148,7 @@ impl SustainedState {
         SustainedSummary {
             actions: self.actions_summary(a),
             check_ins: self.check_in_summary(a),
+            custom_note: a.last_custom_note.clone(),
             effective_limits: a.manifest.effective_limits(),
             can_extend_limits: self.can_extend_limits(a),
             limit_extension_count: a.manifest.limit_extensions.len(),
@@ -2104,9 +2341,16 @@ impl SustainedState {
             reservoir_core::sustained::measurement_reference(&p.observation).ok();
         // What an open-time turn showed of each returned entry when words were left out,
         // rebuilt by the function that built the prompt.
+        let open_time_note_with_memory = p
+            .check_in
+            .as_ref()
+            .is_some_and(|c| c.operator_id.is_some() && c.include_telemetry);
         let (shown_first, shown_second) = match config.specification() {
             // 0.57.0: wherever a lossy form is in effect, not under open time alone.
-            Ok(spec) if p.check_in.is_none() => {
+            Ok(spec)
+                if p.check_in.is_none()
+                    || (open_time_note_with_memory && spec.prompt_version.is_open_time()) =>
+            {
                 match spec.memory_loss(p.entry.turn_id) {
                     Some(loss) => reservoir_core::sustained::open_time_slots(
                         p.memory.as_ref(),
@@ -2122,7 +2366,7 @@ impl SustainedState {
         // The readings an open-time turn carried after its note, rebuilt the same way.
         let readings_shown = match config.specification() {
             Ok(spec)
-                if p.check_in.is_none()
+                if (p.check_in.is_none() || open_time_note_with_memory)
                     && spec.prompt_version.is_open_time()
                     && !spec.open_time_readings.is_none() =>
             {
@@ -2269,6 +2513,9 @@ impl SustainedState {
             worker_active: false,
             run_requested: false,
             dispatch_once: false,
+            queued_note: None,
+            last_custom_note: None,
+            note_seq: 0,
             last_accounted: Instant::now(),
         });
         self.shared.busy.store(!schedule_complete, Ordering::SeqCst);

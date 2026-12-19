@@ -271,10 +271,20 @@ export const DEFAULT_SUSTAINED_CONFIG: SustainedConfig = {
   differenceWatchdogWarmup: 0, memoryPolicy: 'latest', memoryRecentExclusion: 0,
 };
 export interface SustainedLimits { maximumSteps: number; maximumTurns: number; maximumDurationSeconds: number }
+export interface SustainedCustomNote {
+  operationId: string;
+  prompt: string;
+  includeContext: boolean;
+  status: 'queued' | 'writing' | 'answered' | 'failed';
+  attemptId?: number | null;
+  turnId?: number | null;
+  entryId?: string | null;
+}
 export interface SustainedSummary {
   originalConfig?: SustainedConfig; configurationRevision?: number;
   configurationHistory?: { revision: number; step: number; config: SustainedConfig }[];
   checkIns?: SustainedCheckIns;
+  customNote?: SustainedCustomNote | null;
   actions?: SustainedActions;
   effectiveLimits?: SustainedLimits; canExtendLimits?: boolean; limitExtensionCount?: number;
   sessionId: string; generation: string; revision: string; config: SustainedConfig; phase: string;
@@ -355,5 +365,7 @@ export interface MyReservoirApi {
   recovery(requestId: string): Promise<SustainedRecoveryPage>;
   inspect(requestId: string, sessionId: string): Promise<SustainedRecoveryDetail>;
   restore(requestId: string, sessionId: string, expectedGeneration: string, expectedRevision: string): Promise<SustainedUpdate>;
+  sendNote?(requestId: string, sessionId: string, generation: string, prompt: string, includeContext?: boolean): Promise<SustainedUpdate>;
+  cancelNote?(requestId: string, sessionId: string, generation: string): Promise<SustainedUpdate>;
   beneathStatus?(endpoint: string): Promise<BeneathWriterStatus | null>;
 }

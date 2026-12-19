@@ -81,7 +81,10 @@ export default function EntriesSidebar({
                   onClick={() => onSelect(row, filter === 'moments' || activeMarkers.length > 0)}
                 >
                   <span className="entries-sidebar-meta">
-                    <strong>Turn {row.turnId}</strong>
+                    <span className="entries-sidebar-turn-group">
+                      <strong>Turn {row.turnId}</strong>
+                      {row.customNote && <span className="entries-note-badge" title={`Your note: ${row.customNote}`}>Note</span>}
+                    </span>
                     {activeMarkers.length > 0 && (
                       <span className="entries-sidebar-marks" aria-label={activeMarkers.map(k => MARKER_LABELS[k].short).join(', ')}>
                         {activeMarkers.map(key => (

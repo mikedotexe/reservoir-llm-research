@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import UiIcon from './UiIcon';
 import type { MarkerKey } from './progressionMarkers';
 import { formatSessionDuration } from './sessionDuration';
@@ -25,36 +25,101 @@ export function ShownWithWordsMissing({ memory, label }: { memory: SustainedMemo
     <p>The prompt carried this text, not the entry above. Nothing in the prompt said that words were missing.{memory.shownTextSha256 && <> <span className="my-reservoir-hash">Shown text SHA-256 {memory.shownTextSha256}</span></>}</p>
   </div>;
 }
+export async function copyEntryText(value: string): Promise<boolean> {
+  const clean = value.trim();
+  if (!clean) return false;
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(clean);
+      return true;
+    }
+  } catch {
+    // Fall through to selection fallback in restricted webviews.
+  }
+  if (typeof document === 'undefined') return false;
+  try {
+    const area = document.createElement('textarea');
+    area.value = clean;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(area);
+    return ok;
+  } catch {
+    return false;
+  }
+}
 export interface JournalHighlight { entryId: string; start: number; end: number; marker: MarkerKey | null; nonce?: number }
 export function MyReservoirJournalDetail({ journal, revision, config, session, onRefreshEvidence, refreshing = false, highlight = null }: { journal: SustainedJournal; revision: string | null; config?: SustainedConfig; session?: JournalSession; onRefreshEvidence?: () => void; refreshing?: boolean; highlight?: JournalHighlight | null }) {
   const body = journal.action?.body ?? journal.text;
+  const isCustomNote = !!journal.checkIn?.operatorId;
+  const [copied, setCopied] = useState(false);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const markRef = useRef<HTMLElement>(null);
   const activeMark = highlight && highlight.entryId === journal.entryId && highlight.start >= 0 && highlight.end > highlight.start && highlight.end <= body.length ? highlight : null;
   useEffect(() => {
+    setCopied(false);
+    if (copyTimer.current) { clearTimeout(copyTimer.current); copyTimer.current = null; }
+  }, [journal.entryId]);
+  useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); }, []);
+  useEffect(() => {
     if (activeMark && markRef.current) markRef.current.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
   }, [activeMark?.entryId, activeMark?.start, activeMark?.end, activeMark?.nonce]);
+  const handleCopy = async () => {
+    if (await copyEntryText(body)) {
+      setCopied(true);
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopied(false), 1800);
+    }
+  };
   return <article className="my-reservoir-journal-detail">
-    <span className="eyebrow">{journal.checkIn ? `SCHEDULED CHECK-IN ${journal.checkIn.ordinal}` : 'SAVED ENTRY'}</span>
-    <h3>Entry at step {journal.observedStep}</h3>
+    <div className="my-reservoir-journal-detail-top">
+      <div>
+        <span className="eyebrow">{journal.checkIn ? (isCustomNote ? 'REPLY TO YOUR NOTE' : `SCHEDULED CHECK-IN ${journal.checkIn.ordinal}`) : 'SAVED ENTRY'}</span>
+        <h3>Entry at step {journal.observedStep}</h3>
+      </div>
+      <button
+        type="button"
+        className="journal-copy-button"
+        data-copied={copied || undefined}
+        disabled={!body.trim()}
+        onClick={() => void handleCopy()}
+        aria-label={copied ? 'Copied entry text' : 'Copy entry text'}
+      >
+        {copied ? 'Copied' : 'Copy'}
+      </button>
+    </div>
     <p className="my-reservoir-journal-status"><strong>{status(journal)}</strong>{journal.firstAppliedStep !== null ? ` · first applied at step ${journal.firstAppliedStep}` : ' · no first application recorded'}</p>
     {!isOpenTimePrompt(journal.promptVersion) && <JournalActionStrip key={journal.entryId} journal={journal} config={config} session={session}/>}
+    {isCustomNote && journal.checkIn && (
+      <blockquote className="my-reservoir-user-note">
+        <span className="my-reservoir-user-note-label">Your note</span>
+        <p>{journal.checkIn.prompt}</p>
+      </blockquote>
+    )}
     <div className="my-reservoir-journal-prose" style={{ whiteSpace: 'pre-wrap' }}>{body.trim() ? (activeMark ? <>{body.slice(0, activeMark.start)}<mark ref={markRef} className="journal-moment-highlight" data-kind={activeMark.marker ?? undefined}>{body.slice(activeMark.start, activeMark.end)}</mark>{body.slice(activeMark.end)}</> : body) : <span className="my-reservoir-small">No journal text in this entry.</span>}</div>
     {journal.status !== 'applied' && <p className="my-reservoir-journal-return">
       {journal.status === 'savedPendingApplication' ? 'Saved and checked. This entry is waiting for its first application, so it is not yet eligible to return as memory in a later prompt.' : 'This journal remains readable. Its feedback and automatic prompt-memory exposure were explicitly skipped.'}
     </p>}
-    {journal.checkIn && <p>{journal.checkIn.includeTelemetry ? 'Telemetry and session context were supplied with the conversational prompt.' : 'Only the conversational prompt was supplied. Numerical observations below were retained internally, not sent to the model.'} {config?.actionMode && 'No action was requested or executed by this check-in.'}</p>}
-    <JournalMeasurements value={journal.measurementReference} observedStep={journal.observedStep} promptVersion={journal.checkIn ? undefined : journal.promptVersion} readingsShown={journal.readingsShown}/>
+    {journal.checkIn && !isCustomNote && <p>{journal.checkIn.includeTelemetry ? 'Telemetry and session context were supplied with the conversational prompt.' : 'Only the conversational prompt was supplied. Numerical observations below were retained internally, not sent to the model.'} {config?.actionMode && 'No action was requested or executed by this check-in.'}</p>}
+    <JournalMeasurements value={journal.measurementReference} observedStep={journal.observedStep} promptVersion={journal.checkIn && !isCustomNote ? undefined : journal.promptVersion} readingsShown={journal.readingsShown}/>
     <details className="my-reservoir-journal-evidence">
       <summary>Evidence</summary>
       <p className="my-reservoir-journal-return">{journal.status === 'applied' && <>{withheld(journal) ? 'Zero text input replaced the previous held input' : 'This entry’s feedback was first applied'} at step {journal.firstAppliedStep}. {journal.action ? 'Its journal body is eligible for later prompts. ' : 'Its full text is eligible for later prompts. '}</>}{journal.action ? 'Only the separate parsed action can change controls; prose is retained as writing.' : 'Describing a control change does not execute it.'}</p>
       {onRefreshEvidence && <button disabled={refreshing} onClick={onRefreshEvidence}>Refresh save and feedback details</button>}
-      {journal.checkIn && <section><h4>Scheduled conversation</h4><dl className="my-reservoir-data">
+      {journal.checkIn && (isCustomNote ? <section><h4>Injected note</h4><dl className="my-reservoir-data">
+        <dt>Prepared running time</dt><dd>{journal.checkIn.admittedElapsedMillis / 1000} seconds</dd>
+        <dt>Context mode</dt><dd>{journal.checkIn.includeTelemetry ? (isOpenTimePrompt(journal.promptVersion) ? 'Ongoing returning memory' : 'Telemetry + session context') : 'Note only'}</dd>
+      </dl><h5>Note sent</h5><pre>{journal.checkIn.prompt}</pre><h5>Exact app-supplied system message</h5>{journal.systemContract ? <pre>{journal.systemContract}</pre> : <p>No app-supplied system message.</p>}</section> : <section><h4>Scheduled conversation</h4><dl className="my-reservoir-data">
         <dt>Check-in</dt><dd>{journal.checkIn.ordinal} · due at {formatSessionDuration(journal.checkIn.scheduledSeconds)}</dd>
         <dt>Prepared running time</dt><dd>{journal.checkIn.admittedElapsedMillis / 1000} seconds</dd>
         <dt>Prompt revision</dt><dd>{journal.checkIn.settingsRevision}</dd>
         <dt>Context mode</dt><dd>{journal.checkIn.includeTelemetry ? 'Telemetry + session context' : 'Plain prompt only'}</dd>
         <dt>Numerical observation supplied</dt><dd>{journal.observationSupplied ? 'Compact readout supplied; full observation retained internally' : 'Not supplied'}</dd>
-      </dl><h5>Editable prompt used</h5><pre>{journal.checkIn.prompt}</pre><h5>Exact app-supplied system message</h5>{journal.systemContract ? <pre>{journal.systemContract}</pre> : <p>No app-supplied system message.</p>}</section>}
+      </dl><h5>Editable prompt used</h5><pre>{journal.checkIn.prompt}</pre><h5>Exact app-supplied system message</h5>{journal.systemContract ? <pre>{journal.systemContract}</pre> : <p>No app-supplied system message.</p>}</section>)}
       <h4>Journal and request identity</h4>
       <dl className="my-reservoir-data">
         <dt>{journal.checkIn ? 'Ordinary invitation version' : 'Journal prompt version'}</dt><dd>{journal.promptVersion}{journal.checkIn && ' · this check-in used the scheduled-conversation renderer'}</dd>

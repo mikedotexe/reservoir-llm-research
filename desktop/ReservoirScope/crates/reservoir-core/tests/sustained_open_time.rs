@@ -1200,3 +1200,46 @@ fn beneath_is_omitted_when_off_and_only_open_time_takes_it() {
     };
     assert!(not_open.validate().is_err());
 }
+
+#[test]
+fn custom_note_under_open_time_carries_returning_memory_and_verifies() {
+    let spec = SustainedSpecification {
+        memory_form: form(SustainedMemoryFormKind::Drop, 0.3, 1),
+        open_time_readings: SustainedOpenTimeReadings::AfterNoteV1,
+        ..open(
+            SustainedPromptVersion::OpenTimeContractTwoV1,
+            SustainedMemoryPolicy::StateResidual,
+        )
+    };
+    let mut s = SustainedSession::new(spec).unwrap();
+    let mut store = Store::default();
+    let base = checkpoint(&s);
+    for _ in 0..16 {
+        store.step(&mut s);
+        if s.checkpoint().state.applied_entries.len() >= 2 && s.configuration_ready() {
+            break;
+        }
+    }
+    assert!(s.checkpoint().state.applied_entries.len() >= 2);
+    s.admit_custom_prompt(
+        "note-1".into(),
+        "I'm back by the desk for a moment. What stands out to you right now?".into(),
+        true,
+        12_500,
+    )
+    .unwrap();
+    assert_eq!(s.pending_system_contract(), Some(PLAIN_CONTRACT_V1));
+    if let Some(m) = s.pending_memory().cloned() {
+        s.confirm_memory(&store.saved[m.entry_id().unwrap()]).unwrap();
+    }
+    let pending = s.pending_language().expect("note prepared language").clone();
+    assert!(pending.prompt.starts_with("Earlier you wrote:\n\n"), "{}", pending.prompt);
+    assert!(
+        pending.prompt.contains("\n\nI'm back by the desk for a moment. What stands out to you right now?\n\n---\n\nReservoir readings at step "),
+        "{}",
+        pending.prompt
+    );
+    assert!(!pending.prompt.contains("BEGIN EARLIER JOURNAL DATA"));
+    checkpoint(&s).validate().unwrap();
+    segment(&base, &s).verify().unwrap();
+}

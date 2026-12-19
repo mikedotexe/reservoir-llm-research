@@ -30,3 +30,11 @@
 
 .my-reservoir-journals .my-reservoir-journal-detail { padding: clamp(16px, 2.2vw, 30px); }
 .my-reservoir-journals .my-reservoir-journal-prose { max-width: 70ch; font-size: clamp(15px, 1.1vw, 17px); line-height: 1.8; }
+.my-reservoir-journal-detail-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.my-reservoir-journal-detail-top > div { min-width: 0; }
+.journal-copy-button { flex: 0 0 auto; font-size: 12px; padding: 5px 11px; border: 1px solid #3c5c6b; border-radius: 6px; background: #132735; color: #dbe9f2; }
+.journal-copy-button:hover:not(:disabled) { border-color: #91baff; background: #173046; }
+.journal-copy-button[data-copied="true"] { border-color: #7fc8a9; color: #bfead5; background: #152e27; }
+.my-reservoir-user-note { margin: 12px 0 4px; padding: 10px 14px; border-left: 3px solid #91baff; background: #0d1b28; border-radius: 0 7px 7px 0; }
+.my-reservoir-user-note-label { display: block; font-size: 10px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: #91baff; margin-bottom: 4px; }
+.my-reservoir-user-note p { margin: 0; font-size: 13px; color: #d5e4f2; white-space: pre-wrap; overflow-wrap: anywhere; }

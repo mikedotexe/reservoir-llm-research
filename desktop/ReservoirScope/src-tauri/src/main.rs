@@ -1126,6 +1126,8 @@ fn main() {
             sustained_commands::update_sustained_check_in_settings,
             sustained_commands::pause_sustained,
             sustained_commands::stop_sustained,
+            sustained_commands::send_sustained_note,
+            sustained_commands::cancel_sustained_note,
             sustained_commands::retry_sustained_save,
             sustained_commands::retry_sustained_language,
             sustained_commands::retry_sustained_embedding,

@@ -2,10 +2,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import EntriesSidebar from './EntriesSidebar';
 import MyReservoir from './MyReservoir';
-import { MyReservoirJournalDetail } from './MyReservoirJournals';
+import { copyEntryText, MyReservoirJournalDetail } from './MyReservoirJournals';
 import { activeOpenTimePreset, DEFAULT_OPEN_TIME, OPEN_TIME_PRESETS, openTimeConfig, openTimeError } from './openTime';
 import { isLikelyEmbeddingModel, pickPreferredWriterModel, type InstalledModel } from './openTimeModels';
 import OpenTimeSetup from './OpenTimeSetup';
+import { ProgressionTable } from './Progression';
 import { progressionRow } from './progressionLoader';
 import { hasAnyMarker, progressionMatch } from './progressionMarkers';
 import { DEFAULT_SUSTAINED_CONFIG, type SustainedJournal } from './myReservoirTypes';
@@ -145,5 +146,116 @@ describe('friends build: default invitation, Moments filter, and three-part layo
       <EntriesSidebar rows={rows} totalCount={3} followingLive={false} newCount={2} onFollowLive={() => {}} onSelect={() => {}} />,
     );
     expect(pinnedHtml).toContain('Follow live · 2 new');
+  });
+
+  it('provides a Copy button on every entry, renders user-injected notes cleanly, and copies only the entry prose', async () => {
+    const written: string[] = [];
+    const originalNavigator = globalThis.navigator;
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { clipboard: { writeText: async (text: string) => { written.push(text); } } },
+    });
+    try {
+      expect(await copyEntryText('  Quiet tide on the harbour wall.  \n')).toBe(true);
+      expect(written).toEqual(['Quiet tide on the harbour wall.']);
+      expect(await copyEntryText('   ')).toBe(false);
+    } finally {
+      Object.defineProperty(globalThis, 'navigator', { configurable: true, value: originalNavigator });
+    }
+
+    const replyEntry: SustainedJournal = {
+      ...sampleJournal(3, 'The lantern swings once and settles.'),
+      checkIn: {
+        operatorId: 'note-1-1',
+        ordinal: 0,
+        scheduledSeconds: 0,
+        admittedElapsedMillis: 15000,
+        settingsRevision: 0,
+        prompt: 'What stands out to you right now?',
+        includeTelemetry: true,
+      },
+    };
+    const detailHtml = renderToStaticMarkup(<MyReservoirJournalDetail journal={replyEntry} revision="4" />);
+    expect(detailHtml).toContain('REPLY TO YOUR NOTE');
+    expect(detailHtml).toContain('Your note');
+    expect(detailHtml).toContain('What stands out to you right now?');
+    expect(detailHtml).toContain('aria-label="Copy entry text"');
+    expect(detailHtml).toContain('>Copy</button>');
+
+    const rows = [
+      progressionRow(sampleJournal(1, 'First quiet note.')),
+      progressionRow(replyEntry),
+    ];
+    expect(rows[0].customNote).toBeUndefined();
+    expect(rows[1].customNote).toBe('What stands out to you right now?');
+
+    const sidebarHtml = renderToStaticMarkup(
+      <EntriesSidebar rows={rows} totalCount={2} onSelect={() => {}} />,
+    );
+    expect(sidebarHtml).toContain('<span class="entries-note-badge" title="Your note: What stands out to you right now?">Note</span>');
+
+    const openTime = openTimeConfig({ ...DEFAULT_OPEN_TIME, model: 'gemma4:12b' });
+    const tableHtml = renderToStaticMarkup(<ProgressionTable rows={rows} config={openTime} />);
+    expect(tableHtml).toContain(' · note</span>');
+  });
+
+  it('queues a custom note, resumes live following automatically, shows queued/sending/answered states, and opens the reply', async () => {
+    const openTime = openTimeConfig({ ...DEFAULT_OPEN_TIME, model: 'gemma4:12b' });
+    const { controller, push } = reservoirFixture();
+    controller.setActive(true);
+    await controller.connect();
+    await controller.create(openTime);
+    await settle();
+
+    // Two turns exist and the reader is pinned to Turn 1.
+    push({ revision: '4', phase: 'awaitingLanguage', step: 60, durableStep: 60, journalCount: 2, turnCount: 2, canStart: false, canPause: true });
+    await settle();
+    await controller.selectJournal('journal-1', 1);
+    expect(controller.snapshot().followLatest).toBe(false);
+
+    // Send a note while Turn 2/3 is active: automatically re-enables followLatest and shows Queued state.
+    expect(await controller.sendNote('Hello from across the room.')).toBe(true);
+    expect(controller.snapshot().followLatest).toBe(true);
+    expect(controller.snapshot().summary?.customNote?.status).toBe('queued');
+
+    const queuedHtml = renderToStaticMarkup(<MyReservoir active controller={controller} />);
+    expect(queuedHtml).toContain('Send a note');
+    expect(queuedHtml).toContain('Queued for next turn');
+    expect(queuedHtml).toContain('Hello from across the room.');
+    expect(queuedHtml).toContain('>Cancel</button>');
+
+    // Transition to writing, then answered on Turn 3 — reader automatically loads journal-3!
+    push({
+      revision: '5',
+      phase: 'awaitingLanguage',
+      step: 61,
+      durableStep: 61,
+      journalCount: 2,
+      turnCount: 3,
+      canStart: false,
+      canPause: true,
+      customNote: { operationId: 'note-1-1', prompt: 'Hello from across the room.', includeContext: true, status: 'writing', turnId: 3, attemptId: 3 },
+    });
+    await settle();
+    const writingHtml = renderToStaticMarkup(<MyReservoir active controller={controller} />);
+    expect(writingHtml).toContain('Sending now · Turn 3');
+
+    push({
+      revision: '6',
+      phase: 'running',
+      step: 62,
+      durableStep: 62,
+      journalCount: 3,
+      turnCount: 3,
+      canStart: false,
+      canPause: true,
+      customNote: { operationId: 'note-1-1', prompt: 'Hello from across the room.', includeContext: true, status: 'answered', turnId: 3, attemptId: 3, entryId: 'journal-3' },
+    });
+    await settle();
+    await settle();
+    expect(controller.snapshot().journal?.entryId).toBe('journal-3');
+    const answeredHtml = renderToStaticMarkup(<MyReservoir active controller={controller} />);
+    expect(answeredHtml).toContain('Answered · Turn 3');
+    expect(answeredHtml).toContain('Reply saved in Turn 3 · showing in reader.');
   });
 });

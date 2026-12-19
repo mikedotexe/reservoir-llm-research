@@ -53,16 +53,14 @@ if [[ "$CHECK_ONLY" -eq 1 ]]; then
 fi
 
 BUILT_APP="$APP_DIR/target/release/bundle/macos/Reservoir Scope.app"
-SHARED_APP="$ROOT/desktop/ReservoirScope/target/release/bundle/macos/Reservoir Scope.app"
-if [[ -d "$BUILT_APP" ]]; then
-  echo "2. Opening packaged Reservoir Scope.app..."
-  open "$BUILT_APP"
-  exit 0
-elif [[ -d "$SHARED_APP" ]]; then
-  echo "2. Opening packaged Reservoir Scope.app..."
-  open "$SHARED_APP"
-  exit 0
-fi
+DEBUG_APP="$APP_DIR/target/debug/bundle/macos/Reservoir Scope.app"
+for CANDIDATE_APP in "$BUILT_APP" "$DEBUG_APP"; do
+  if [[ -d "$CANDIDATE_APP" ]]; then
+    echo "2. Opening packaged Reservoir Scope.app..."
+    open "$CANDIDATE_APP"
+    exit 0
+  fi
+done
 
 if [[ ! -d "$APP_DIR/node_modules" ]]; then
   echo "2. Installing frontend dependencies in desktop/ReservoirScope..."

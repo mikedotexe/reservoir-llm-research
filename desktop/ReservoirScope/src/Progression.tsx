@@ -56,7 +56,7 @@ export function ProgressionTable({ rows, config, selectedEntryId, onSelect, bene
       <tbody>{rows.map(row => <Fragment key={row.entryId}>
         {row.entryId === lossBegins && <tr className="open-time-loss-row"><td colSpan={showBeneath ? 6 : 5}>from turn {row.turnId} on, words go missing from what comes back</td></tr>}
         <tr data-loss-begins={row.entryId === lossBegins || undefined} data-selected={row.entryId === selectedEntryId || undefined}>
-        <td>{row.turnId}</td>
+        <td>{row.turnId}{row.customNote && <span className="open-time-note-tag" title={`Your note: ${row.customNote}`}> · note</span>}</td>
         <td className="open-time-marks">{MARKER_KEYS.map(key => <span key={key} className="open-time-mark" data-kind={key} data-on={row.markers[key]} title={`${MARKER_LABELS[key].short}: ${row.markers[key] ? 'yes' : 'no'}`} role="img" aria-label={`${MARKER_LABELS[key].short}: ${row.markers[key] ? 'yes' : 'no'}`}/>)}</td>
         <td>{onSelect ? <button type="button" onClick={() => onSelect(row.entryId, row.ordinal, row)} title="Open this entry in the journal">{row.line || '(no text)'}</button> : row.line || '(no text)'}</td>
         <td className="open-time-note">{returnedText(row, id => turns.get(id) ?? null)}</td>

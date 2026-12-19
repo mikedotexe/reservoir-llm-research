@@ -47,6 +47,13 @@ function check(update: SustainedUpdate) {
     || (s.canRetryEmbedding && (!embedding || embedding.state === 'requesting'))) throw new Error('The session has invalid retained encoding state.');
   if (s.effectiveLimits && (!validSessionLimits(s.effectiveLimits) || Object.entries(s.effectiveLimits).some(([key, value]) => value < s.config[key as keyof SustainedLimits]))) throw new Error('The session has invalid extended limits.');
   if (s.limitExtensionCount !== undefined && !bounded(s.limitExtensionCount)) throw new Error('The session has an invalid extension count.');
+  if (s.customNote != null) {
+    const n = s.customNote;
+    if (!n.operationId || typeof n.prompt !== 'string' || !n.prompt.trim() || typeof n.includeContext !== 'boolean' || !['queued', 'writing', 'answered', 'failed'].includes(n.status)
+      || (n.attemptId != null && !bounded(n.attemptId, 10000)) || (n.turnId != null && !bounded(n.turnId, 10000)) || (n.entryId != null && typeof n.entryId !== 'string')) {
+      throw new Error('The session has invalid custom note status.');
+    }
+  }
   if (f && (f.step !== String(s.step) || !finite(f.state, s.config.reservoirNodes ?? 32) || !finite(f.input, 66) || !finite(f.noise, s.config.reservoirNodes ?? 32) || f.eigenvalues !== null && !finite(f.eigenvalues, 32) || f.fillPercent !== null && (!Number.isFinite(f.fillPercent) || f.fillPercent < 0 || f.fillPercent > 100) || f.time !== null && !Number.isFinite(f.time))) throw new Error('The current state does not match the session clock and exact vector sizes.');
 }
 function same(s: SustainedSummary | null, other: { sessionId: string; generation: string }) { return !!s && s.sessionId === other.sessionId && s.generation === other.generation; }
@@ -163,6 +170,36 @@ export class MyReservoirController {
       const result = await this.api.action(action, requestId, summary.sessionId, summary.generation, summary.pendingApplication?.entryId ?? summary.pendingSave?.entryId ?? null, summary.pendingApplication?.attemptId ?? summary.pendingSave?.attemptId ?? summary.pendingLanguage?.attemptId ?? summary.pendingEmbedding?.attemptId ?? null);
       if (epoch !== this.identityEpoch) return false;
       if (result.requestId !== requestId || !result.summary || !same(summary, result.summary)) throw new Error('The action result did not match this session generation.');
+      this.accept(result); return true;
+    } catch (error) { if (epoch === this.identityEpoch) this.set({ error: errorText(error) }); return false; }
+    finally { if (epoch === this.identityEpoch) this.set({ busy: null }); }
+  }
+  async sendNote(prompt: string, includeContext = true) {
+    const summary = this.state.summary;
+    if (!summary || this.state.busy) return false;
+    if (!validCheckInPrompt(prompt)) { this.set({ error: 'Enter a note within the text limit before sending.' }); return false; }
+    if (!this.api.sendNote) { this.set({ error: 'Note sending is unavailable in this environment.' }); return false; }
+    const epoch = this.identityEpoch, requestId = this.id();
+    this.set({ busy: 'sendNote', error: '', message: '', followLatest: true });
+    try {
+      const result = await this.api.sendNote(requestId, summary.sessionId, summary.generation, prompt, includeContext);
+      if (epoch !== this.identityEpoch) return false;
+      if (result.requestId !== requestId || !result.summary || !same(summary, result.summary)) throw new Error('The note update did not match this session generation.');
+      this.accept(result);
+      if (this.state.summary?.journalCount && !this.state.readingPage) void this.journals(0, true);
+      return true;
+    } catch (error) { if (epoch === this.identityEpoch) this.set({ error: errorText(error) }); return false; }
+    finally { if (epoch === this.identityEpoch) this.set({ busy: null }); }
+  }
+  async cancelNote() {
+    const summary = this.state.summary;
+    if (!summary || this.state.busy || !this.api.cancelNote) return false;
+    const epoch = this.identityEpoch, requestId = this.id();
+    this.set({ busy: 'cancelNote', error: '', message: '' });
+    try {
+      const result = await this.api.cancelNote(requestId, summary.sessionId, summary.generation);
+      if (epoch !== this.identityEpoch) return false;
+      if (result.requestId !== requestId || !result.summary || !same(summary, result.summary)) throw new Error('The note cancellation did not match this session generation.');
       this.accept(result); return true;
     } catch (error) { if (epoch === this.identityEpoch) this.set({ error: errorText(error) }); return false; }
     finally { if (epoch === this.identityEpoch) this.set({ busy: null }); }

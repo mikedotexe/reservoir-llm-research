@@ -143,6 +143,9 @@ impl SustainedSession {
     pub fn check_in_complete(&self) -> bool {
         check_in_complete(&self.state)
     }
+    pub fn pending_check_in(&self) -> Option<&SustainedCheckInContext> {
+        phase_check_in(&self.state.phase)
+    }
     /// Plain check-ins deliberately have no app-supplied system message.
     pub fn pending_system_contract(&self) -> Option<&'static str> {
         if phase_check_in(&self.state.phase).is_some_and(|c| !c.include_telemetry) {
@@ -343,6 +346,22 @@ pub(super) fn render_prompt(
     };
     if !context.include_telemetry {
         return context.prompt.clone();
+    }
+    if context.operator_id.is_some() && spec.prompt_version.is_open_time() {
+        let turn_text = prompt_open_time(
+            &context.prompt,
+            memory,
+            latest,
+            spec.memory_loss(turn),
+            spec.seed,
+        );
+        return match spec.open_time_readings {
+            SustainedOpenTimeReadings::None => turn_text,
+            SustainedOpenTimeReadings::AfterNoteV1 => format!(
+                "{turn_text}\n\n{OPEN_TIME_DIVIDER_V1}\n\n{}",
+                open_time_readings_v1(observation)
+            ),
+        };
     }
     let mut parts = Vec::new();
     if let Some(memory) = memory {

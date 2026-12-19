@@ -19,13 +19,21 @@ export function reservoirFixture() {
     updateCheckInSettings: async (id, _sessionId, _generation, _revision, prompt, includeTelemetry) => { if (current?.checkIns) current = { ...current, revision: String(Number(current.revision) + 1), checkIns: { ...current.checkIns, settings: { revision: current.checkIns.settings.revision + 1, prompt, includeTelemetry } } }; return update(id); },
     extendLimits: async (id, _sessionId, _generation, _revision, limits) => { if (current) current = { ...current, revision: String(Number(current.revision) + 1), effectiveLimits: limits, limitExtensionCount: (current.limitExtensionCount ?? 0) + 1, phase: 'paused', canStart: true, canPause: false, canExtendLimits: true }; return update(id); },
     journals: async (requestId, sessionId, generation, offset, limit) => ({ requestId, sessionId, generation, revision: current!.revision, offset, total: current!.journalCount, hasMore: offset + limit < current!.journalCount, entries: Array.from({ length: current!.journalCount }, (_, i) => row(current!.journalCount - i)).slice(offset, offset + limit) }),
-    journal: async (requestId, sessionId, generation, entryId) => ({ requestId, sessionId, generation, revision: current!.revision, journal: journal(Number(entryId.split('-')[1])) }),
+    journal: async (requestId, sessionId, generation, entryId) => ({ requestId, sessionId, generation, revision: current!.revision, journal: { ...journal(Number(entryId.split('-')[1])), promptVersion: current?.config.promptVersion ?? 'reservoir-journal-v8' } }),
     listenClose: async handler => { close = handler; return () => { close = null; }; },
     finishClose: async () => false, cancelClose: async () => { wanted = false; },
     export: async (requestId, sessionId, generation, revision) => ({ requestId, sessionId, generation, revision: revision ?? '7', bundle: bundle(sessionId) }),
     recovery: async requestId => ({ requestId, entries: [{ sessionId: 'personal-1', generation: '1', revision: '7', phase: 'paused', step: 7, durableStep: 7, journalCount: 2, diagnostic: 'Catalog only' }], complete: true }),
     inspect: async (requestId, sessionId) => ({ requestId, manifest: manifest(sessionId), checkpoint: { seed: '18446744073709551615', rngState: '12345678901234567890', text: '<script>inert</script>' }, report: bundle(sessionId) }),
     restore: async (id, sessionId, expectedGeneration) => { current = reservoirSummary({ sessionId, generation: String(Number(expectedGeneration) + 1), revision: '8', phase: 'paused', step: 7, durableStep: 7, simulatedTime: 7 / 3, journalCount: 2, turnCount: 2 }); return update(id); },
+    sendNote: async (id, _sessionId, generation, prompt, includeContext = true) => {
+      if (current) current = { ...current, customNote: { operationId: `note-${generation}-1`, prompt, includeContext, status: 'queued' } };
+      return update(id);
+    },
+    cancelNote: async id => {
+      if (current && current.customNote?.status === 'queued') current = { ...current, customNote: null };
+      return update(id);
+    },
   };
   const controller = new MyReservoirController(api);
   return { api, controller, update, nextSequence, push: (patch: Partial<SustainedSummary>) => { current = reservoirSummary({ ...current, ...patch }); listener?.(update(channelId)); }, channel: () => ({ listener: listener!, id: channelId }), close: () => { wanted = true; close?.(); } };

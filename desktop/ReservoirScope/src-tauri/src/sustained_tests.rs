@@ -2636,3 +2636,118 @@ fn configuration_publication_failure_and_ambiguous_success_reconcile_once() {
         assert_eq!(s.settings().unwrap()["configurationRevision"], 1);
     }
 }
+
+#[test]
+fn send_note_queues_during_generation_dispatches_next_step_and_verifies() {
+    use reservoir_core::sustained::{SustainedMemoryPolicy, SustainedPromptVersion};
+    let d = tempfile::tempdir().unwrap();
+    let s = SustainedState::new(d.path().join("store"));
+    let mut cfg = config(120, 30);
+    cfg.prompt_version = SustainedPromptVersion::OpenTimeContractTwoV1;
+    cfg.memory_policy = SustainedMemoryPolicy::StateResidual;
+    let created = s.create("create".into(), cfg.clone()).unwrap().summary.unwrap();
+    let (id, generation) = (created.session_id, created.generation);
+
+    let epoch = {
+        let mut g = s.lock().unwrap();
+        let a = g.active.as_mut().unwrap();
+        a.run_requested = true;
+        a.worker_active = true;
+        a.epoch = 1;
+        a.manifest.phase = "running".into();
+        a.epoch
+    };
+
+    // Drive until the first ordinary turn at step 30 is in-flight.
+    let first_attempt = loop {
+        match s.worker_boundary(epoch).unwrap() {
+            Work::Continue(_) => continue,
+            Work::Provider(p, _, _) => break p,
+            _ => panic!("expected first provider request"),
+        }
+    };
+    assert_eq!(first_attempt.observed_step, 30);
+
+    // Queue and cancel a draft while the provider request is active.
+    let queued = s
+        .send_note("q1".into(), &id, &generation, "Draft note".into(), true)
+        .unwrap()
+        .summary
+        .unwrap();
+    assert_eq!(queued.custom_note.as_ref().unwrap().status, "queued");
+    let cancelled = s
+        .cancel_note("c1".into(), &id, &generation)
+        .unwrap()
+        .summary
+        .unwrap();
+    assert!(cancelled.custom_note.is_none());
+
+    // Queue the real note while step 30 is still generating.
+    let queued2 = s
+        .send_note(
+            "q2".into(),
+            &id,
+            &generation,
+            "Hello from the desk.".into(),
+            true,
+        )
+        .unwrap()
+        .summary
+        .unwrap();
+    assert_eq!(queued2.custom_note.as_ref().unwrap().status, "queued");
+
+    // Settle turn 1; next boundary saves turn 1 and steps once to 31 (Continue(0)),
+    // and the immediate next boundary admits and dispatches the note at step 31.
+    s.settle(epoch, first_attempt.attempt_id, Ok(answer()), None, 1)
+        .unwrap();
+    match s.worker_boundary(epoch).unwrap() {
+        Work::Continue(0) => {}
+        _ => panic!("expected immediate step-31 continuation for queued note"),
+    }
+    let note_attempt = match s.worker_boundary(epoch).unwrap() {
+        Work::Provider(p, _, _) => p,
+        _ => panic!("expected custom note provider dispatch at step 31"),
+    };
+    assert_eq!(note_attempt.observed_step, 31);
+    assert!(note_attempt.prompt.starts_with("Earlier you wrote:\n\n"));
+    assert!(note_attempt.prompt.ends_with("\n\nHello from the desk."));
+    let writing = s.get("g1".into(), None).unwrap().summary.unwrap();
+    assert_eq!(writing.custom_note.as_ref().unwrap().status, "writing");
+    assert_eq!(writing.custom_note.as_ref().unwrap().turn_id, Some(2));
+
+    s.settle(epoch, note_attempt.attempt_id, Ok(answer()), None, 1)
+        .unwrap();
+    let _ = s.worker_boundary(epoch).unwrap();
+    let answered = s.get("g2".into(), None).unwrap().summary.unwrap();
+    let note_view = answered.custom_note.expect("answered custom note");
+    assert_eq!(note_view.status, "answered");
+    assert_eq!(note_view.turn_id, Some(2));
+    assert!(note_view.entry_id.is_some());
+    assert_eq!(answered.journal_count, 2);
+    assert!(s.shared.store.verify(&id).is_ok());
+
+    // Also verify sending a note from a freshly created (unstarted) session dispatches one turn and pauses cleanly.
+    let d2 = tempfile::tempdir().unwrap();
+    let s2 = SustainedState::new(d2.path().join("store"));
+    let c2 = s2.create("create2".into(), cfg).unwrap().summary.unwrap();
+    s2.send_note(
+        "q3".into(),
+        &c2.session_id,
+        &c2.generation,
+        "Quick question while paused.".into(),
+        true,
+    )
+    .unwrap();
+    for _ in 0..100 {
+        let snap = s2.get("poll".into(), None).unwrap().summary.unwrap();
+        if snap.phase == "paused" && snap.journal_count == 1 {
+            assert_eq!(snap.custom_note.unwrap().status, "answered");
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let final_snap = s2.get("final".into(), None).unwrap().summary.unwrap();
+    assert_eq!(final_snap.phase, "paused");
+    assert_eq!(final_snap.journal_count, 1);
+    assert!(s2.shared.store.verify(&c2.session_id).is_ok());
+}
