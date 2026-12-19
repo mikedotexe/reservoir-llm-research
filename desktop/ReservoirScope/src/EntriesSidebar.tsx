@@ -15,12 +15,18 @@ export default function EntriesSidebar({
   totalCount,
   selectedEntryId,
   initialFilter = 'all',
+  followingLive = true,
+  newCount = 0,
+  onFollowLive,
   onSelect,
 }: {
   rows: ProgressionRow[];
   totalCount: number;
   selectedEntryId?: string | null;
   initialFilter?: EntriesFilter;
+  followingLive?: boolean;
+  newCount?: number;
+  onFollowLive?: () => void;
   onSelect: (row: ProgressionRow, fromMoments: boolean) => void;
 }) {
   const [filter, setFilter] = useState<EntriesFilter>(initialFilter);
@@ -31,9 +37,20 @@ export default function EntriesSidebar({
   return (
     <aside className="reservoir-entries-sidebar" aria-labelledby={headingId}>
       <header className="entries-sidebar-header">
-        <h2 id={headingId}>
-          Entries <small>{rows.length || totalCount}</small>
-        </h2>
+        <div className="entries-sidebar-title-row">
+          <h2 id={headingId}>
+            Entries <small>{rows.length || totalCount}</small>
+          </h2>
+          {onFollowLive && (
+            followingLive ? (
+              <span className="entries-live-badge" role="status">Following live</span>
+            ) : (
+              <button type="button" className="entries-follow-live" onClick={onFollowLive}>
+                Follow live{newCount > 0 ? ` · ${newCount} new` : ''}
+              </button>
+            )
+          )}
+        </div>
         <div className="entries-filter-tabs" role="group" aria-label="Filter entries">
           <button
             type="button"

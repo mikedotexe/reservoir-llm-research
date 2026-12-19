@@ -1,4 +1,5 @@
 import { DEFAULT_SUSTAINED_CONFIG, DEFAULT_WRITING_TEMPERATURE, effectiveMemoryForm, effectiveMemoryPolicy, effectiveMemoryRecentExclusion, effectivePromptVersion, isOpenTimePrompt, returnsTwoEntries, sendsOpenTimeReadings, type SustainedConfig, type SustainedMemoryForm, type SustainedPromptVersion } from './myReservoirTypes';
+import { isLikelyEmbeddingModel } from './openTimeModels';
 
 /**
  * Open time (0.55.0): the first screen's few choices and the full session settings they
@@ -43,6 +44,53 @@ export interface OpenTimeChoices {
 export const OPEN_TIME_ENDPOINT = 'http://127.0.0.1:11434';
 export const DEFAULT_OPEN_TIME: OpenTimeChoices = { endpoint: OPEN_TIME_ENDPOINT, model: '', invitation: 'contract', returns: 'both', loss: 'some', markGaps: false, lossAfterTurn: 10, readings: false, entries: 40 };
 
+export type OpenTimePresetId = 'fading-memory' | 'stepping-away' | 'with-readings';
+export interface OpenTimePreset {
+  id: OpenTimePresetId;
+  label: string;
+  tag?: string;
+  summary: string;
+  choices: Omit<OpenTimeChoices, 'endpoint' | 'model'>;
+}
+/**
+ * Tightest shortlist for the first screen: the three highest-signal configurations built
+ * from Reservoir Scope's core pillars (unbiased open-time prompt, fading returning memory,
+ * and one LLM coupled to its own reservoir).
+ */
+export const OPEN_TIME_PRESETS: OpenTimePreset[] = [
+  {
+    id: 'fading-memory',
+    label: 'Fading memory',
+    tag: 'Recommended',
+    summary: 'Standing text + open note · reservoir recalls an older entry beside the last · 3 in 10 words fade after turn 10 · 40 entries.',
+    choices: { invitation: 'contract', returns: 'both', loss: 'some', markGaps: false, lossAfterTurn: 10, readings: false, entries: 40 },
+  },
+  {
+    id: 'stepping-away',
+    label: 'Stepping away',
+    summary: 'Solo “I’m stepping away for a while” note, no standing text · recalled + last entry · 3 in 10 words fade after turn 10 · 40 entries.',
+    choices: { invitation: 'away', returns: 'both', loss: 'some', markGaps: false, lossAfterTurn: 10, readings: false, entries: 40 },
+  },
+  {
+    id: 'with-readings',
+    label: 'With reservoir readings',
+    summary: 'Standing text + open note · appends this reservoir’s live state RMS and fill after --- · 3 in 10 words fade after turn 10 · 40 entries.',
+    choices: { invitation: 'contract', returns: 'both', loss: 'some', markGaps: false, lossAfterTurn: 10, readings: true, entries: 40 },
+  },
+];
+export function activeOpenTimePreset(c: OpenTimeChoices): OpenTimePresetId | null {
+  const found = OPEN_TIME_PRESETS.find(p =>
+    p.choices.invitation === c.invitation
+    && p.choices.returns === c.returns
+    && p.choices.loss === c.loss
+    && p.choices.markGaps === c.markGaps
+    && (c.loss === 'whole' || p.choices.lossAfterTurn === c.lossAfterTurn)
+    && p.choices.readings === c.readings
+    && p.choices.entries === c.entries,
+  );
+  return found ? found.id : null;
+}
+
 export const OPEN_TIME_INVITATIONS: { id: OpenTimeInvitation; label: string; text: string; standing: boolean; about: string }[] = [
   { id: 'note', label: 'The open note', text: OPEN_TIME_NOTE, standing: false, about: 'Two sentences and nothing else. No role, no task, no description of the system.' },
   { id: 'contract', label: 'The open note, with a standing text', text: OPEN_TIME_NOTE, standing: true, about: 'The standing text describes the setting and leaves interpretation to the writer; all of it is shown beside these choices. It uses the words “sensation”, “experience”, “felt” and “your nature”, so those words in an entry are not the writer’s alone.' },
@@ -76,6 +124,7 @@ export const openTimeLossToggle = (on: boolean, last: OpenTimeLoss): OpenTimeLos
 export function openTimeError(c: OpenTimeChoices): string | null {
   if (!/^http:\/\/(localhost|127\.0\.0\.1|\[::1\]):[0-9]{1,5}\/?$/.test(c.endpoint)) return 'Enter your local Ollama address, for example http://127.0.0.1:11434.';
   if (!c.model || c.model !== c.model.trim()) return 'Choose an installed model.';
+  if (isLikelyEmbeddingModel(c.model)) return 'That model is an embedding model and cannot write entries; choose a writing model such as gemma4:12b.';
   if (!Number.isInteger(c.entries) || c.entries < 2 || c.entries > 360) return 'Choose 2 to 360 entries.';
   if (c.loss !== 'whole' && (!Number.isInteger(c.lossAfterTurn) || c.lossAfterTurn < 1 || c.lossAfterTurn >= c.entries)) return 'Words can start going missing after turn 1 at the earliest, and before the last entry.';
   return null;

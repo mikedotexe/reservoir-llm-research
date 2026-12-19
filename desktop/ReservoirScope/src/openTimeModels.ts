@@ -23,3 +23,28 @@ export async function listInstalledModels(endpoint: string, api: InstalledModels
   return result.models;
 }
 export const modelLabel = (m: InstalledModel): string => [m.name, m.parameterSize, m.quantization].filter(Boolean).join(' · ');
+
+/** True for common embedding-only models that cannot generate journal entries. */
+export function isLikelyEmbeddingModel(name: string): boolean {
+  const n = (name || '').trim().toLowerCase();
+  if (!n) return false;
+  return /(?:^|[-_:/])(embed|embedding|embeddings|bge|minilm|snowflake-arctic-embed|mxbai-embed|nomic-embed)(?:[-_:/0-9.]|$)/i.test(n);
+}
+
+/**
+ * Picks the best default writing model from an Ollama inventory: skips embedding models,
+ * prefers `gemma4:12b`, then `gemma4:31b`, then any `gemma4` writer, then the first
+ * non-embedding model. Returns null if no non-embedding model is installed.
+ */
+export function pickPreferredWriterModel(models: InstalledModel[]): string | null {
+  const writers = models.filter(m => !isLikelyEmbeddingModel(m.name));
+  if (!writers.length) return null;
+  const rank = (name: string): number => {
+    const n = name.toLowerCase();
+    if (n === 'gemma4:12b' || n.startsWith('gemma4:12b-')) return 0;
+    if (n === 'gemma4:31b' || n.startsWith('gemma4:31b-')) return 1;
+    if (n.startsWith('gemma4')) return 2;
+    return 3;
+  };
+  return [...writers].sort((a, b) => rank(a.name) - rank(b.name))[0].name;
+}

@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { errorText } from './api';
-import { DEFAULT_OPEN_TIME, OPEN_TIME_INVITATIONS, OPEN_TIME_LOSSES, OPEN_TIME_RETURNS, OPEN_TIME_STANDING_OPENING, openTimeConfig, openTimeError, openTimeLossToggle, openTimePreview, openTimeReservoirNote, openTimeSentNote, type OpenTimeChoices, type OpenTimeLoss } from './openTime';
-import { listInstalledModels, modelLabel, type InstalledModel, type InstalledModelsApi } from './openTimeModels';
+import { activeOpenTimePreset, DEFAULT_OPEN_TIME, OPEN_TIME_INVITATIONS, OPEN_TIME_LOSSES, OPEN_TIME_PRESETS, OPEN_TIME_RETURNS, OPEN_TIME_STANDING_OPENING, openTimeConfig, openTimeError, openTimeLossToggle, openTimePreview, openTimeReservoirNote, openTimeSentNote, type OpenTimeChoices, type OpenTimeLoss } from './openTime';
+import { isLikelyEmbeddingModel, listInstalledModels, modelLabel, pickPreferredWriterModel, type InstalledModel, type InstalledModelsApi } from './openTimeModels';
 import type { SustainedConfig } from './myReservoirTypes';
 import './openTime.css';
 
@@ -28,15 +28,25 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, initial, o
   // The amount last chosen, so that clearing the tick and setting it again brings it back.
   const [lastLoss, setLastLoss] = useState<OpenTimeLoss>(initial && initial.loss !== 'whole' ? initial.loss : 'some');
   const [models, setModels] = useState<InstalledModel[] | null>(null), [looking, setLooking] = useState(false), [inventoryError, setInventoryError] = useState('');
+  const [fineTuneOpen, setFineTuneOpen] = useState(() => initial ? activeOpenTimePreset(initial) === null : false);
   const id = useId(), patch = (value: Partial<OpenTimeChoices>) => setChoices(current => ({ ...current, ...value }));
   const error = openTimeError(choices), preview = openTimePreview(choices), lossy = choices.loss !== 'whole';
+  const presetId = activeOpenTimePreset(choices);
   const find = async () => {
     setLooking(true); setInventoryError('');
     try {
       const found = await listInstalledModels(choices.endpoint, modelsApi);
       setModels(found);
-      if (found.length && !found.some(m => m.name === choices.model)) patch({ model: found[0].name });
-      if (!found.length) setInventoryError('The server answered, but no model is installed. Install one with Ollama first.');
+      if (!found.length) {
+        setInventoryError('The server answered, but no model is installed. Pull one with Ollama first (for example: ollama pull gemma4:12b).');
+      } else {
+        const currentOk = found.some(m => m.name === choices.model && !isLikelyEmbeddingModel(m.name));
+        if (!currentOk) {
+          const preferred = pickPreferredWriterModel(found);
+          if (preferred) patch({ model: preferred });
+          else setInventoryError('Only embedding models were found on this server. Pull a writing model first (for example: ollama pull gemma4:12b).');
+        }
+      }
     } catch (failure) { setModels(null); setInventoryError(errorText(failure)); }
     finally { setLooking(false); }
   };
@@ -60,8 +70,42 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, initial, o
       {inventoryError && <p role="alert" className="my-reservoir-error">{inventoryError}</p>}
       <p className="my-reservoir-small">Finding models reads the local server’s list. It starts nothing, downloads nothing and generates no text. Pick a model that writes; an embedding model in the list cannot.</p>
     </fieldset>
+    <fieldset disabled={disabled} className="open-time-presets-fieldset">
+      <legend>2 · Shortlist preset</legend>
+      <div className="open-time-presets" role="group" aria-label="Open time presets">
+        {OPEN_TIME_PRESETS.map(preset => (
+          <button
+            key={preset.id}
+            type="button"
+            className="open-time-preset"
+            aria-pressed={presetId === preset.id}
+            onClick={() => {
+              if (preset.choices.loss !== 'whole') setLastLoss(preset.choices.loss);
+              patch(preset.choices);
+            }}
+          >
+            <span className="open-time-preset-head">
+              <strong>{preset.label}</strong>
+              {preset.tag && <span className="open-time-preset-tag">{preset.tag}</span>}
+            </span>
+            <small>{preset.summary}</small>
+          </button>
+        ))}
+      </div>
+      <div className="open-time-customize-bar">
+        <button
+          type="button"
+          className="text-button open-time-customize-toggle"
+          aria-expanded={fineTuneOpen}
+          onClick={() => setFineTuneOpen(open => !open)}
+        >
+          {fineTuneOpen ? 'Hide note, memory & length settings' : `Customize note, memory & length${presetId === null ? ' · custom' : ''}`}
+        </button>
+      </div>
+    </fieldset>
+    <div className="open-time-fine-tune" data-open={fineTuneOpen}>
     <fieldset disabled={disabled}>
-      <legend>2 · The note it is given, every turn</legend>
+      <legend>Note · every turn</legend>
       {OPEN_TIME_INVITATIONS.map(option => <label key={option.id} className="open-time-option">
         <input type="radio" name={`${id}-invitation`} checked={choices.invitation === option.id} onChange={() => patch({ invitation: option.id })}/>
         {/* 0.55.1: each row shows what is its own. The second sends the first's note, so it shows what it adds. */}
@@ -97,10 +141,11 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, initial, o
       {lossy && <p className="my-reservoir-small">Until then every entry comes back as written. After it, each word is left out by chance, a different draw every turn. Nothing tells the model that words are missing.</p>}
     </fieldset>
     <fieldset disabled={disabled}>
-      <legend>5 · How long</legend>
+      <legend>How long</legend>
       <label className="open-time-inline">Entries to write<input type="number" min={2} max={360} step={1} value={Number.isFinite(choices.entries) ? choices.entries : ''} onChange={event => patch({ entries: event.target.value === '' ? Number.NaN : Number(event.target.value) })}/></label>
       <p className="my-reservoir-small">An entry is due every 30 reservoir steps, one step a second: about {Number.isFinite(minutes) ? minutes : '…'} minutes of reservoir time, plus the time the model takes to write.</p>
     </fieldset>
+    </div>
     </div>
     <aside className="open-time-preview" aria-labelledby={`${id}-sent`}>
       <h3 id={`${id}-sent`}>Exactly what the model is sent</h3>

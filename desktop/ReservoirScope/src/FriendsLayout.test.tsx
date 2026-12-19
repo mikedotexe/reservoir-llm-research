@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import EntriesSidebar from './EntriesSidebar';
 import MyReservoir from './MyReservoir';
 import { MyReservoirJournalDetail } from './MyReservoirJournals';
-import { DEFAULT_OPEN_TIME, openTimeConfig } from './openTime';
+import { activeOpenTimePreset, DEFAULT_OPEN_TIME, OPEN_TIME_PRESETS, openTimeConfig, openTimeError } from './openTime';
+import { isLikelyEmbeddingModel, pickPreferredWriterModel, type InstalledModel } from './openTimeModels';
+import OpenTimeSetup from './OpenTimeSetup';
 import { progressionRow } from './progressionLoader';
 import { hasAnyMarker, progressionMatch } from './progressionMarkers';
 import { DEFAULT_SUSTAINED_CONFIG, type SustainedJournal } from './myReservoirTypes';
@@ -109,5 +111,39 @@ describe('friends build: default invitation, Moments filter, and three-part layo
     await settle();
     const legacyHtml = renderToStaticMarkup(<MyReservoir active controller={legacy.controller} />);
     expect(legacyHtml).not.toContain('reservoir-desk--three-part');
+  });
+
+  it('skips embedding models during auto-selection, prefers gemma4 writers, and offers the 3-pillar shortlist presets', () => {
+    const installed: InstalledModel[] = [
+      { name: 'nomic-embed-text:latest', digest: null, parameterSize: '137M', quantization: 'F16', sizeBytes: null },
+      { name: 'llama3.2:3b', digest: null, parameterSize: '3B', quantization: 'Q4_K_M', sizeBytes: null },
+      { name: 'gemma4:12b', digest: null, parameterSize: '12.2B', quantization: 'Q4_K_M', sizeBytes: null },
+    ];
+    expect(isLikelyEmbeddingModel('nomic-embed-text:latest')).toBe(true);
+    expect(isLikelyEmbeddingModel('mxbai-embed-large')).toBe(true);
+    expect(isLikelyEmbeddingModel('gemma4:12b')).toBe(false);
+    expect(pickPreferredWriterModel(installed)).toBe('gemma4:12b');
+    expect(pickPreferredWriterModel([installed[0]])).toBeNull();
+    expect(openTimeError({ ...DEFAULT_OPEN_TIME, model: 'nomic-embed-text' })).toContain('embedding model');
+
+    expect(activeOpenTimePreset(DEFAULT_OPEN_TIME)).toBe('fading-memory');
+    expect(OPEN_TIME_PRESETS.map(p => p.id)).toEqual(['fading-memory', 'stepping-away', 'with-readings']);
+
+    const setupHtml = renderToStaticMarkup(<OpenTimeSetup disabled={false} onStart={() => {}} />);
+    expect(setupHtml).toContain('Fading memory');
+    expect(setupHtml).toContain('Stepping away');
+    expect(setupHtml).toContain('With reservoir readings');
+    expect(setupHtml).not.toContain('Beneath the words');
+
+    // Follow live indicator and resume button in EntriesSidebar
+    const rows = [progressionRow(sampleJournal(1, 'First quiet note.'))];
+    const liveHtml = renderToStaticMarkup(
+      <EntriesSidebar rows={rows} totalCount={1} followingLive onFollowLive={() => {}} onSelect={() => {}} />,
+    );
+    expect(liveHtml).toContain('Following live');
+    const pinnedHtml = renderToStaticMarkup(
+      <EntriesSidebar rows={rows} totalCount={3} followingLive={false} newCount={2} onFollowLive={() => {}} onSelect={() => {}} />,
+    );
+    expect(pinnedHtml).toContain('Follow live · 2 new');
   });
 });

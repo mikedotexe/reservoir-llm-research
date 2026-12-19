@@ -117,6 +117,7 @@ export default function MyReservoir({ active, controller = myReservoirController
     return () => { live = false; clearInterval(timer); };
   }, [active, identity, ollamaEndpoint, s?.journalCount]);
   useEffect(() => { setHighlight(null); }, [identity]);
+  useEffect(() => { if (state.followLatest) setHighlight(null); }, [state.followLatest, state.journal?.entryId]);
   if (!active) return null;
   const busy = !!state.busy, durationValid = Number.isInteger(config.maximumDurationSeconds) && config.maximumDurationSeconds >= 1 && config.maximumDurationSeconds <= 86400, writingValid = validWritingLimits(config), fieldValid = validFieldControls(config), differenceValid = validDifferenceControls(config) && validMemoryPolicy(config) && validMemoryRecentExclusion(config) && validMemoryForm(config) && validOpenTimeReadings(config) && validBeneath(config) && validAuthoredActionConfig(config), scheduleError = checkInConfigurationError(config), embeddingError = embeddingConfigurationError(config), createDisabled = busy || !!embeddingError || !!scheduleError || !durationValid || !writingValid || !fieldValid || !differenceValid || !!s && s.phase !== 'stopped';
   const beneathData: SixReservoirsData | null = (() => {
@@ -182,6 +183,13 @@ export default function MyReservoir({ active, controller = myReservoirController
             rows={progression.rows}
             totalCount={s.journalCount}
             selectedEntryId={state.journal?.entryId}
+            followingLive={state.followLatest}
+            newCount={Math.max(0, s.journalCount - state.seenJournalCount)}
+            onFollowLive={() => {
+              setReaderOpen(true);
+              setHighlight(null);
+              void controller.followLatest();
+            }}
             onSelect={row => openEntry(row.entryId, row.ordinal, row)}
           />
           <div className="reservoir-center-column">

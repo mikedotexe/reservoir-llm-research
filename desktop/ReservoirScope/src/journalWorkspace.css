@@ -209,7 +209,10 @@ main { padding: 26px 28px; }
   padding-right: 16px;
 }
 .entries-sidebar-header { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-.entries-sidebar-header h2 { margin: 0 0 10px; font-size: 16px; font-weight: 500; letter-spacing: -.2px; }
+.entries-sidebar-title-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 10px; }
+.entries-sidebar-header h2 { margin: 0; font-size: 16px; font-weight: 500; letter-spacing: -.2px; }
+.entries-live-badge { font-size: 11px; color: #7fc8a9; letter-spacing: .2px; }
+.entries-follow-live { font-size: 11px; padding: 3px 8px; border: 1px solid var(--accent, #91baff); background: #14243c; color: #edf4ff; }
 .entries-sidebar-header h2 small { margin-left: 6px; font-size: 11px; font-weight: 400; color: var(--muted, #9aaac0); }
 .entries-filter-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .entries-filter-tabs button {
