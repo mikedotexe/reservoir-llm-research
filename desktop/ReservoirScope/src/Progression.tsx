@@ -25,6 +25,38 @@ export function reservoirText(row: ProgressionRow): string {
   if (row.returned.recalled && row.returned.candidates !== null) parts.push(`chose among ${row.returned.candidates}${row.returned.score !== null ? ` · cosine ${row.returned.score.toFixed(2)}` : ''}`);
   return parts.join(' · ') || '—';
 }
+/** Compact two-line brief for the Progression table's "What had come back" column. */
+export function returnedBrief(
+  row: ProgressionRow,
+  turnOf: (entryId: string) => number | null,
+): { primary: string; sub?: string } {
+  const r = row.returned;
+  if (!r.firstEntryId) return { primary: '—' };
+  const turn = (id: string) => {
+    const t = turnOf(id);
+    return t === null ? 'earlier' : `#${t}`;
+  };
+  const primary = r.secondEntryId
+    ? `${turn(r.firstEntryId)} recalled, ${turn(r.secondEntryId)}`
+    : r.recalled
+      ? `${turn(r.firstEntryId)} recalled`
+      : turn(r.firstEntryId);
+  const sub = r.words && r.wordsLeftOut !== null
+    ? `${r.wordsLeftOut}/${r.words} missing`
+    : 'whole';
+  return { primary, sub };
+}
+/** Compact two-line brief for the Progression table's "Reservoir" column. */
+export function reservoirBrief(row: ProgressionRow): { primary: string; sub?: string } {
+  if (row.fillPercent === null && !(row.returned.recalled && row.returned.candidates !== null)) {
+    return { primary: '—' };
+  }
+  const primary = row.fillPercent !== null ? `fill ${row.fillPercent.toFixed(1)}%` : '—';
+  const sub = row.returned.recalled && row.returned.candidates !== null
+    ? `1/${row.returned.candidates}${row.returned.score !== null ? ` · cos ${row.returned.score.toFixed(2)}` : ''}`
+    : undefined;
+  return { primary, sub };
+}
 /** What the six reservoirs added beneath the words on this turn, and which older turns made it up. */
 export function beneathText(entry?: BeneathTurnSummary | null): string {
   if (!entry) return '—';
@@ -53,16 +85,27 @@ export function ProgressionTable({ rows, config, selectedEntryId, onSelect, bene
     </li>)}</ul>
     <div className="table-scroll"><table>
       <thead><tr><th scope="col">Turn</th><th scope="col">Markers</th><th scope="col">A line to read it by</th><th scope="col">What had come back</th><th scope="col" title="Recorded at the entry’s writing step. None of it is sent to the model.">Reservoir</th>{showBeneath && <th scope="col" title="Six oscillating reservoirs blending older entries inside the model; never shown on the page.">Beneath</th>}</tr></thead>
-      <tbody>{rows.map(row => <Fragment key={row.entryId}>
+      <tbody>{rows.map(row => {
+        const lookupTurn = (id: string) => turns.get(id) ?? null;
+        const ret = returnedBrief(row, lookupTurn);
+        const res = reservoirBrief(row);
+        return <Fragment key={row.entryId}>
         {row.entryId === lossBegins && <tr className="open-time-loss-row"><td colSpan={showBeneath ? 6 : 5}>from turn {row.turnId} on, words go missing from what comes back</td></tr>}
         <tr data-loss-begins={row.entryId === lossBegins || undefined} data-selected={row.entryId === selectedEntryId || undefined}>
         <td>{row.turnId}{row.customNote && <span className="open-time-note-tag" title={`Your note: ${row.customNote}`}> · note</span>}</td>
         <td className="open-time-marks">{MARKER_KEYS.map(key => <span key={key} className="open-time-mark" data-kind={key} data-on={row.markers[key]} title={`${MARKER_LABELS[key].short}: ${row.markers[key] ? 'yes' : 'no'}`} role="img" aria-label={`${MARKER_LABELS[key].short}: ${row.markers[key] ? 'yes' : 'no'}`}/>)}</td>
-        <td>{onSelect ? <button type="button" onClick={() => onSelect(row.entryId, row.ordinal, row)} title="Open this entry in the journal">{row.line || '(no text)'}</button> : row.line || '(no text)'}</td>
-        <td className="open-time-note">{returnedText(row, id => turns.get(id) ?? null)}</td>
-        <td className="open-time-note">{reservoirText(row)}</td>
+        <td className="open-time-line-cell">{onSelect ? <button type="button" onClick={() => onSelect(row.entryId, row.ordinal, row)} title="Open this entry in the journal">{row.line || '(no text)'}</button> : row.line || '(no text)'}</td>
+        <td className="open-time-note" title={returnedText(row, lookupTurn)}>
+          <span className="open-time-brief-main">{ret.primary}</span>
+          {ret.sub && <span className="open-time-brief-sub">{ret.sub}</span>}
+        </td>
+        <td className="open-time-note" title={reservoirText(row)}>
+          <span className="open-time-brief-main">{res.primary}</span>
+          {res.sub && <span className="open-time-brief-sub">{res.sub}</span>}
+        </td>
         {showBeneath && <td className="open-time-note">{beneathText(beneathByTurn?.[row.turnId])}</td>}
-      </tr></Fragment>)}</tbody>
+      </tr></Fragment>;
+      })}</tbody>
     </table></div>
     <p className="my-reservoir-small">The marks count wording and nothing more, and a mark’s absence is not a finding. The reservoir column is recorded beside each entry and never sent to the model.</p>
     <details className="open-time-legend"><summary>What each mark and the reservoir column mean</summary><p className="my-reservoir-small">The markers count wording: a question about what to do, a question put to no one, the “I” or the self taken as a word, “I feel” and its kin, and an entry that ends by asking the reader. They are the research probe’s rules, applied to the saved text. They say nothing about what lies behind the words, and a marker’s absence is not a finding. The reservoir column is what was recorded at the entry’s writing step: its sensory fill, and when it recalled an entry, how many it chose among and the cosine between the chosen entry’s recorded effect and its state (under the state-residual rule, its state with the last entry’s push taken out). None of that is sent to the model.</p></details>
