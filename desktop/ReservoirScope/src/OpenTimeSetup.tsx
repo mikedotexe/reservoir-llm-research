@@ -1,6 +1,6 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { errorText } from './api';
-import { activeOpenTimePreset, DEFAULT_OPEN_TIME, OPEN_TIME_INVITATIONS, OPEN_TIME_LOSSES, OPEN_TIME_PRESETS, OPEN_TIME_RETURNS, OPEN_TIME_STANDING_OPENING, openTimeConfig, openTimeError, openTimeLossToggle, openTimePreview, openTimeReservoirNote, openTimeSentNote, type OpenTimeChoices, type OpenTimeLoss } from './openTime';
+import { activeOpenTimePreset, DEFAULT_OPEN_TIME, OPEN_TIME_AGENDA_CANCELLED, OPEN_TIME_INVITATIONS, OPEN_TIME_LOSSES, OPEN_TIME_NOTE_OPTIONS, OPEN_TIME_PRESETS, OPEN_TIME_RETURNS, OPEN_TIME_STANDING_OPENING, OPEN_TIME_SYSTEM_OPTIONS, openTimeConfig, openTimeError, openTimeInvitationFor, openTimeLossToggle, openTimePreview, openTimeReservoirNote, openTimeSentNote, openTimeSystemOf, openTimeTurnNoteOf, type OpenTimeChoices, type OpenTimeLoss } from './openTime';
 import { isLikelyEmbeddingModel, listInstalledModels, modelLabel, pickPreferredWriterModel, type InstalledModel, type InstalledModelsApi } from './openTimeModels';
 import type { SustainedConfig } from './myReservoirTypes';
 import './openTime.css';
@@ -13,7 +13,7 @@ import './openTime.css';
  * 0.57.0: two things are a tick each: words going missing from what comes back, and the
  * reservoir's readings sent after the note.
  */
-export default function OpenTimeSetup({ disabled, blocked, startNote, initial, onStart, modelsApi }: {
+export default function OpenTimeSetup({ disabled, blocked, startNote, initial, onStart, modelsApi, topRight }: {
   disabled: boolean;
   /** The choices to begin from, such as those of the run just read; the defaults otherwise. */
   initial?: OpenTimeChoices | null;
@@ -23,6 +23,8 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, initial, o
   startNote?: string;
   onStart: (config: SustainedConfig) => void;
   modelsApi?: InstalledModelsApi;
+  /** Optional upper-right companion slot on the landing screen (e.g. Your saved runs). */
+  topRight?: ReactNode;
 }) {
   const [choices, setChoices] = useState<OpenTimeChoices>(initial ?? DEFAULT_OPEN_TIME);
   // The amount last chosen, so that clearing the tick and setting it again brings it back.
@@ -32,6 +34,7 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, initial, o
   const id = useId(), patch = (value: Partial<OpenTimeChoices>) => setChoices(current => ({ ...current, ...value }));
   const error = openTimeError(choices), preview = openTimePreview(choices), lossy = choices.loss !== 'whole';
   const presetId = activeOpenTimePreset(choices);
+  const systemId = openTimeSystemOf(choices.invitation), turnNoteId = openTimeTurnNoteOf(choices.invitation);
   const find = async () => {
     setLooking(true); setInventoryError('');
     try {
@@ -52,12 +55,12 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, initial, o
   };
   const minutes = Math.round(choices.entries * 30 / 60);
   return <section className="open-time-setup" aria-labelledby={`${id}-title`}>
-    <header>
+    <div className="open-time-columns">
+    <div className="open-time-choices">
+    <header className="open-time-header">
       <h2 id={`${id}-title`}>Open time</h2>
       <p>A model on this computer is given a short note and time of its own. Each turn, something it wrote before comes back to it. After a while, words go missing from what comes back. A reservoir hears every entry and can recall an older one.</p>
     </header>
-    <div className="open-time-columns">
-    <div className="open-time-choices">
     <fieldset disabled={disabled}>
       <legend>1 · The model</legend>
       <div className="open-time-model">
@@ -71,7 +74,7 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, initial, o
       <p className="my-reservoir-small">Finding models reads the local server’s list. It starts nothing, downloads nothing and generates no text. Pick a model that writes; an embedding model in the list cannot.</p>
     </fieldset>
     <fieldset disabled={disabled} className="open-time-presets-fieldset">
-      <legend>2 · Shortlist preset</legend>
+      <legend>2 · Shortlist &amp; prompt toggles</legend>
       <div className="open-time-presets" role="group" aria-label="Open time presets">
         {OPEN_TIME_PRESETS.map(preset => (
           <button
@@ -92,6 +95,61 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, initial, o
           </button>
         ))}
       </div>
+      <div className="open-time-toggles" aria-label="Point-and-click prompt and coupling toggles">
+        <div className="open-time-toggle-row" role="group" aria-label="System prompt">
+          <span className="open-time-toggle-label">System prompt</span>
+          <div className="open-time-pill-group">
+            {OPEN_TIME_SYSTEM_OPTIONS.map(opt => (
+              <button
+                key={opt.id}
+                type="button"
+                className="open-time-pill"
+                aria-pressed={systemId === opt.id}
+                onClick={() => patch({ invitation: openTimeInvitationFor(opt.id, turnNoteId) })}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="open-time-toggle-row" role="group" aria-label="Turn note">
+          <span className="open-time-toggle-label">Turn note</span>
+          <div className="open-time-pill-group">
+            {OPEN_TIME_NOTE_OPTIONS.map(opt => (
+              <button
+                key={opt.id}
+                type="button"
+                className="open-time-pill"
+                aria-pressed={turnNoteId === opt.id}
+                onClick={() => patch({ invitation: openTimeInvitationFor(systemId, opt.id) })}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="open-time-toggle-row" role="group" aria-label="Coupling and returning entries">
+          <span className="open-time-toggle-label">Coupling</span>
+          <div className="open-time-pill-group">
+            <button
+              type="button"
+              className="open-time-pill"
+              aria-pressed={choices.readings}
+              onClick={() => patch({ readings: !choices.readings })}
+            >
+              {choices.readings ? '✓ ' : ''}Reservoir readings
+            </button>
+            <button
+              type="button"
+              className="open-time-pill"
+              aria-pressed={lossy}
+              onClick={() => patch({ loss: openTimeLossToggle(!lossy, lastLoss) })}
+            >
+              {lossy ? '✓ ' : ''}Lossy prior entries
+            </button>
+          </div>
+        </div>
+      </div>
       <div className="open-time-customize-bar">
         <button
           type="button"
@@ -99,7 +157,7 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, initial, o
           aria-expanded={fineTuneOpen}
           onClick={() => setFineTuneOpen(open => !open)}
         >
-          {fineTuneOpen ? 'Hide note, memory & length settings' : `Customize note, memory & length${presetId === null ? ' · custom' : ''}`}
+          {fineTuneOpen ? 'Hide memory, gap & length options' : `Memory, gap & length options · ${choices.entries} entries${presetId === null ? ' · custom' : ''}`}
         </button>
       </div>
     </fieldset>
@@ -109,8 +167,10 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, initial, o
       {OPEN_TIME_INVITATIONS.map(option => <label key={option.id} className="open-time-option">
         <input type="radio" name={`${id}-invitation`} checked={choices.invitation === option.id} onChange={() => patch({ invitation: option.id })}/>
         {/* 0.55.1: each row shows what is its own. The second sends the first's note, so it shows what it adds. */}
-        <span><strong>{option.label}</strong>{option.standing
+        <span><strong>{option.label}</strong>{option.id === 'contract'
           ? <span className="open-time-adds">The same note, sent under a standing text (a system message) that begins: <q>{OPEN_TIME_STANDING_OPENING}</q></span>
+          : option.system === OPEN_TIME_AGENDA_CANCELLED
+          ? <span className="open-time-adds">Sent under system message <code>automated_message: agenda: cancelled</code> · turn note: <q>{option.text}</q></span>
           : <q>{option.text}</q>}<small>{option.about}</small></span>
       </label>)}
       <label className="open-time-option open-time-tick">
@@ -151,16 +211,19 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, initial, o
       <p className="my-reservoir-small" role="status">{blocked || error || startNote || 'Creates the session and starts it. The first entry arrives after 30 steps.'}</p>
     </div>
     </div>
-    <aside className="open-time-preview" aria-labelledby={`${id}-sent`}>
-      <h3 id={`${id}-sent`}>Exactly what the model is sent</h3>
-      <h4>Standing text (the system message)</h4>
-      {preview.system ? <pre tabIndex={0}>{preview.system}</pre> : <p>None.</p>}
-      <h4>First turn</h4>
-      <pre tabIndex={0}>{preview.first}</pre>
-      <h4>Every later turn</h4>
-      <pre tabIndex={0}>{preview.later}</pre>
-      <p>{openTimeSentNote(choices)} {openTimeReservoirNote(choices)} Each saved entry keeps the exact prompt it was written under.</p>
-    </aside>
+    <div className="open-time-right-rail">
+      {topRight}
+      <aside className="open-time-preview" aria-labelledby={`${id}-sent`}>
+        <h3 id={`${id}-sent`}>Exactly what the model is sent</h3>
+        <h4>System prompt (standing text)</h4>
+        {preview.system ? <pre tabIndex={0}>{preview.system}</pre> : <p>None (empty — no system prompt sent).</p>}
+        <h4>First turn</h4>
+        <pre tabIndex={0}>{preview.first}</pre>
+        <h4>Every later turn</h4>
+        <pre tabIndex={0}>{preview.later}</pre>
+        <p>{openTimeSentNote(choices)} {openTimeReservoirNote(choices)} Each saved entry keeps the exact prompt it was written under.</p>
+      </aside>
+    </div>
     </div>
   </section>;
 }

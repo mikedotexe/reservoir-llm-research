@@ -14,7 +14,7 @@ import { readBeneathWriterStatus } from './myReservoirApi';
 import { myReservoirController, type MyReservoirController, type MyReservoirState } from './myReservoirController';
 import { DEFAULT_SUSTAINED_CONFIG, effectivePromptVersion, embeddingConfigurationError, isOpenTimePrompt, validBeneath, validDifferenceControls, validFieldControls, validMemoryForm, validMemoryPolicy, validMemoryRecentExclusion, validOpenTimeReadings, validWritingLimits, type BeneathTurnSummary, type BeneathWriterStatus, type SustainedConfig, type SustainedSummary } from './myReservoirTypes';
 import OpenTimeSetup from './OpenTimeSetup';
-import { openTimeChoicesOf } from './openTime';
+import { openTimeChoicesOf, openTimePromptsOfConfig, openTimeSummary } from './openTime';
 import Progression, { useProgressionRows } from './Progression';
 import type { ProgressionRow } from './progressionLoader';
 import EntriesStreamPane from './EntriesStreamPane';
@@ -167,6 +167,34 @@ export function MyReservoirNoteComposer({
     </section>
   );
 }
+export function MyReservoirPromptsInUse({ config }: { config: SustainedConfig }) {
+  const prompts = openTimePromptsOfConfig(config);
+  const summary = openTimeSummary(config);
+  if (!prompts) return null;
+  return (
+    <details className="reservoir-prompts-in-use">
+      <summary>
+        Prompts in use · System: <strong>{prompts.systemLabel}</strong> · Note: <strong>{prompts.noteLabel}</strong>
+      </summary>
+      <div className="reservoir-prompts-body">
+        <h5>System prompt</h5>
+        {prompts.systemText ? (
+          <pre tabIndex={0}>{prompts.systemText}</pre>
+        ) : (
+          <p className="my-reservoir-small">None (empty — no system prompt sent).</p>
+        )}
+        <h5>Turn note (each turn)</h5>
+        <pre tabIndex={0}>{prompts.noteText}</pre>
+        {summary && (
+          <p className="my-reservoir-small">
+            Returns {summary.returns} · {summary.lossAfterTurn === null ? 'whole throughout' : `${summary.loss} after turn ${summary.lossAfterTurn}`}
+            {summary.readings ? ' · reservoir readings appended after ---' : ' · no reservoir numbers sent'}.
+          </p>
+        )}
+      </div>
+    </details>
+  );
+}
 export default function MyReservoir({ active, controller = myReservoirController }: { active: boolean; controller?: MyReservoirController }) {
   const state = useSyncExternalStore(controller.subscribe, controller.snapshot, controller.snapshot);
   const [config, setConfig] = useState<SustainedConfig>({ ...DEFAULT_SUSTAINED_CONFIG, language: { backend: 'scripted' } });
@@ -256,7 +284,7 @@ export default function MyReservoir({ active, controller = myReservoirController
     }
   };
   // Another run begins from the choices of the one just read, so one change and Start is a new arm.
-  const openTime = <OpenTimeSetup key={identity ? `setup:${identity}` : 'first'} initial={s ? openTimeChoicesOf(s.config) : null} disabled={busy} blocked={sessionBlocks} startNote={closesFirst ? 'Closes the finished run first (it stays in your saved runs), then creates this one and starts it.' : undefined} onStart={next => void startOpenTime(next)}/>;
+  const openTime = <OpenTimeSetup key={identity ? `setup:${identity}` : 'first'} initial={s ? openTimeChoicesOf(s.config) : null} disabled={busy} blocked={sessionBlocks} startNote={closesFirst ? 'Closes the finished run first (it stays in your saved runs), then creates this one and starts it.' : undefined} topRight={!s ? <SavedRuns state={state} controller={controller}/> : undefined} onStart={next => void startOpenTime(next)}/>;
   const exportBlocked = busy || !!s && (s.canPause || (!!s.pendingLanguage && s.pendingLanguage.state !== 'blocked') || s.pendingEmbedding?.state === 'requesting' || !!s.pendingSave);
   const stopLabel = s && (s.pendingLanguage?.state === 'requesting' && s.config.language.backend === 'ollama' || s.pendingEmbedding?.state === 'requesting') ? 'Cancel request and stop' : 'Stop';
   return <section className="my-reservoir journal-workspace">
@@ -292,6 +320,7 @@ export default function MyReservoir({ active, controller = myReservoirController
                   }
                 }}
               />
+              <MyReservoirPromptsInUse config={s.config}/>
               <MyReservoirBoundary state={state} controller={controller}/>
               {state.message && <p role="status" className="my-reservoir-message">{state.message}</p>}
             </div>
@@ -383,7 +412,7 @@ export default function MyReservoir({ active, controller = myReservoirController
         <details className="activation-entry" onToggle={event => setActivationOpen(event.currentTarget.open)}><summary>Activation experiment · optional</summary>{activationOpen && <ActivationExperiment active={active}/>}</details>
         <AttentionMemory/>
       </details>}
-    </> : <><SavedRuns state={state} controller={controller}/>{openTime}<div className="first-screen-tools"><details className="my-reservoir-details my-reservoir-all-settings"><summary>All settings · every option, and offline example writing</summary>{editor}</details><MyReservoirRecovery state={state} controller={controller}/><AttentionMemory/></div></>}
+    </> : <>{openTime}<div className="first-screen-tools"><details className="my-reservoir-details my-reservoir-all-settings"><summary>All settings · every option, and offline example writing</summary>{editor}</details><MyReservoirRecovery state={state} controller={controller}/><AttentionMemory/></div></>}
   </section>;
 
 }

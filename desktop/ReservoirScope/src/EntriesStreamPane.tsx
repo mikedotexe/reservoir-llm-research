@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { copyEntryText, ShownWithWordsMissing } from './MyReservoirJournals';
 import type { EntriesFilter } from './EntriesSidebar';
+import { openTimePromptsOfConfig } from './openTime';
 import { reservoirText, returnedText } from './Progression';
 import type { ProgressionRow } from './progressionLoader';
 import { hasAnyMarker, MARKER_KEYS, MARKER_LABELS } from './progressionMarkers';
@@ -10,6 +11,7 @@ import UiIcon from './UiIcon';
 function StreamEntryCard({
   row,
   journal,
+  fallbackSystemContract,
   turnOf,
   highlightMoment,
   selected,
@@ -17,6 +19,7 @@ function StreamEntryCard({
 }: {
   row: ProgressionRow;
   journal?: SustainedJournal;
+  fallbackSystemContract: string | null;
   turnOf: (entryId: string) => number | null;
   highlightMoment: boolean;
   selected: boolean;
@@ -107,6 +110,12 @@ function StreamEntryCard({
           <div className="entries-card-evidence-body">
             {journal.memory && <ShownWithWordsMissing memory={journal.memory} label="Earlier entry as shown" />}
             {journal.latestShown && <ShownWithWordsMissing memory={journal.latestShown} label="Latest entry as shown" />}
+            <h5>System prompt</h5>
+            {(journal.systemContract !== undefined ? journal.systemContract : fallbackSystemContract) ? (
+              <pre tabIndex={0}>{journal.systemContract !== undefined ? journal.systemContract : fallbackSystemContract}</pre>
+            ) : (
+              <p className="my-reservoir-small">None (empty — no system prompt sent).</p>
+            )}
             <h5>Exact prompt sent</h5>
             <pre tabIndex={0}>{journal.prompt}</pre>
           </div>
@@ -161,6 +170,7 @@ export default function EntriesStreamPane({
 
   const moments = useMemo(() => rows.filter(row => hasAnyMarker(row.markers)), [rows]);
   const turns = useMemo(() => new Map(rows.map(row => [row.entryId, row.turnId])), [rows]);
+  const defaultSystemContract = useMemo(() => openTimePromptsOfConfig(summary.config)?.systemText ?? null, [summary.config]);
   const visible = filter === 'moments' ? moments : rows;
   const modelName = summary.config.language.backend === 'scripted'
     ? 'example writer'
@@ -307,6 +317,7 @@ export default function EntriesStreamPane({
                 key={row.entryId}
                 row={row}
                 journal={journals[row.entryId]}
+                fallbackSystemContract={defaultSystemContract}
                 turnOf={id => turns.get(id) ?? null}
                 highlightMoment={filter === 'moments' || highlightedId === row.entryId}
                 selected={selectedEntryId === row.entryId}

@@ -10,9 +10,20 @@ export type SustainedPromptVersion = 'reservoir-journal-v1' | 'reservoir-journal
   | 'reservoir-journal-inert-no-tag-v1' | 'reservoir-journal-inert-plain-contract-no-tag-v1' | 'reservoir-journal-inert-plain-contract-scrambled-tag-v1'
   | 'reservoir-journal-inert-plain-contract-two-v1' | 'reservoir-journal-inert-plain-contract-two-no-tag-v1'
   | 'reservoir-journal-open-time-v1' | 'reservoir-journal-open-time-contract-v1' | 'reservoir-journal-open-time-away-v1'
-  | 'reservoir-journal-open-time-two-v1' | 'reservoir-journal-open-time-contract-two-v1' | 'reservoir-journal-open-time-away-two-v1';
-/** Open time (0.55.0): a short note, what returns under "Earlier you wrote:", and nothing numeric. The `-two` versions put the reservoir's chosen older entry before the latest one. */
-export const OPEN_TIME_PROMPT_VERSIONS: SustainedPromptVersion[] = ['reservoir-journal-open-time-v1', 'reservoir-journal-open-time-contract-v1', 'reservoir-journal-open-time-away-v1', 'reservoir-journal-open-time-two-v1', 'reservoir-journal-open-time-contract-two-v1', 'reservoir-journal-open-time-away-two-v1'];
+  | 'reservoir-journal-open-time-agenda-v1' | 'reservoir-journal-open-time-away-contract-v1' | 'reservoir-journal-open-time-away-agenda-v1'
+  | 'reservoir-journal-open-time-cancelled-v1' | 'reservoir-journal-open-time-cancelled-contract-v1' | 'reservoir-journal-open-time-cancelled-agenda-v1'
+  | 'reservoir-journal-open-time-two-v1' | 'reservoir-journal-open-time-contract-two-v1' | 'reservoir-journal-open-time-away-two-v1'
+  | 'reservoir-journal-open-time-agenda-two-v1' | 'reservoir-journal-open-time-away-contract-two-v1' | 'reservoir-journal-open-time-away-agenda-two-v1'
+  | 'reservoir-journal-open-time-cancelled-two-v1' | 'reservoir-journal-open-time-cancelled-contract-two-v1' | 'reservoir-journal-open-time-cancelled-agenda-two-v1';
+/** Open time (0.55.0 / 0.58.0): a short note, what returns under "Earlier you wrote:", and optional system framing (empty, standing contract, or `agenda: cancelled`). The `-two` versions put the reservoir's chosen older entry before the latest one. */
+export const OPEN_TIME_PROMPT_VERSIONS: SustainedPromptVersion[] = [
+  'reservoir-journal-open-time-v1', 'reservoir-journal-open-time-contract-v1', 'reservoir-journal-open-time-away-v1',
+  'reservoir-journal-open-time-agenda-v1', 'reservoir-journal-open-time-away-contract-v1', 'reservoir-journal-open-time-away-agenda-v1',
+  'reservoir-journal-open-time-cancelled-v1', 'reservoir-journal-open-time-cancelled-contract-v1', 'reservoir-journal-open-time-cancelled-agenda-v1',
+  'reservoir-journal-open-time-two-v1', 'reservoir-journal-open-time-contract-two-v1', 'reservoir-journal-open-time-away-two-v1',
+  'reservoir-journal-open-time-agenda-two-v1', 'reservoir-journal-open-time-away-contract-two-v1', 'reservoir-journal-open-time-away-agenda-two-v1',
+  'reservoir-journal-open-time-cancelled-two-v1', 'reservoir-journal-open-time-cancelled-contract-two-v1', 'reservoir-journal-open-time-cancelled-agenda-two-v1',
+];
 export const isOpenTimePrompt = (version: unknown): boolean => (OPEN_TIME_PROMPT_VERSIONS as unknown[]).includes(version);
 /** S-010 frame arms: lean per-turn input modeled on the beings' own, with or without the earlier entry or a standing contract. Research sessions; not offered as a fresh default. */
 export const FRAME_ARM_PROMPT_VERSIONS: SustainedPromptVersion[] = ['reservoir-journal-inert-v1', 'reservoir-journal-inert-no-memory-v1', 'reservoir-journal-inert-plain-contract-v1', 'reservoir-journal-inert-inviting-contract-v1', 'reservoir-journal-inert-open-contract-v1', 'reservoir-journal-inert-inviting-varied-contract-v1', 'reservoir-journal-inert-effect-v1', 'reservoir-journal-inert-plain-contract-effect-v1', 'reservoir-journal-inert-no-tag-v1', 'reservoir-journal-inert-plain-contract-no-tag-v1', 'reservoir-journal-inert-plain-contract-scrambled-tag-v1', 'reservoir-journal-inert-plain-contract-two-v1', 'reservoir-journal-inert-plain-contract-two-no-tag-v1'];
@@ -47,7 +58,7 @@ export const effectiveMemoryPolicy = (config: SustainedConfig): SustainedMemoryP
 export const choosesOlder = (config: SustainedConfig): boolean => effectiveMemoryPolicy(config) === 'state-residual' || effectiveMemoryPolicy(config) === 'random-older';
 /** The prompt versions whose slot carries two entries, the chosen older one and the latest (0.38.0; without a context line, 0.39.0); they need an older-entry policy. */
 export const returnsTwoEntries = (version: SustainedPromptVersion): boolean => version === 'reservoir-journal-inert-plain-contract-two-v1' || version === 'reservoir-journal-inert-plain-contract-two-no-tag-v1'
-  || version === 'reservoir-journal-open-time-two-v1' || version === 'reservoir-journal-open-time-contract-two-v1' || version === 'reservoir-journal-open-time-away-two-v1';
+  || (isOpenTimePrompt(version) && version.endsWith('-two-v1'));
 export const validMemoryPolicy = (config: SustainedConfig): boolean => (config.memoryPolicy === undefined || (MEMORY_POLICIES as unknown[]).includes(config.memoryPolicy))
   && (!returnsTwoEntries(effectivePromptVersion(config)) || choosesOlder(config));
 /** Recent-return window (0.38.0): turns during which a returned entry stays out of the older-entry policies' candidates; omitted is 0, as built. */

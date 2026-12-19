@@ -36,8 +36,8 @@ describe('the note, then three hyphens, then the readings', () => {
     // And the engine puts them where the preview does: the turn as built, a blank line, the divider, a blank line.
     expect(engine).toContain('"{turn}\\n\\n{OPEN_TIME_DIVIDER_V1}\\n\\n{}"');
   });
-  it('is off unless ticked, and then closes every turn after the note', () => {
-    expect(DEFAULT_OPEN_TIME.readings).toBe(false);
+  it('is on for the Coupled reservoir default, off when unticked, and closes every turn after the note when on', () => {
+    expect(DEFAULT_OPEN_TIME.readings).toBe(true);
     expect(JSON.stringify(openTimeConfig({ ...choices, readings: false }))).not.toContain('openTimeReadings');
     expect(openTimeConfig(choices).openTimeReadings).toBe('after-note-v1');
     const plain = openTimePreview({ ...choices, readings: false }), sent = openTimePreview(choices);
@@ -57,10 +57,10 @@ describe('the note, then three hyphens, then the readings', () => {
     expect(html).toContain(on); expect(html).not.toContain('No measurement, number or description of the reservoir is sent.');
     expect(html).toContain(`${OPEN_TIME_NOTE}\n\n---\n\n${OPEN_TIME_READINGS_FIRST_EXAMPLE}</pre>`);
     expect(html).toMatch(/<input type="checkbox" checked=""\/><span><strong>Then the reservoir’s readings<\/strong>/);
-    // Unticked by default, and the row says what ticking does before it is ticked.
-    const fresh = text(renderToStaticMarkup(<OpenTimeSetup disabled={false} onStart={() => {}}/>));
-    expect(fresh).toMatch(/<label class="open-time-option open-time-tick"><input type="checkbox"\/><span><strong>Then the reservoir’s readings<\/strong><small>After the note comes a line of three hyphens/);
-    expect(fresh).not.toContain('Reservoir readings at step');
+    // When unticked, the row says what ticking does before it is ticked.
+    const unticked = text(renderToStaticMarkup(<OpenTimeSetup disabled={false} initial={{ ...DEFAULT_OPEN_TIME, readings: false }} onStart={() => {}}/>));
+    expect(unticked).toMatch(/<label class="open-time-option open-time-tick"><input type="checkbox"\/><span><strong>Then the reservoir’s readings<\/strong><small>After the note comes a line of three hyphens/);
+    expect(unticked).not.toContain('Reservoir readings at step');
     expect(read('./openTime.css')).toContain('.open-time-option.open-time-tick small { display: block; }');
   });
   it('begins another run from a run that sent them, and names them in the Progression', () => {

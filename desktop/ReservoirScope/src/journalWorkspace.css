@@ -1,19 +1,19 @@
 /* Reading has a stable viewport; live status never participates in its height. */
 .ui-icon { display: block; flex: 0 0 auto; }
 .icon-button { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 9px; }
-.app-header { min-height: 50px; height: auto; padding: 0 24px; gap: 24px; }
-.brand { gap: 9px; flex-shrink: 0; }
-.brand-mark { border: 0; width: 22px; height: 26px; font-size: 24px; }
-.brand strong { font-size: 14.5px; letter-spacing: -.2px; }
-.app-header .workspace-nav { position: static; min-width: 0; min-height: 50px; padding: 0; gap: 20px; border: 0; background: transparent; }
-.app-header .workspace-nav button { padding: 15px 0 14px; font-size: 11px; }
-main { padding: 14px 24px 20px; }
-.app-technical-details { margin: 16px 24px; padding: 14px 0; border-top: 1px solid var(--line); }
+.app-header { min-height: 44px; height: auto; padding: 0 20px; gap: 20px; }
+.brand { gap: 8px; flex-shrink: 0; }
+.brand-mark { border: 0; width: 20px; height: 24px; font-size: 22px; }
+.brand strong { font-size: 14px; letter-spacing: -.2px; }
+.app-header .workspace-nav { position: static; min-width: 0; min-height: 44px; padding: 0; gap: 18px; border: 0; background: transparent; }
+.app-header .workspace-nav button { padding: 12px 0 11px; font-size: 11px; }
+main { padding: 10px 20px 16px; }
+.app-technical-details { margin: 12px 20px; padding: 10px 0; border-top: 1px solid var(--line); }
 .journal-workspace { max-width: 1560px; }
-.journal-workspace .my-reservoir-heading { align-items: baseline; justify-content: space-between; flex-wrap: wrap; margin: 0 0 8px; min-height: 24px; }
-.journal-workspace .my-reservoir-heading > div { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.journal-workspace .my-reservoir-heading h1 { font-size: 13px; font-weight: 500; letter-spacing: .3px; color: #98abc6; margin: 0; }
-.journal-workspace .my-reservoir-heading p { margin: 0; font-size: 12px; }
+.journal-workspace .my-reservoir-heading { align-items: baseline; justify-content: space-between; flex-wrap: wrap; margin: 0 0 6px; min-height: 20px; }
+.journal-workspace .my-reservoir-heading > div { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.journal-workspace .my-reservoir-heading h1 { font-size: 12.5px; font-weight: 500; letter-spacing: .3px; color: #98abc6; margin: 0; }
+.journal-workspace .my-reservoir-heading p { margin: 0; font-size: 11.5px; }
 .reservoir-desk { display: grid; grid-template-columns: minmax(0, 1fr) clamp(316px, 34vw, 480px); gap: clamp(24px, 3vw, 48px); align-items: start; }
 .reservoir-reading-column, .reservoir-utility { min-width: 0; }
 .reservoir-utility { display: flex; flex-direction: column; gap: 20px; }
@@ -161,15 +161,16 @@ main { padding: 14px 24px 20px; }
 }
 
 /* 0.55.1: saved runs on the first screen, and the strip a run ends on. Both are plain sections. */
-.saved-runs { margin: 0 0 12px; padding: 0 0 10px; border-bottom: 1px solid var(--line); }
-.saved-runs > h2, .run-ended > h2 { margin: 0 0 6px; font-size: 15px; font-weight: 500; letter-spacing: -.2px; }
-.saved-runs > h2 small { margin-left: 8px; font-size: 11.5px; font-weight: 400; color: var(--muted, #9aaac0); }
-.saved-runs > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.saved-runs > ul > li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid var(--line); min-width: 0; }
-.saved-runs > ul > li > div { display: grid; gap: 2px; min-width: 0; }
-.saved-runs > ul > li strong { font-size: 12.5px; font-weight: 500; overflow-wrap: anywhere; }
-.saved-runs > ul > li span { font-size: 11px; color: var(--muted, #9aaac0); }
-.saved-runs > p { margin: 6px 0 0; }
+.saved-runs { margin: 0 0 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: #0c1726; }
+.saved-runs > h2, .run-ended > h2 { margin: 0 0 5px; font-size: 13px; font-weight: 600; letter-spacing: -.1px; }
+.saved-runs > h2 small { margin-left: 6px; font-size: 11px; font-weight: 400; color: var(--muted, #9aaac0); }
+.saved-runs > ul { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.saved-runs > ul > li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 7px; border: 1px solid #1e2f46; border-radius: 5px; background: #0f1d30; min-width: 0; }
+.saved-runs > ul > li > div { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.saved-runs > ul > li strong { font-size: 11.5px; font-weight: 500; overflow-wrap: anywhere; }
+.saved-runs > ul > li span { font-size: 10.5px; color: var(--muted, #9aaac0); }
+.saved-runs > ul > li button { font-size: 11px; padding: 2px 9px; }
+.saved-runs > p { margin: 5px 0 0; font-size: 10.5px; line-height: 1.35; }
 .saved-runs .text-button { margin-left: 0; padding-left: 0; font-size: 12px; text-decoration: underline; }
 .run-ended { margin: 22px 0 0; padding: 18px 0 0; border-top: 1px solid var(--line); }
 .run-ended > p { margin: 0; max-width: 72ch; }
@@ -217,6 +218,12 @@ main { padding: 14px 24px 20px; }
 .reservoir-center-controls .reservoir-note-header { margin-bottom: 6px; }
 .reservoir-center-controls .reservoir-note-form textarea { min-height: 36px; padding: 6px 9px; font-size: 12.5px; }
 .reservoir-center-controls .reservoir-note-form button { padding: 6px 12px; min-height: 36px; }
+.reservoir-prompts-in-use { margin: 6px 0 2px; padding: 6px 10px; border: 1px solid #203147; border-radius: 7px; background: #0c1724; }
+.reservoir-prompts-in-use > summary { font-size: 11.5px; color: #afc3dc; cursor: pointer; }
+.reservoir-prompts-in-use > summary strong { color: #e4eefb; font-weight: 500; }
+.reservoir-prompts-body { margin-top: 8px; display: grid; gap: 5px; }
+.reservoir-prompts-body h5 { margin: 4px 0 0; font-size: 10.5px; font-weight: 600; color: var(--muted, #9aaac0); letter-spacing: .2px; }
+.reservoir-prompts-body pre { margin: 0; max-height: 92px; overflow: auto; padding: 6px 8px; font-size: 11px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; background: #09121c; border: 1px solid #203147; border-radius: 4px; }
 .reservoir-center-controls .my-reservoir-boundary:not(.needs-attention) { margin: 6px 0 0; padding: 6px 10px; border: 0; background: transparent; }
 .reservoir-center-controls .my-reservoir-boundary:not(.needs-attention) > summary { font-size: 11px; color: var(--muted, #9aaac0); }
 .reservoir-center-visuals { margin-bottom: 14px; }

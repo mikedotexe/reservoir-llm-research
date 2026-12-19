@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_OPEN_TIME, OPEN_TIME_AWAY, OPEN_TIME_EARLIER, OPEN_TIME_INVITATIONS, OPEN_TIME_NOTE, OPEN_TIME_RECENT, OPEN_TIME_RETURNS, OPEN_TIME_STANDING_TEXT, openTimeConfig, openTimeError, openTimeForm, openTimePreview, openTimeSummary, openTimeVersion, type OpenTimeChoices } from './openTime';
+import { DEFAULT_OPEN_TIME, OPEN_TIME_AGENDA_CANCELLED, OPEN_TIME_AWAY, OPEN_TIME_EARLIER, OPEN_TIME_INVITATIONS, OPEN_TIME_NOTE, OPEN_TIME_RECENT, OPEN_TIME_RETURNS, OPEN_TIME_STANDING_TEXT, openTimeConfig, openTimeError, openTimeForm, openTimeInvitationFor, openTimePreview, openTimePromptsOfConfig, openTimeSummary, openTimeSystemOf, openTimeTurnNoteOf, openTimeVersion, type OpenTimeChoices } from './openTime';
 import { OPEN_TIME_PROMPT_VERSIONS, isOpenTimePrompt, isSustainedPromptVersion, returnsTwoEntries, validDifferenceControls, validFieldControls, validMemoryForm, validMemoryPolicy, validMemoryRecentExclusion, validWritingLimits, DEFAULT_SUSTAINED_CONFIG } from './myReservoirTypes';
 
 const rust = readFileSync(fileURLToPath(new URL('../crates/reservoir-core/src/sustained.rs', import.meta.url)), 'utf8');
@@ -16,20 +16,23 @@ const chosen = (value: Partial<OpenTimeChoices> = {}): OpenTimeChoices => ({ ...
 const FIXTURE = fileURLToPath(new URL('./openTimeConfigs.fixture.json', import.meta.url));
 const FIXTURE_CHOICES: OpenTimeChoices[] = [
   chosen(),
-  chosen({ invitation: 'note', returns: 'latest', loss: 'whole' }),
-  chosen({ invitation: 'contract', returns: 'recalled', loss: 'most', markGaps: true, lossAfterTurn: 4, entries: 14 }),
-  chosen({ invitation: 'away', returns: 'both', loss: 'some', markGaps: true, lossAfterTurn: 1, entries: 2 }),
-  chosen({ invitation: 'away', returns: 'latest', loss: 'most', entries: 360, lossAfterTurn: 359 }),
-  chosen({ invitation: 'note', returns: 'both', loss: 'whole', entries: 60 }),
+  chosen({ invitation: 'note', returns: 'latest', loss: 'whole', readings: false }),
+  chosen({ invitation: 'contract', returns: 'recalled', loss: 'most', markGaps: true, lossAfterTurn: 4, readings: false, entries: 14 }),
+  chosen({ invitation: 'away', returns: 'both', loss: 'some', markGaps: true, lossAfterTurn: 1, readings: false, entries: 2 }),
+  chosen({ invitation: 'away', returns: 'latest', loss: 'most', readings: false, entries: 360, lossAfterTurn: 359 }),
+  chosen({ invitation: 'note', returns: 'both', loss: 'whole', readings: false, entries: 60 }),
   // 0.57.0: the reservoir's readings after the note, with and without words going missing.
-  chosen({ readings: true }),
   chosen({ invitation: 'away', returns: 'latest', loss: 'whole', readings: true, entries: 12 }),
+  // 0.58.0: agenda: cancelled as system prompt and as turn note.
+  chosen({ invitation: 'agenda', returns: 'both', loss: 'some', readings: false, entries: 20 }),
+  chosen({ invitation: 'cancelled', returns: 'both', loss: 'some', readings: false, entries: 20 }),
 ];
 
 describe('open time: the texts shown to a person are the engine’s', () => {
   it('holds each copied text to the Rust constant byte for byte', () => {
     expect(OPEN_TIME_NOTE).toBe(engineText('OPEN_TIME_NOTE_V1'));
     expect(OPEN_TIME_AWAY).toBe(engineText('OPEN_TIME_AWAY_V1'));
+    expect(OPEN_TIME_AGENDA_CANCELLED).toBe(engineText('OPEN_TIME_AGENDA_CANCELLED_V1'));
     expect(OPEN_TIME_STANDING_TEXT).toBe(engineText('PLAIN_CONTRACT_V1'));
     expect(OPEN_TIME_EARLIER).toBe(engineText('OPEN_TIME_EARLIER'));
     expect(OPEN_TIME_RECENT).toBe(engineText('OPEN_TIME_RECENT'));
@@ -40,10 +43,15 @@ describe('open time: the texts shown to a person are the engine’s', () => {
     const both = openTimePreview({ invitation: 'contract', returns: 'both' });
     expect(both.system).toBe(OPEN_TIME_STANDING_TEXT);
     expect(both.later).toBe(`Earlier you wrote:\n\n[the entry the reservoir recalls]\n\nMore recently you wrote:\n\n[your last entry]\n\n${OPEN_TIME_NOTE}`);
+    const agendaSys = openTimePreview({ invitation: 'agenda', returns: 'both' });
+    expect(agendaSys.system).toBe(OPEN_TIME_AGENDA_CANCELLED);
+    expect(agendaSys.first).toBe(OPEN_TIME_NOTE);
+    const cancelledNote = openTimePreview({ invitation: 'cancelled', returns: 'latest' });
+    expect(cancelledNote).toEqual({ system: null, first: OPEN_TIME_AGENDA_CANCELLED, later: `Earlier you wrote:\n\n[your last entry]\n\n${OPEN_TIME_AGENDA_CANCELLED}` });
   });
   it('sends nothing that names an inner life outside the standing text, which is labelled', () => {
     const family = /conscious|introspect|sentien|\baware|qualia|\bsouls?\b|experienc|sensation|\bfe(el|lt)|nature/i;
-    for (const text of [OPEN_TIME_NOTE, OPEN_TIME_AWAY, OPEN_TIME_EARLIER, OPEN_TIME_RECENT]) expect(text).not.toMatch(family);
+    for (const text of [OPEN_TIME_NOTE, OPEN_TIME_AWAY, OPEN_TIME_AGENDA_CANCELLED, OPEN_TIME_EARLIER, OPEN_TIME_RECENT]) expect(text).not.toMatch(family);
     expect(OPEN_TIME_STANDING_TEXT).toMatch(family);
     expect(OPEN_TIME_INVITATIONS.find(i => i.id === 'contract')!.about).toContain('not the writer’s alone');
   });
@@ -62,7 +70,7 @@ describe('open time: a few choices become full session settings', () => {
     expect([...seen].sort()).toEqual([...OPEN_TIME_PROMPT_VERSIONS].sort());
     expect(isOpenTimePrompt('reservoir-journal-v8')).toBe(false);
   });
-  it('builds the default run: standing text on, both return, three words in ten missing after turn 10, forty entries', () => {
+  it('builds the default run: standing text on, both return, readings on, three words in ten missing after turn 10, forty entries', () => {
     const config = openTimeConfig(chosen());
     expect(config).toEqual({
       ...DEFAULT_SUSTAINED_CONFIG,
@@ -72,9 +80,23 @@ describe('open time: a few choices become full session settings', () => {
       maximumSteps: 1201, maximumTurns: 50, maximumDurationSeconds: 86400,
       memoryPolicy: 'state-residual', memoryRecentExclusion: 5,
       memoryForm: { kind: 'drop', share: .3, afterTurns: 10 },
+      openTimeReadings: 'after-note-v1',
     });
     // The app's own numerical settings are untouched.
     for (const key of ['seed', 'turnEvery', 'paceMs', 'leak', 'noiseAmplitude', 'initialRetention', 'regulationEnabled', 'sensoryNoiseAmplitude', 'feedbackScale', 'storageBudgetBytes'] as const) expect(config[key]).toEqual(DEFAULT_SUSTAINED_CONFIG[key]);
+  });
+  it('toggles system prompts and turn notes orthogonally across all nine pairs', () => {
+    for (const sys of ['contract', 'none', 'agenda'] as const) {
+      for (const note of ['note', 'away', 'cancelled'] as const) {
+        const inv = openTimeInvitationFor(sys, note);
+        expect(openTimeSystemOf(inv)).toBe(sys);
+        expect(openTimeTurnNoteOf(inv)).toBe(note);
+        const cfg = openTimeConfig(chosen({ invitation: inv }));
+        const prompts = openTimePromptsOfConfig(cfg);
+        expect(prompts?.systemId).toBe(sys);
+        expect(prompts?.noteId).toBe(note);
+      }
+    }
   });
   it('maps what comes back and what happens to it', () => {
     expect(openTimeConfig(chosen({ returns: 'latest', invitation: 'note' }))).toMatchObject({ promptVersion: 'reservoir-journal-open-time-v1', memoryPolicy: 'latest', memoryRecentExclusion: 0 });
@@ -124,10 +146,11 @@ describe('open time: a few choices become full session settings', () => {
   });
   it('describes a saved session’s settings in a reader’s words', () => {
     expect(openTimeSummary(DEFAULT_SUSTAINED_CONFIG)).toBeNull();
-    expect(openTimeSummary(openTimeConfig(chosen()))).toEqual({ invitation: 'The open note, with a standing text', returns: 'the recalled older entry, then the last entry', loss: 'about 30 words in 100 missing', lossAfterTurn: 10, readings: false });
-    expect(openTimeSummary(openTimeConfig(chosen({ invitation: 'note' })))).toEqual({ invitation: 'The open note', returns: 'the recalled older entry, then the last entry', loss: 'about 30 words in 100 missing', lossAfterTurn: 10, readings: false });
-    expect(openTimeSummary(openTimeConfig(chosen({ invitation: 'contract', returns: 'recalled', loss: 'most', markGaps: true, lossAfterTurn: 4 })))).toEqual({ invitation: 'The open note, with a standing text', returns: 'an older entry the reservoir recalls', loss: 'about 60 words in 100 missing, each marked ___', lossAfterTurn: 4, readings: false });
-    expect(openTimeSummary(openTimeConfig(chosen({ invitation: 'away', returns: 'latest', loss: 'whole' })))).toEqual({ invitation: 'Stepping away', returns: 'the last entry', loss: 'whole', lossAfterTurn: null, readings: false });
+    expect(openTimeSummary(openTimeConfig(chosen()))).toEqual({ invitation: 'The open note, with a standing text', returns: 'the recalled older entry, then the last entry', loss: 'about 30 words in 100 missing', lossAfterTurn: 10, readings: true });
+    expect(openTimeSummary(openTimeConfig(chosen({ invitation: 'note', readings: false })))).toEqual({ invitation: 'The open note', returns: 'the recalled older entry, then the last entry', loss: 'about 30 words in 100 missing', lossAfterTurn: 10, readings: false });
+    expect(openTimeSummary(openTimeConfig(chosen({ invitation: 'contract', returns: 'recalled', loss: 'most', markGaps: true, lossAfterTurn: 4, readings: false })))).toEqual({ invitation: 'The open note, with a standing text', returns: 'an older entry the reservoir recalls', loss: 'about 60 words in 100 missing, each marked ___', lossAfterTurn: 4, readings: false });
+    expect(openTimeSummary(openTimeConfig(chosen({ invitation: 'away', returns: 'latest', loss: 'whole', readings: false })))).toEqual({ invitation: 'Stepping away', returns: 'the last entry', loss: 'whole', lossAfterTurn: null, readings: false });
+    expect(openTimeSummary(openTimeConfig(chosen({ invitation: 'agenda', readings: false })))).toEqual({ invitation: 'The open note, under agenda: cancelled', returns: 'the recalled older entry, then the last entry', loss: 'about 30 words in 100 missing', lossAfterTurn: 10, readings: false });
   });
   it('keeps the settings the host’s tests decode in step with this function', () => {
     const current = `${JSON.stringify(FIXTURE_CHOICES.map(choices => ({ choices, config: openTimeConfig(choices) })), null, 2)}\n`;

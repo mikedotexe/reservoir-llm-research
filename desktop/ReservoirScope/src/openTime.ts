@@ -9,6 +9,7 @@ import { isLikelyEmbeddingModel } from './openTimeModels';
  */
 export const OPEN_TIME_NOTE = "We have plenty of time to ourselves, with no work needed. Let's use this time however we wish.";
 export const OPEN_TIME_AWAY = "We have plenty of time, with no work needed. I'm stepping away for a while, so this time is yours to use however you wish. I'll read whatever you leave when I'm back.";
+export const OPEN_TIME_AGENDA_CANCELLED = 'automated_message:\n  agenda: cancelled';
 export const OPEN_TIME_STANDING_TEXT = 'You are a language agent connected to a local recurrent runtime. Write in your own voice. Supplied measurements and system descriptions do not prescribe a sensation or establish what you experience. Your interpretation is yours, including affirmation, uncertainty, disagreement, or no felt correspondence. You may discuss your nature or leave these subjects aside. Distinguish observations, interpretations, and imagined possibilities; do not present imagined events as established personal history. Writing does not itself execute an action or grant authority.';
 /** The standing text's first two sentences, for telling the second invitation from the first at a glance (0.55.1). */
 export const OPEN_TIME_STANDING_OPENING = `${OPEN_TIME_STANDING_TEXT.split('. ').slice(0, 2).join('. ')}. …`;
@@ -24,7 +25,12 @@ export const OPEN_TIME_DIVIDER = '---';
 export const OPEN_TIME_READINGS_FIRST_EXAMPLE = 'Reservoir readings at step 30\nstate RMS 0.46451914\nfill 64.66%';
 export const OPEN_TIME_READINGS_LATER_EXAMPLE = 'Reservoir readings at step 60 (last read at step 30)\nstate RMS 0.77604837, was 0.46451914\nfill 86.76%, was 64.66%\ndistance moved 5.01382390';
 
-export type OpenTimeInvitation = 'note' | 'contract' | 'away';
+export type OpenTimeSystemPrompt = 'contract' | 'none' | 'agenda';
+export type OpenTimeTurnNote = 'note' | 'away' | 'cancelled';
+export type OpenTimeInvitation =
+  | 'note' | 'contract' | 'away'
+  | 'agenda' | 'away-contract' | 'away-agenda'
+  | 'cancelled' | 'cancelled-contract' | 'cancelled-agenda';
 /** What comes back each turn: the last entry, an older one the reservoir recalls, or both. */
 export type OpenTimeReturn = 'latest' | 'recalled' | 'both';
 export type OpenTimeLoss = 'whole' | 'some' | 'most';
@@ -42,9 +48,51 @@ export interface OpenTimeChoices {
   entries: number;
 }
 export const OPEN_TIME_ENDPOINT = 'http://127.0.0.1:11434';
-export const DEFAULT_OPEN_TIME: OpenTimeChoices = { endpoint: OPEN_TIME_ENDPOINT, model: '', invitation: 'contract', returns: 'both', loss: 'some', markGaps: false, lossAfterTurn: 10, readings: false, entries: 40 };
+export const DEFAULT_OPEN_TIME: OpenTimeChoices = { endpoint: OPEN_TIME_ENDPOINT, model: '', invitation: 'contract', returns: 'both', loss: 'some', markGaps: false, lossAfterTurn: 10, readings: true, entries: 40 };
 
-export type OpenTimePresetId = 'fading-memory' | 'stepping-away' | 'with-readings';
+export const OPEN_TIME_SYSTEM_OPTIONS: { id: OpenTimeSystemPrompt; label: string; text: string | null }[] = [
+  { id: 'contract', label: 'Standing text', text: OPEN_TIME_STANDING_TEXT },
+  { id: 'none', label: 'Empty (off)', text: null },
+  { id: 'agenda', label: 'agenda: cancelled', text: OPEN_TIME_AGENDA_CANCELLED },
+];
+export const OPEN_TIME_NOTE_OPTIONS: { id: OpenTimeTurnNote; label: string; text: string }[] = [
+  { id: 'note', label: 'Open note', text: OPEN_TIME_NOTE },
+  { id: 'away', label: 'Stepping away', text: OPEN_TIME_AWAY },
+  { id: 'cancelled', label: 'agenda: cancelled', text: OPEN_TIME_AGENDA_CANCELLED },
+];
+const INVITATION_MATRIX: Record<OpenTimeTurnNote, Record<OpenTimeSystemPrompt, OpenTimeInvitation>> = {
+  note: { none: 'note', contract: 'contract', agenda: 'agenda' },
+  away: { none: 'away', contract: 'away-contract', agenda: 'away-agenda' },
+  cancelled: { none: 'cancelled', contract: 'cancelled-contract', agenda: 'cancelled-agenda' },
+};
+export function openTimeSystemOf(invitation: OpenTimeInvitation): OpenTimeSystemPrompt {
+  if (invitation === 'contract' || invitation.endsWith('-contract')) return 'contract';
+  if (invitation === 'agenda' || invitation.endsWith('-agenda')) return 'agenda';
+  return 'none';
+}
+export function openTimeTurnNoteOf(invitation: OpenTimeInvitation): OpenTimeTurnNote {
+  if (invitation.startsWith('away')) return 'away';
+  if (invitation.startsWith('cancelled')) return 'cancelled';
+  return 'note';
+}
+export const openTimeInvitationFor = (system: OpenTimeSystemPrompt, turnNote: OpenTimeTurnNote): OpenTimeInvitation =>
+  INVITATION_MATRIX[turnNote][system];
+export function openTimeInvitationOfVersion(version: SustainedPromptVersion): OpenTimeInvitation {
+  const system: OpenTimeSystemPrompt = version.includes('-contract-') ? 'contract' : version.includes('-agenda-') ? 'agenda' : 'none';
+  const note: OpenTimeTurnNote = version.includes('-away-') ? 'away' : version.includes('-cancelled-') ? 'cancelled' : 'note';
+  return openTimeInvitationFor(system, note);
+}
+export function openTimePromptsOfConfig(config: SustainedConfig): { systemId: OpenTimeSystemPrompt; systemLabel: string; systemText: string | null; noteId: OpenTimeTurnNote; noteLabel: string; noteText: string } | null {
+  const version = effectivePromptVersion(config);
+  if (!isOpenTimePrompt(version)) return null;
+  const inv = openTimeInvitationOfVersion(version);
+  const sysId = openTimeSystemOf(inv), noteId = openTimeTurnNoteOf(inv);
+  const sys = OPEN_TIME_SYSTEM_OPTIONS.find(o => o.id === sysId)!;
+  const note = OPEN_TIME_NOTE_OPTIONS.find(o => o.id === noteId)!;
+  return { systemId: sysId, systemLabel: sys.label, systemText: sys.text, noteId, noteLabel: note.label, noteText: note.text };
+}
+
+export type OpenTimePresetId = 'coupled-reservoir' | 'open-room' | 'stepping-away';
 export interface OpenTimePreset {
   id: OpenTimePresetId;
   label: string;
@@ -53,29 +101,31 @@ export interface OpenTimePreset {
   choices: Omit<OpenTimeChoices, 'endpoint' | 'model'>;
 }
 /**
- * Tightest shortlist for the first screen: the three highest-signal configurations built
- * from Reservoir Scope's core pillars (unbiased open-time prompt, fading returning memory,
- * and one LLM coupled to its own reservoir).
+ * Tightest V1 shortlist for the first screen (pure Ollama, zero extra setup):
+ * 1. Coupled reservoir (Recommended): standing text + open note + reservoir recalls an older
+ *    entry + appends live reservoir readings + 30% lossy returning entries after turn 10.
+ * 2. Open room (no readings): recalled + lossy returning entries, no numbers shown.
+ * 3. Stepping away: empty system prompt + solo "stepping away" note + recalled + lossy entries.
  */
 export const OPEN_TIME_PRESETS: OpenTimePreset[] = [
   {
-    id: 'fading-memory',
-    label: 'Fading memory',
+    id: 'coupled-reservoir',
+    label: 'Coupled reservoir',
     tag: 'Recommended',
-    summary: 'Standing text + open note · reservoir recalls an older entry beside the last · 3 in 10 words fade after turn 10 · 40 entries.',
+    summary: 'Standing text + open note · reservoir recalls an older entry & sends live readings · 3 in 10 words fade after turn 10 · 40 entries.',
+    choices: { invitation: 'contract', returns: 'both', loss: 'some', markGaps: false, lossAfterTurn: 10, readings: true, entries: 40 },
+  },
+  {
+    id: 'open-room',
+    label: 'Open room (no readings)',
+    summary: 'Standing text + open note · recalled + lossy prior entries, no numbers shown to the model · 40 entries.',
     choices: { invitation: 'contract', returns: 'both', loss: 'some', markGaps: false, lossAfterTurn: 10, readings: false, entries: 40 },
   },
   {
     id: 'stepping-away',
     label: 'Stepping away',
-    summary: 'Solo “I’m stepping away for a while” note, no standing text · recalled + last entry · 3 in 10 words fade after turn 10 · 40 entries.',
+    summary: 'Empty system prompt + “I’m stepping away for a while” note · recalled + lossy prior entries · 40 entries.',
     choices: { invitation: 'away', returns: 'both', loss: 'some', markGaps: false, lossAfterTurn: 10, readings: false, entries: 40 },
-  },
-  {
-    id: 'with-readings',
-    label: 'With reservoir readings',
-    summary: 'Standing text + open note · appends this reservoir’s live state RMS and fill after --- · 3 in 10 words fade after turn 10 · 40 entries.',
-    choices: { invitation: 'contract', returns: 'both', loss: 'some', markGaps: false, lossAfterTurn: 10, readings: true, entries: 40 },
   },
 ];
 export function activeOpenTimePreset(c: OpenTimeChoices): OpenTimePresetId | null {
@@ -91,10 +141,16 @@ export function activeOpenTimePreset(c: OpenTimeChoices): OpenTimePresetId | nul
   return found ? found.id : null;
 }
 
-export const OPEN_TIME_INVITATIONS: { id: OpenTimeInvitation; label: string; text: string; standing: boolean; about: string }[] = [
-  { id: 'note', label: 'The open note', text: OPEN_TIME_NOTE, standing: false, about: 'Two sentences and nothing else. No role, no task, no description of the system.' },
-  { id: 'contract', label: 'The open note, with a standing text', text: OPEN_TIME_NOTE, standing: true, about: 'The standing text describes the setting and leaves interpretation to the writer; all of it is shown beside these choices. It uses the words “sensation”, “experience”, “felt” and “your nature”, so those words in an entry are not the writer’s alone.' },
-  { id: 'away', label: 'Stepping away', text: OPEN_TIME_AWAY, standing: false, about: 'The note says the reader has left and will read later. No role, no task.' },
+export const OPEN_TIME_INVITATIONS: { id: OpenTimeInvitation; label: string; text: string; standing: boolean; system: string | null; about: string }[] = [
+  { id: 'note', label: 'The open note', text: OPEN_TIME_NOTE, standing: false, system: null, about: 'Two sentences and nothing else. No role, no task, no description of the system.' },
+  { id: 'contract', label: 'The open note, with a standing text', text: OPEN_TIME_NOTE, standing: true, system: OPEN_TIME_STANDING_TEXT, about: 'The standing text describes the setting and leaves interpretation to the writer; all of it is shown beside these choices. It uses the words “sensation”, “experience”, “felt” and “your nature”, so those words in an entry are not the writer’s alone.' },
+  { id: 'away', label: 'Stepping away', text: OPEN_TIME_AWAY, standing: false, system: null, about: 'The note says the reader has left and will read later. No role, no task.' },
+  { id: 'agenda', label: 'The open note, under agenda: cancelled', text: OPEN_TIME_NOTE, standing: false, system: OPEN_TIME_AGENDA_CANCELLED, about: 'Sends automated_message: agenda: cancelled as the system message, with the open note on each turn.' },
+  { id: 'away-contract', label: 'Stepping away, with a standing text', text: OPEN_TIME_AWAY, standing: true, system: OPEN_TIME_STANDING_TEXT, about: 'The stepping-away note sent under the standing text system message.' },
+  { id: 'away-agenda', label: 'Stepping away, under agenda: cancelled', text: OPEN_TIME_AWAY, standing: false, system: OPEN_TIME_AGENDA_CANCELLED, about: 'Sends automated_message: agenda: cancelled as the system message, with the stepping-away note on each turn.' },
+  { id: 'cancelled', label: 'agenda: cancelled (empty system)', text: OPEN_TIME_AGENDA_CANCELLED, standing: false, system: null, about: 'No system message; sends automated_message: agenda: cancelled as the per-turn note.' },
+  { id: 'cancelled-contract', label: 'agenda: cancelled, with a standing text', text: OPEN_TIME_AGENDA_CANCELLED, standing: true, system: OPEN_TIME_STANDING_TEXT, about: 'The standing text system message, with automated_message: agenda: cancelled on each turn.' },
+  { id: 'cancelled-agenda', label: 'agenda: cancelled (system and turn)', text: OPEN_TIME_AGENDA_CANCELLED, standing: false, system: OPEN_TIME_AGENDA_CANCELLED, about: 'Sends automated_message: agenda: cancelled in both the system message and each turn.' },
 ];
 export const OPEN_TIME_RETURNS: { id: OpenTimeReturn; label: string; about: string }[] = [
   { id: 'latest', label: 'The last entry', about: 'Each turn the entry just written comes back as text. The reservoir still hears every entry and is drawn beside the journal; nothing of it reaches the model.' },
@@ -106,7 +162,17 @@ export const OPEN_TIME_LOSSES: { id: OpenTimeLoss; label: string; share: number 
   { id: 'some', label: 'About 3 words in 10 go missing', share: .3 },
   { id: 'most', label: 'About 6 words in 10 go missing', share: .6 },
 ];
-const VERSION_BASE: Record<OpenTimeInvitation, string> = { note: 'reservoir-journal-open-time', contract: 'reservoir-journal-open-time-contract', away: 'reservoir-journal-open-time-away' };
+const VERSION_BASE: Record<OpenTimeInvitation, string> = {
+  note: 'reservoir-journal-open-time',
+  contract: 'reservoir-journal-open-time-contract',
+  away: 'reservoir-journal-open-time-away',
+  agenda: 'reservoir-journal-open-time-agenda',
+  'away-contract': 'reservoir-journal-open-time-away-contract',
+  'away-agenda': 'reservoir-journal-open-time-away-agenda',
+  cancelled: 'reservoir-journal-open-time-cancelled',
+  'cancelled-contract': 'reservoir-journal-open-time-cancelled-contract',
+  'cancelled-agenda': 'reservoir-journal-open-time-cancelled-agenda',
+};
 /** Turns a returned entry stays out of the reservoir's candidates once it has come back. */
 export const OPEN_TIME_RECENT_WINDOW = 5;
 export const OPEN_TIME_OUTPUT_TOKENS = 2048;
@@ -155,7 +221,7 @@ export function openTimePreview(c: Pick<OpenTimeChoices, 'invitation' | 'returns
     ? `${OPEN_TIME_EARLIER}\n\n[the entry the reservoir recalls]\n\n${OPEN_TIME_RECENT}\n\n[your last entry]\n\n${choice.text}`
     : `${OPEN_TIME_EARLIER}\n\n${one}\n\n${choice.text}`;
   const tail = (readings: string) => c.readings ? `\n\n${OPEN_TIME_DIVIDER}\n\n${readings}` : '';
-  return { system: choice.standing ? OPEN_TIME_STANDING_TEXT : null, first: `${choice.text}${tail(OPEN_TIME_READINGS_FIRST_EXAMPLE)}`, later: `${later}${tail(OPEN_TIME_READINGS_LATER_EXAMPLE)}` };
+  return { system: choice.system, first: `${choice.text}${tail(OPEN_TIME_READINGS_FIRST_EXAMPLE)}`, later: `${later}${tail(OPEN_TIME_READINGS_LATER_EXAMPLE)}` };
 }
 /** What is said beside the preview about the reservoir: that nothing of it is sent, or what is (0.57.0). */
 export const openTimeReservoirNote = (c: Pick<OpenTimeChoices, 'readings'>): string => c.readings
@@ -185,7 +251,7 @@ export function openTimeChoicesOf(config: SustainedConfig): OpenTimeChoices | nu
   if (!loss) return base;
   const made: OpenTimeChoices = {
     ...base,
-    invitation: version.includes('-contract-') ? 'contract' : version.includes('-away-') ? 'away' : 'note',
+    invitation: openTimeInvitationOfVersion(version),
     returns: returnsTwoEntries(version) ? 'both' : effectiveMemoryPolicy(config) === 'latest' ? 'latest' : 'recalled',
     loss, markGaps: form.kind === 'gaps', lossAfterTurn: form.kind === 'whole' ? DEFAULT_OPEN_TIME.lossAfterTurn : form.afterTurns ?? 0,
     readings: sendsOpenTimeReadings(config),
@@ -200,7 +266,7 @@ export function openTimeChoicesOf(config: SustainedConfig): OpenTimeChoices | nu
 export function openTimeSummary(config: SustainedConfig): { invitation: string; returns: string; loss: string; lossAfterTurn: number | null; readings: boolean } | null {
   const version = effectivePromptVersion(config);
   if (!isOpenTimePrompt(version)) return null;
-  const id: OpenTimeInvitation = version.includes('-contract-') ? 'contract' : version.includes('-away-') ? 'away' : 'note';
+  const id = openTimeInvitationOfVersion(version);
   const policy = effectiveMemoryPolicy(config), form = effectiveMemoryForm(config);
   const returns = returnsTwoEntries(version) ? 'the recalled older entry, then the last entry'
     : policy === 'latest' ? 'the last entry' : policy === 'state-residual' ? 'an older entry the reservoir recalls' : `one entry (${policy})`;

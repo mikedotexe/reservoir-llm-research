@@ -27,7 +27,7 @@ describe('writing invitation choice', () => {
     // 0.55.0: the six open-time invitations follow in a group of their own, none selected.
     expect(options).toContain('<optgroup label="Open time · a note and what returns, nothing numeric">');
     for (const version of OPEN_TIME_PROMPT_VERSIONS) expect(options).toMatch(new RegExp(`<option value="${version}">Open time · `));
-    expect(options.match(/<option /g)).toHaveLength(8);
+    expect(options.match(/<option /g)).toHaveLength(2 + OPEN_TIME_PROMPT_VERSIONS.length);
     expect(options.match(/selected=""/g)).toHaveLength(1);
     expect(DEFAULT_SUSTAINED_CONFIG.promptVersion).toBe('reservoir-journal-v8');
     expect(setConfig).not.toHaveBeenCalled();

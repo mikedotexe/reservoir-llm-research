@@ -4,7 +4,8 @@ import { isActionPrompt, hasAuthoredActions, hasReservoirInputChoice, hasLocalIn
 import { withCheckInCapacity } from './checkInSchedule';
 import { useEffect, useId, useState } from 'react';
 import LocalModelReadiness from './LocalModelReadiness';
-import { DEFAULT_EMBEDDING_MODEL, embeddingConfigurationError, sendsOpenTimeReadings, takesLossyMemory, DEFAULT_WRITING_TEMPERATURE, effectiveCodec, effectiveDifferenceClip, effectiveDifferenceDeadBand, effectiveDifferenceGain, effectiveDifferenceTau, effectiveDifferenceWatchdog, effectiveDifferenceWatchdogFillStd, effectiveDifferenceWatchdogWarmup, effectiveMemoryForm, effectiveMemoryPolicy, effectiveMemoryRecentExclusion, isOpenTimePrompt, validMemoryForm, validMemoryRecentExclusion, effectivePromptVersion, effectiveOutputTokens, effectiveRequestDeadline, effectiveSensoryNoise, effectiveFeedbackScale, effectiveTemperature, validDifferenceControls, validFieldControls, validWritingLimits, type SustainedConfig, type SustainedMemoryPolicy, type SustainedPromptVersion } from './myReservoirTypes';
+import { DEFAULT_EMBEDDING_MODEL, embeddingConfigurationError, OPEN_TIME_PROMPT_VERSIONS, sendsOpenTimeReadings, takesLossyMemory, DEFAULT_WRITING_TEMPERATURE, effectiveCodec, effectiveDifferenceClip, effectiveDifferenceDeadBand, effectiveDifferenceGain, effectiveDifferenceTau, effectiveDifferenceWatchdog, effectiveDifferenceWatchdogFillStd, effectiveDifferenceWatchdogWarmup, effectiveMemoryForm, effectiveMemoryPolicy, effectiveMemoryRecentExclusion, isOpenTimePrompt, validMemoryForm, validMemoryRecentExclusion, effectivePromptVersion, effectiveOutputTokens, effectiveRequestDeadline, effectiveSensoryNoise, effectiveFeedbackScale, effectiveTemperature, validDifferenceControls, validFieldControls, validWritingLimits, type SustainedConfig, type SustainedMemoryPolicy, type SustainedPromptVersion } from './myReservoirTypes';
+import { OPEN_TIME_INVITATIONS, openTimeInvitationOfVersion } from './openTime';
 import { formatSessionDuration, parseSessionDuration, splitSessionDuration, type SessionDurationParts } from './sessionDuration';
 
 const PLAIN_JOURNAL_PROMPT = 'reservoir-journal-inert-plain-contract-no-tag-v1';
@@ -71,12 +72,11 @@ export default function MyReservoirConfig({ config, setConfig, disabled }: { con
         <option value="reservoir-journal-v8">Current readout (as built)</option>
         <option value={PLAIN_JOURNAL_PROMPT}>Plain journal · prior text, no numerical readout</option>
         {!actionsEnabled && <optgroup label="Open time · a note and what returns, nothing numeric">
-          <option value="reservoir-journal-open-time-v1">Open time · the note alone</option>
-          <option value="reservoir-journal-open-time-contract-v1">Open time · the note with a standing text</option>
-          <option value="reservoir-journal-open-time-away-v1">Open time · stepping away</option>
-          <option value="reservoir-journal-open-time-two-v1">Open time · the note alone · older entry, then latest</option>
-          <option value="reservoir-journal-open-time-contract-two-v1">Open time · with a standing text · older entry, then latest</option>
-          <option value="reservoir-journal-open-time-away-two-v1">Open time · stepping away · older entry, then latest</option>
+          {OPEN_TIME_PROMPT_VERSIONS.map(id => {
+            const inv = OPEN_TIME_INVITATIONS.find(i => i.id === openTimeInvitationOfVersion(id));
+            const two = id.endsWith('-two-v1') ? ' · older entry, then latest' : '';
+            return <option key={id} value={id}>Open time · {inv ? inv.label.toLowerCase() : id}{two}</option>;
+          })}
         </optgroup>}
         {researchInvitation && <option value={promptVersion}>Research invitation · {promptVersion}</option>}
       </select></label>

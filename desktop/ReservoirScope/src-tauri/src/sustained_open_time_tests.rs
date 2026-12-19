@@ -336,7 +336,7 @@ fn the_standing_text_and_the_gaps_reach_the_provider() {
 fn the_first_screens_settings_are_accepted_as_written() {
     let fixture: Vec<serde_json::Value> =
         serde_json::from_str(include_str!("../../src/openTimeConfigs.fixture.json")).unwrap();
-    assert_eq!(fixture.len(), 8);
+    assert_eq!(fixture.len(), 9);
     let mut with_readings = 0;
     let mut versions = std::collections::BTreeSet::new();
     for row in &fixture {
@@ -383,7 +383,7 @@ fn the_first_screens_settings_are_accepted_as_written() {
         let s = SustainedState::new(d.path().join("store"));
         s.create("create".into(), config).unwrap();
     }
-    assert!(versions.len() >= 5, "{versions:?}");
+    assert!(versions.len() >= 7, "{versions:?}");
     assert_eq!(with_readings, 2);
 }
 

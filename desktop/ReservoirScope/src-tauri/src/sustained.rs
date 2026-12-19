@@ -2436,6 +2436,12 @@ impl SustainedState {
             } else {
                 serde_json::Value::Null
             };
+        } else {
+            detail.journal["systemContract"] = config
+                .prompt_version
+                .system_contract()
+                .map(serde_json::Value::from)
+                .unwrap_or(serde_json::Value::Null);
         }
         if let Some(value) = provider_prompt_evaluation {
             detail.journal["providerPromptEvaluation"] = serde_json::to_value(value).map_err(ce)?;

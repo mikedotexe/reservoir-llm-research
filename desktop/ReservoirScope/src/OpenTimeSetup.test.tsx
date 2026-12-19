@@ -27,9 +27,9 @@ describe('open time: the first screen', () => {
     // No model yet: nothing can start, and the reason is said.
     expect(html).toMatch(/<button type="button" class="primary-button" disabled="">Create and start<\/button>/);
     expect(html).toContain('Choose an installed model.');
-    // The exact later turn, with both headings.
+    // The exact later turn, with both headings and the coupled reservoir's readings.
     expect(html).toContain('Earlier you wrote:\n\n[the entry the reservoir recalls]\n\nMore recently you wrote:\n\n[your last entry]\n\nWe have plenty of time to ourselves');
-    expect(html).toContain('No measurement, number or description of the reservoir is sent.');
+    expect(html).toContain('After the note and a line of three hyphens come the reservoir’s readings');
     expect(html).toContain('Nothing tells the model that words are missing.');
   });
   it('says why a session cannot be created while another is running', () => {
@@ -65,7 +65,7 @@ describe('open time: the installed-model list', () => {
 
 describe('open time: all settings and the journal detail', () => {
   it('offers the six invitations and the words-left-out controls in the long form', () => {
-    const config = openTimeConfig({ ...DEFAULT_OPEN_TIME, model: 'gemma4:12b' });
+    const config = openTimeConfig({ ...DEFAULT_OPEN_TIME, model: 'gemma4:12b', readings: false });
     const html = text(renderToStaticMarkup(<MyReservoirConfig config={config} setConfig={() => {}} disabled={false}/>));
     for (const id of ['reservoir-journal-open-time-v1', 'reservoir-journal-open-time-contract-v1', 'reservoir-journal-open-time-away-v1', 'reservoir-journal-open-time-two-v1', 'reservoir-journal-open-time-contract-two-v1', 'reservoir-journal-open-time-away-two-v1']) expect(html).toContain(`<option value="${id}"`);
     expect(html).toMatch(/<option value="reservoir-journal-open-time-contract-two-v1" selected="">/);

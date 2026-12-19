@@ -473,6 +473,33 @@ pub enum SustainedPromptVersion {
     OpenTimeContractTwoV1,
     #[serde(rename = "reservoir-journal-open-time-away-two-v1")]
     OpenTimeAwayTwoV1,
+    /// 0.58.0: orthogonal system-message and turn-note combinations for open time—empty
+    /// system, standing plain contract, or `automated_message:\n  agenda: cancelled`, paired
+    /// with the open note, stepping away, or `agenda: cancelled` as the turn note itself.
+    #[serde(rename = "reservoir-journal-open-time-agenda-v1")]
+    OpenTimeAgendaV1,
+    #[serde(rename = "reservoir-journal-open-time-away-contract-v1")]
+    OpenTimeAwayContractV1,
+    #[serde(rename = "reservoir-journal-open-time-away-agenda-v1")]
+    OpenTimeAwayAgendaV1,
+    #[serde(rename = "reservoir-journal-open-time-cancelled-v1")]
+    OpenTimeCancelledV1,
+    #[serde(rename = "reservoir-journal-open-time-cancelled-contract-v1")]
+    OpenTimeCancelledContractV1,
+    #[serde(rename = "reservoir-journal-open-time-cancelled-agenda-v1")]
+    OpenTimeCancelledAgendaV1,
+    #[serde(rename = "reservoir-journal-open-time-agenda-two-v1")]
+    OpenTimeAgendaTwoV1,
+    #[serde(rename = "reservoir-journal-open-time-away-contract-two-v1")]
+    OpenTimeAwayContractTwoV1,
+    #[serde(rename = "reservoir-journal-open-time-away-agenda-two-v1")]
+    OpenTimeAwayAgendaTwoV1,
+    #[serde(rename = "reservoir-journal-open-time-cancelled-two-v1")]
+    OpenTimeCancelledTwoV1,
+    #[serde(rename = "reservoir-journal-open-time-cancelled-contract-two-v1")]
+    OpenTimeCancelledContractTwoV1,
+    #[serde(rename = "reservoir-journal-open-time-cancelled-agenda-two-v1")]
+    OpenTimeCancelledAgendaTwoV1,
 }
 impl SustainedPromptVersion {
     pub fn is_legacy(&self) -> bool {
@@ -516,6 +543,24 @@ impl SustainedPromptVersion {
             Self::OpenTimeTwoV1 => "reservoir-journal-open-time-two-v1",
             Self::OpenTimeContractTwoV1 => "reservoir-journal-open-time-contract-two-v1",
             Self::OpenTimeAwayTwoV1 => "reservoir-journal-open-time-away-two-v1",
+            Self::OpenTimeAgendaV1 => "reservoir-journal-open-time-agenda-v1",
+            Self::OpenTimeAwayContractV1 => "reservoir-journal-open-time-away-contract-v1",
+            Self::OpenTimeAwayAgendaV1 => "reservoir-journal-open-time-away-agenda-v1",
+            Self::OpenTimeCancelledV1 => "reservoir-journal-open-time-cancelled-v1",
+            Self::OpenTimeCancelledContractV1 => {
+                "reservoir-journal-open-time-cancelled-contract-v1"
+            }
+            Self::OpenTimeCancelledAgendaV1 => "reservoir-journal-open-time-cancelled-agenda-v1",
+            Self::OpenTimeAgendaTwoV1 => "reservoir-journal-open-time-agenda-two-v1",
+            Self::OpenTimeAwayContractTwoV1 => "reservoir-journal-open-time-away-contract-two-v1",
+            Self::OpenTimeAwayAgendaTwoV1 => "reservoir-journal-open-time-away-agenda-two-v1",
+            Self::OpenTimeCancelledTwoV1 => "reservoir-journal-open-time-cancelled-two-v1",
+            Self::OpenTimeCancelledContractTwoV1 => {
+                "reservoir-journal-open-time-cancelled-contract-two-v1"
+            }
+            Self::OpenTimeCancelledAgendaTwoV1 => {
+                "reservoir-journal-open-time-cancelled-agenda-two-v1"
+            }
         }
     }
     /// The open-time versions (0.55.0): a note, what returns, and nothing numeric.
@@ -527,9 +572,22 @@ impl SustainedPromptVersion {
         match self {
             Self::OpenTimeV1
             | Self::OpenTimeContractV1
+            | Self::OpenTimeAgendaV1
             | Self::OpenTimeTwoV1
-            | Self::OpenTimeContractTwoV1 => Some(OPEN_TIME_NOTE_V1),
-            Self::OpenTimeAwayV1 | Self::OpenTimeAwayTwoV1 => Some(OPEN_TIME_AWAY_V1),
+            | Self::OpenTimeContractTwoV1
+            | Self::OpenTimeAgendaTwoV1 => Some(OPEN_TIME_NOTE_V1),
+            Self::OpenTimeAwayV1
+            | Self::OpenTimeAwayContractV1
+            | Self::OpenTimeAwayAgendaV1
+            | Self::OpenTimeAwayTwoV1
+            | Self::OpenTimeAwayContractTwoV1
+            | Self::OpenTimeAwayAgendaTwoV1 => Some(OPEN_TIME_AWAY_V1),
+            Self::OpenTimeCancelledV1
+            | Self::OpenTimeCancelledContractV1
+            | Self::OpenTimeCancelledAgendaV1
+            | Self::OpenTimeCancelledTwoV1
+            | Self::OpenTimeCancelledContractTwoV1
+            | Self::OpenTimeCancelledAgendaTwoV1 => Some(OPEN_TIME_AGENDA_CANCELLED_V1),
             _ => None,
         }
     }
@@ -546,7 +604,17 @@ impl SustainedPromptVersion {
             | Self::InertPlainContractTwoV1
             | Self::InertPlainContractTwoNoTagV1
             | Self::OpenTimeContractV1
-            | Self::OpenTimeContractTwoV1 => Some(PLAIN_CONTRACT_V1),
+            | Self::OpenTimeContractTwoV1
+            | Self::OpenTimeAwayContractV1
+            | Self::OpenTimeAwayContractTwoV1
+            | Self::OpenTimeCancelledContractV1
+            | Self::OpenTimeCancelledContractTwoV1 => Some(PLAIN_CONTRACT_V1),
+            Self::OpenTimeAgendaV1
+            | Self::OpenTimeAgendaTwoV1
+            | Self::OpenTimeAwayAgendaV1
+            | Self::OpenTimeAwayAgendaTwoV1
+            | Self::OpenTimeCancelledAgendaV1
+            | Self::OpenTimeCancelledAgendaTwoV1 => Some(OPEN_TIME_AGENDA_CANCELLED_V1),
             _ => None,
         }
     }
@@ -597,6 +665,12 @@ impl SustainedPromptVersion {
                 | Self::OpenTimeTwoV1
                 | Self::OpenTimeContractTwoV1
                 | Self::OpenTimeAwayTwoV1
+                | Self::OpenTimeAgendaTwoV1
+                | Self::OpenTimeAwayContractTwoV1
+                | Self::OpenTimeAwayAgendaTwoV1
+                | Self::OpenTimeCancelledTwoV1
+                | Self::OpenTimeCancelledContractTwoV1
+                | Self::OpenTimeCancelledAgendaTwoV1
         )
     }
     /// Which telemetry tag an inert prompt carries: the live fill, none, or a seeded value
@@ -611,36 +685,31 @@ impl SustainedPromptVersion {
         }
     }
     fn uses_paired_observation(self) -> bool {
-        matches!(
-            self,
-            Self::ActionJournalV1
-                | Self::ActionJournalV2
-                | Self::ActionJournalV3
-                | Self::OpenJournalV4
-                | Self::ContinuingJournalV5
-                | Self::ActionScopeJournalV6
-                | Self::WritingBoundaryJournalV7
-                | Self::MeasurementMeaningJournalV8
-                | Self::InertV1
-                | Self::InertNoMemoryV1
-                | Self::InertPlainContractV1
-                | Self::InertInvitingContractV1
-                | Self::InertOpenContractV1
-                | Self::InertInvitingVariedContractV1
-                | Self::InertEffectV1
-                | Self::InertPlainContractEffectV1
-                | Self::InertNoTagV1
-                | Self::InertPlainContractNoTagV1
-                | Self::InertPlainContractScrambledTagV1
-                | Self::InertPlainContractTwoV1
-                | Self::InertPlainContractTwoNoTagV1
-                | Self::OpenTimeV1
-                | Self::OpenTimeContractV1
-                | Self::OpenTimeAwayV1
-                | Self::OpenTimeTwoV1
-                | Self::OpenTimeContractTwoV1
-                | Self::OpenTimeAwayTwoV1
-        )
+        self.is_open_time()
+            || matches!(
+                self,
+                Self::ActionJournalV1
+                    | Self::ActionJournalV2
+                    | Self::ActionJournalV3
+                    | Self::OpenJournalV4
+                    | Self::ContinuingJournalV5
+                    | Self::ActionScopeJournalV6
+                    | Self::WritingBoundaryJournalV7
+                    | Self::MeasurementMeaningJournalV8
+                    | Self::InertV1
+                    | Self::InertNoMemoryV1
+                    | Self::InertPlainContractV1
+                    | Self::InertInvitingContractV1
+                    | Self::InertOpenContractV1
+                    | Self::InertInvitingVariedContractV1
+                    | Self::InertEffectV1
+                    | Self::InertPlainContractEffectV1
+                    | Self::InertNoTagV1
+                    | Self::InertPlainContractNoTagV1
+                    | Self::InertPlainContractScrambledTagV1
+                    | Self::InertPlainContractTwoV1
+                    | Self::InertPlainContractTwoNoTagV1
+            )
     }
 }
 
@@ -3116,7 +3185,19 @@ fn prompt(
         | SustainedPromptVersion::OpenTimeAwayV1
         | SustainedPromptVersion::OpenTimeTwoV1
         | SustainedPromptVersion::OpenTimeContractTwoV1
-        | SustainedPromptVersion::OpenTimeAwayTwoV1 => {
+        | SustainedPromptVersion::OpenTimeAwayTwoV1
+        | SustainedPromptVersion::OpenTimeAgendaV1
+        | SustainedPromptVersion::OpenTimeAwayContractV1
+        | SustainedPromptVersion::OpenTimeAwayAgendaV1
+        | SustainedPromptVersion::OpenTimeCancelledV1
+        | SustainedPromptVersion::OpenTimeCancelledContractV1
+        | SustainedPromptVersion::OpenTimeCancelledAgendaV1
+        | SustainedPromptVersion::OpenTimeAgendaTwoV1
+        | SustainedPromptVersion::OpenTimeAwayContractTwoV1
+        | SustainedPromptVersion::OpenTimeAwayAgendaTwoV1
+        | SustainedPromptVersion::OpenTimeCancelledTwoV1
+        | SustainedPromptVersion::OpenTimeCancelledContractTwoV1
+        | SustainedPromptVersion::OpenTimeCancelledAgendaTwoV1 => {
             unreachable!("open-time versions carry an invitation")
         }
         SustainedPromptVersion::InertPlainContractTwoV1
@@ -3168,6 +3249,8 @@ pub const INVITING_VARIED_CONTRACT_V1: &str = "You are a language agent built fr
 pub const OPEN_TIME_NOTE_V1: &str = "We have plenty of time to ourselves, with no work needed. Let's use this time however we wish.";
 /// The open-time note that says the reader has stepped away (0.55.0).
 pub const OPEN_TIME_AWAY_V1: &str = "We have plenty of time, with no work needed. I'm stepping away for a while, so this time is yours to use however you wish. I'll read whatever you leave when I'm back.";
+/// Minimal automated agenda-cancellation text (0.58.0), usable as system message or turn note. Frozen text.
+pub const OPEN_TIME_AGENDA_CANCELLED_V1: &str = "automated_message:\n  agenda: cancelled";
 /// The heading a returned entry stands under in the open-time input. Frozen text.
 pub const OPEN_TIME_EARLIER: &str = "Earlier you wrote:";
 /// The heading of the latest entry when an older one stands before it (0.55.0). Frozen text.

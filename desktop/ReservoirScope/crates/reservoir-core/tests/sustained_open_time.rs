@@ -11,6 +11,7 @@ use std::collections::HashMap;
 
 const NOTE: &str = "We have plenty of time to ourselves, with no work needed. Let's use this time however we wish.";
 const AWAY: &str = "We have plenty of time, with no work needed. I'm stepping away for a while, so this time is yours to use however you wish. I'll read whatever you leave when I'm back.";
+const AGENDA: &str = "automated_message:\n  agenda: cancelled";
 const SEED: u64 = 7;
 
 fn bytes<T: Serialize>(v: &T) -> Vec<u8> {
@@ -146,6 +147,7 @@ fn open_time_versions_identity_texts_and_gates() {
     use SustainedPromptVersion::*;
     assert_eq!(OPEN_TIME_NOTE_V1, NOTE);
     assert_eq!(OPEN_TIME_AWAY_V1, AWAY);
+    assert_eq!(OPEN_TIME_AGENDA_CANCELLED_V1, AGENDA);
     assert_eq!(OPEN_TIME_EARLIER, "Earlier you wrote:");
     assert_eq!(OPEN_TIME_RECENT, "More recently you wrote:");
     let versions = [
@@ -171,6 +173,48 @@ fn open_time_versions_identity_texts_and_gates() {
             AWAY,
         ),
         (
+            OpenTimeAgendaV1,
+            "reservoir-journal-open-time-agenda-v1",
+            Some(OPEN_TIME_AGENDA_CANCELLED_V1),
+            false,
+            NOTE,
+        ),
+        (
+            OpenTimeAwayContractV1,
+            "reservoir-journal-open-time-away-contract-v1",
+            Some(PLAIN_CONTRACT_V1),
+            false,
+            AWAY,
+        ),
+        (
+            OpenTimeAwayAgendaV1,
+            "reservoir-journal-open-time-away-agenda-v1",
+            Some(OPEN_TIME_AGENDA_CANCELLED_V1),
+            false,
+            AWAY,
+        ),
+        (
+            OpenTimeCancelledV1,
+            "reservoir-journal-open-time-cancelled-v1",
+            None,
+            false,
+            AGENDA,
+        ),
+        (
+            OpenTimeCancelledContractV1,
+            "reservoir-journal-open-time-cancelled-contract-v1",
+            Some(PLAIN_CONTRACT_V1),
+            false,
+            AGENDA,
+        ),
+        (
+            OpenTimeCancelledAgendaV1,
+            "reservoir-journal-open-time-cancelled-agenda-v1",
+            Some(OPEN_TIME_AGENDA_CANCELLED_V1),
+            false,
+            AGENDA,
+        ),
+        (
             OpenTimeTwoV1,
             "reservoir-journal-open-time-two-v1",
             None,
@@ -190,6 +234,48 @@ fn open_time_versions_identity_texts_and_gates() {
             None,
             true,
             AWAY,
+        ),
+        (
+            OpenTimeAgendaTwoV1,
+            "reservoir-journal-open-time-agenda-two-v1",
+            Some(OPEN_TIME_AGENDA_CANCELLED_V1),
+            true,
+            NOTE,
+        ),
+        (
+            OpenTimeAwayContractTwoV1,
+            "reservoir-journal-open-time-away-contract-two-v1",
+            Some(PLAIN_CONTRACT_V1),
+            true,
+            AWAY,
+        ),
+        (
+            OpenTimeAwayAgendaTwoV1,
+            "reservoir-journal-open-time-away-agenda-two-v1",
+            Some(OPEN_TIME_AGENDA_CANCELLED_V1),
+            true,
+            AWAY,
+        ),
+        (
+            OpenTimeCancelledTwoV1,
+            "reservoir-journal-open-time-cancelled-two-v1",
+            None,
+            true,
+            AGENDA,
+        ),
+        (
+            OpenTimeCancelledContractTwoV1,
+            "reservoir-journal-open-time-cancelled-contract-two-v1",
+            Some(PLAIN_CONTRACT_V1),
+            true,
+            AGENDA,
+        ),
+        (
+            OpenTimeCancelledAgendaTwoV1,
+            "reservoir-journal-open-time-cancelled-agenda-two-v1",
+            Some(OPEN_TIME_AGENDA_CANCELLED_V1),
+            true,
+            AGENDA,
         ),
     ];
     for (v, id, contract, two, note) in versions {

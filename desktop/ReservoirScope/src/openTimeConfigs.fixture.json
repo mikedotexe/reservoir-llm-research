@@ -8,7 +8,7 @@
       "loss": "some",
       "markGaps": false,
       "lossAfterTurn": 10,
-      "readings": false,
+      "readings": true,
       "entries": 40
     },
     "config": {
@@ -50,7 +50,8 @@
         "kind": "drop",
         "share": 0.3,
         "afterTurns": 10
-      }
+      },
+      "openTimeReadings": "after-note-v1"
     }
   },
   {
@@ -317,61 +318,6 @@
     "choices": {
       "endpoint": "http://127.0.0.1:11434",
       "model": "gemma4:12b",
-      "invitation": "contract",
-      "returns": "both",
-      "loss": "some",
-      "markGaps": false,
-      "lossAfterTurn": 10,
-      "readings": true,
-      "entries": 40
-    },
-    "config": {
-      "promptVersion": "reservoir-journal-open-time-contract-two-v1",
-      "seed": "20260909",
-      "turnEvery": 30,
-      "maximumSteps": 1201,
-      "maximumTurns": 50,
-      "maximumDurationSeconds": 86400,
-      "storageBudgetBytes": 268435456,
-      "paceMs": 1000,
-      "leak": 0.65,
-      "noiseAmplitude": 0.02,
-      "initialRetention": 0.955,
-      "regulationEnabled": true,
-      "language": {
-        "backend": "ollama",
-        "endpoint": "http://127.0.0.1:11434",
-        "model": "gemma4:12b",
-        "contextTokens": 8192,
-        "responseFormat": null,
-        "temperature": 0.7,
-        "thinking": false
-      },
-      "outputTokens": 2048,
-      "requestDeadlineSeconds": 600,
-      "sensoryNoiseAmplitude": 0.5,
-      "feedbackScale": 0.4,
-      "differenceGain": 0,
-      "differenceTau": 3,
-      "differenceDeadBand": 0.02,
-      "differenceClip": 0.2,
-      "differenceWatchdog": true,
-      "differenceWatchdogFillStd": 10,
-      "differenceWatchdogWarmup": 0,
-      "memoryPolicy": "state-residual",
-      "memoryRecentExclusion": 5,
-      "memoryForm": {
-        "kind": "drop",
-        "share": 0.3,
-        "afterTurns": 10
-      },
-      "openTimeReadings": "after-note-v1"
-    }
-  },
-  {
-    "choices": {
-      "endpoint": "http://127.0.0.1:11434",
-      "model": "gemma4:12b",
       "invitation": "away",
       "returns": "latest",
       "loss": "whole",
@@ -416,6 +362,114 @@
       "memoryPolicy": "latest",
       "memoryRecentExclusion": 0,
       "openTimeReadings": "after-note-v1"
+    }
+  },
+  {
+    "choices": {
+      "endpoint": "http://127.0.0.1:11434",
+      "model": "gemma4:12b",
+      "invitation": "agenda",
+      "returns": "both",
+      "loss": "some",
+      "markGaps": false,
+      "lossAfterTurn": 10,
+      "readings": false,
+      "entries": 20
+    },
+    "config": {
+      "promptVersion": "reservoir-journal-open-time-agenda-two-v1",
+      "seed": "20260909",
+      "turnEvery": 30,
+      "maximumSteps": 601,
+      "maximumTurns": 25,
+      "maximumDurationSeconds": 86400,
+      "storageBudgetBytes": 268435456,
+      "paceMs": 1000,
+      "leak": 0.65,
+      "noiseAmplitude": 0.02,
+      "initialRetention": 0.955,
+      "regulationEnabled": true,
+      "language": {
+        "backend": "ollama",
+        "endpoint": "http://127.0.0.1:11434",
+        "model": "gemma4:12b",
+        "contextTokens": 8192,
+        "responseFormat": null,
+        "temperature": 0.7,
+        "thinking": false
+      },
+      "outputTokens": 2048,
+      "requestDeadlineSeconds": 600,
+      "sensoryNoiseAmplitude": 0.5,
+      "feedbackScale": 0.4,
+      "differenceGain": 0,
+      "differenceTau": 3,
+      "differenceDeadBand": 0.02,
+      "differenceClip": 0.2,
+      "differenceWatchdog": true,
+      "differenceWatchdogFillStd": 10,
+      "differenceWatchdogWarmup": 0,
+      "memoryPolicy": "state-residual",
+      "memoryRecentExclusion": 5,
+      "memoryForm": {
+        "kind": "drop",
+        "share": 0.3,
+        "afterTurns": 10
+      }
+    }
+  },
+  {
+    "choices": {
+      "endpoint": "http://127.0.0.1:11434",
+      "model": "gemma4:12b",
+      "invitation": "cancelled",
+      "returns": "both",
+      "loss": "some",
+      "markGaps": false,
+      "lossAfterTurn": 10,
+      "readings": false,
+      "entries": 20
+    },
+    "config": {
+      "promptVersion": "reservoir-journal-open-time-cancelled-two-v1",
+      "seed": "20260909",
+      "turnEvery": 30,
+      "maximumSteps": 601,
+      "maximumTurns": 25,
+      "maximumDurationSeconds": 86400,
+      "storageBudgetBytes": 268435456,
+      "paceMs": 1000,
+      "leak": 0.65,
+      "noiseAmplitude": 0.02,
+      "initialRetention": 0.955,
+      "regulationEnabled": true,
+      "language": {
+        "backend": "ollama",
+        "endpoint": "http://127.0.0.1:11434",
+        "model": "gemma4:12b",
+        "contextTokens": 8192,
+        "responseFormat": null,
+        "temperature": 0.7,
+        "thinking": false
+      },
+      "outputTokens": 2048,
+      "requestDeadlineSeconds": 600,
+      "sensoryNoiseAmplitude": 0.5,
+      "feedbackScale": 0.4,
+      "differenceGain": 0,
+      "differenceTau": 3,
+      "differenceDeadBand": 0.02,
+      "differenceClip": 0.2,
+      "differenceWatchdog": true,
+      "differenceWatchdogFillStd": 10,
+      "differenceWatchdogWarmup": 0,
+      "memoryPolicy": "state-residual",
+      "memoryRecentExclusion": 5,
+      "memoryForm": {
+        "kind": "drop",
+        "share": 0.3,
+        "afterTurns": 10
+      }
     }
   }
 ]

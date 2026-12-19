@@ -31,9 +31,9 @@ describe('fewer folds: the first screen', () => {
     expect(html).not.toContain('<details');
     expect(html).toMatch(/<aside class="open-time-preview" aria-labelledby="[^"]+"><h3 id="[^"]+">Exactly what the model is sent<\/h3>/);
     expect(html.indexOf('open-time-choices')).toBeLessThan(html.indexOf('open-time-preview'));
-    // The defaults: both return, three words in ten missing after turn 10.
+    // The defaults: coupled reservoir — both return, three words in ten missing after turn 10, readings after ---.
     expect(html).toContain('From turn 11 on, each bracketed entry arrives with about 3 words in 10 left out. Nothing in the prompt says so.');
-    expect(html).toContain('No measurement, number or description of the reservoir is sent.');
+    expect(html).toContain('After the note and a line of three hyphens come the reservoir’s readings');
   });
   it('shows on each note what is its own, so the second cannot be read as the first', () => {
     const html = text(renderToStaticMarkup(<OpenTimeSetup disabled={false} onStart={() => {}}/>));

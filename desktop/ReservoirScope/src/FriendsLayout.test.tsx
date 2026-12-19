@@ -4,7 +4,7 @@ import EntriesSidebar from './EntriesSidebar';
 import EntriesStreamPane from './EntriesStreamPane';
 import MyReservoir from './MyReservoir';
 import { copyEntryText, MyReservoirJournalDetail } from './MyReservoirJournals';
-import { activeOpenTimePreset, DEFAULT_OPEN_TIME, OPEN_TIME_PRESETS, openTimeConfig, openTimeError } from './openTime';
+import { activeOpenTimePreset, DEFAULT_OPEN_TIME, OPEN_TIME_AGENDA_CANCELLED, OPEN_TIME_PRESETS, openTimeConfig, openTimeError } from './openTime';
 import { isLikelyEmbeddingModel, pickPreferredWriterModel, type InstalledModel } from './openTimeModels';
 import OpenTimeSetup from './OpenTimeSetup';
 import { ProgressionTable } from './Progression';
@@ -26,14 +26,14 @@ const sampleJournal = (turn: number, text: string): SustainedJournal => ({
 });
 
 describe('friends build: default invitation, Moments filter, and three-part layout', () => {
-  it('defaults Open time to the standing text with 40 entries, both returns, and 30% loss after turn 10', () => {
+  it('defaults Open time to Coupled reservoir: standing text, 40 entries, both returns, readings on, and 30% loss after turn 10', () => {
     expect(DEFAULT_OPEN_TIME).toMatchObject({
       invitation: 'contract',
       returns: 'both',
       loss: 'some',
       lossAfterTurn: 10,
       entries: 40,
-      readings: false,
+      readings: true,
     });
   });
 
@@ -104,6 +104,25 @@ describe('friends build: default invitation, Moments filter, and three-part layo
     expect(leftIdx).toBeGreaterThan(0);
     expect(rightIdx).toBeGreaterThan(leftIdx);
 
+    // Left column surfaces Prompts in use so the active system prompt & turn note are 1 click away during a run.
+    expect(html).toContain('Prompts in use');
+    expect(html).toContain('Standing text');
+
+    // Empty and agenda: cancelled system prompts also surface clearly on the live desk.
+    const agendaSession = reservoirFixture();
+    await agendaSession.controller.create(openTimeConfig({ ...DEFAULT_OPEN_TIME, model: 'gemma4:12b', invitation: 'agenda' }));
+    await settle();
+    const agendaHtml = renderToStaticMarkup(<MyReservoir active controller={agendaSession.controller} />);
+    expect(agendaHtml).toContain('agenda: cancelled');
+    expect(agendaHtml).toContain(OPEN_TIME_AGENDA_CANCELLED);
+
+    const emptySession = reservoirFixture();
+    await emptySession.controller.create(openTimeConfig({ ...DEFAULT_OPEN_TIME, model: 'gemma4:12b', invitation: 'note' }));
+    await settle();
+    const emptyHtml = renderToStaticMarkup(<MyReservoir active controller={emptySession.controller} />);
+    expect(emptyHtml).toContain('Empty (off)');
+    expect(emptyHtml).toContain('None (empty — no system prompt sent).');
+
     // Stream renders full entries with Copy buttons, jump chips, and Moments filtering in the dedicated right section
     const j1 = sampleJournal(1, 'A quiet inventory of stones along the tide line.');
     const j2 = sampleJournal(2, 'Does a river know its banks? The water moves anyway.');
@@ -161,13 +180,15 @@ describe('friends build: default invitation, Moments filter, and three-part layo
     expect(pickPreferredWriterModel([installed[0]])).toBeNull();
     expect(openTimeError({ ...DEFAULT_OPEN_TIME, model: 'nomic-embed-text' })).toContain('embedding model');
 
-    expect(activeOpenTimePreset(DEFAULT_OPEN_TIME)).toBe('fading-memory');
-    expect(OPEN_TIME_PRESETS.map(p => p.id)).toEqual(['fading-memory', 'stepping-away', 'with-readings']);
+    expect(activeOpenTimePreset(DEFAULT_OPEN_TIME)).toBe('coupled-reservoir');
+    expect(OPEN_TIME_PRESETS.map(p => p.id)).toEqual(['coupled-reservoir', 'open-room', 'stepping-away']);
 
     const setupHtml = renderToStaticMarkup(<OpenTimeSetup disabled={false} onStart={() => {}} />);
-    expect(setupHtml).toContain('Fading memory');
+    expect(setupHtml).toContain('Coupled reservoir');
+    expect(setupHtml).toContain('Open room (no readings)');
     expect(setupHtml).toContain('Stepping away');
-    expect(setupHtml).toContain('With reservoir readings');
+    expect(setupHtml).toContain('Empty (off)');
+    expect(setupHtml).toContain('agenda: cancelled');
     expect(setupHtml).not.toContain('Beneath the words');
 
     // Follow live indicator and resume button in EntriesSidebar
