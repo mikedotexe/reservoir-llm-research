@@ -1,13 +1,18 @@
 # Reservoir Scope · current candidates
 
-**December 18 Friends' build (local branch `friends-build`, on top of `beneath-the-words`):**
-Updates Open time's defaults to the standing text (`contract`), 40 entries, both recalled +
-latest entry returning, and ~3 in 10 words left out starting after turn 10; introduces the
-three-part **My reservoir** layout (left entries sidebar with a **Moments** filter that opens
-the right-hand closable reader straight at the triggering sentence, middle live surface &
-Progression); and ships a one-page guide ([FRIENDS-GUIDE.md](../desktop/ReservoirScope/FRIENDS-GUIDE.md)).
-Development build (not yet packaged or pushed); live Ollama `gemma4:12b` check queued behind
-the unattended laptop GPU run.
+**December 18 · Reservoir Scope 1.0.0 (`v1.0.0`, merged to `main`):**
+Promotes the Open-Time desktop apparatus to **1.0.0** ([RELEASE-1.0.0.md](../desktop/ReservoirScope/RELEASE-1.0.0.md),
+[FRIENDS-GUIDE.md](../desktop/ReservoirScope/FRIENDS-GUIDE.md)): auto-detected local Ollama
+writing model and centered **`Start`** button on launch; **Coupled reservoir** (`Recommended`),
+**Open room**, and **Stepping away** shortlist cards; orthogonal point-and-click toggles for
+**System prompt** (`Standing text`, `Empty (off)`, `automated_message:\n  agenda: cancelled`),
+**Turn note**, and **Coupling**; upper-right **Your saved runs** ledger; live mid-run
+**Send a note** injection; **Prompts in use** live disclosure; and a resizable split-pane
+**Reservoir** workspace with a large right **Entries** sidebar (`All` / `Moments`, `#Turn`
+chips, one-click **Copy**, and full system/turn prompt evidence). Validated end-to-end on
+Apple-silicon macOS with a 41-entry `gemma4:12b` Ollama run (`1201` steps, `39` Moments).
+Historical frozen/sharing packages (0.39.0 S-011 instrument, 0.27.0 candidate 04, 0.54.0)
+remain documented below.
 
 **December 17 open time:** 0.55.0, merged into `main` on December 17, puts the
 December open-time notes, words going missing and the reservoir's recall of an older

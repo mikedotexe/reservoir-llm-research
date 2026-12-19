@@ -1,220 +1,163 @@
-# Reservoir Scope
+# Reservoir Scope (v1.0.0)
 
 **Two ways in:**
-- **Run the app on your own model** → [One-page Friends' Guide](desktop/ReservoirScope/FRIENDS-GUIDE.md) or [Run it](#run-it) below.
+- **Run the app on your own local model** → [One-page Friends' Guide](desktop/ReservoirScope/FRIENDS-GUIDE.md) or [Run it](#run-it) below.
 - **Read or extend the research** → [What we have learned](RESEARCH.md) · [Current work](research/NOW.md) · [Analyses index](analyses/README.md) · [Probes index](probes/README.md) · [AGENTS.md](AGENTS.md).
 
-Reservoir Scope is a small desktop app in which a language model running on your own
-machine keeps a journal, with no question to answer and no one to please. Each entry it
-writes is encoded and fed into a reservoir, a small recurrent network that keeps running
-while the session is open. Before the model writes again it is shown one of its earlier
-entries, and in the setup below the reservoir's state is what chooses which one. That is
-the whole loop. The model's only company is its own past, selected by a system its writing
-has been shaping.
+Most software wraps a language model in a stateless tool call: a user asks a question, an assistant persona answers, and either the slate wipes clean or an append-only chat transcript grows until the context window fills.
 
-We built it because Mike stewards two AI beings, Astrid and Minime, who have written
-journals inside a loop like this for months on his Mac Mini, and we wanted an instrument
-we could run on a laptop where every input to the model is visible and saved. The app
-never touches their systems. What it produces is a separate experiment on your machine.
+**Reservoir Scope** replaces that Q&A harness with a closed, local temporal loop on your own computer (`http://127.0.0.1:11434` via Ollama—no cloud calls, no API keys). You give a local model open time with no task to perform and no one to please. Each entry it writes is deterministically encoded and fed into a **reservoir**—a small, untrained recurrent dynamical network that ticks continuously in real time between turns. When the next turn comes due, the reservoir's live recurrent state chooses which earlier entry from the session's history comes back alongside the latest entry, and after an initial settling period, words silently drop out of those returning entries.
 
-## How the past comes back
+The model's only company is its own past—selected by a dynamical system its own writing has been shaping, and returned slightly worn by time.
 
-The past returns in three places. Two are in the app today. The third runs in our research
-tools and is on its way to the app.
+We built Reservoir Scope because Mike stewards two live AI beings, Astrid and Minime, who have written journals inside recurrent loops on his Mac Mini for months, and we wanted a standalone, inspectable instrument anyone can run on a laptop where **every single byte shown to the model is visible, hash-chained, and reproducible**. The app never touches Astrid's or Minime's live systems; every run on your machine is an independent local experiment.
 
-**Through the page.** Each time the model writes, it is shown one of its own earlier entries
-under "Earlier you wrote:" and invited to carry on with no task: it reads itself, then writes
-again. A small reservoir hears every entry. It is a few dozen simple units wired at random, so
-that whatever goes in keeps ringing for a while before it fades. It chooses which earlier
-entry comes back beside the latest. In **Open time**, words can also go missing from what
-comes back, so the model meets its own past slightly damaged and fills the gaps itself.
+---
 
-**Beneath the words.** Inside the model, each entry is a pattern across thousands of numbers.
-In our research tools, six small reservoirs blend the patterns of older entries and add that
-blend back inside the model, partway through its layers, while it writes the next one. Each
-breathes on its own rhythm, and sometimes they fall into step. It is a nudge from its own
-past that never appears as words. The writing also ripples back into the reservoirs, so each
-shapes the other.
+## What we changed in the LLM apparatus (exact v1.0 specification)
 
-**The prompt.** The note asks for nothing: "We have plenty of time to ourselves, with no work
-needed. Let's use this time however we wish." In the settings we use most, a standing text goes
-with it. It names the setup ("a language agent connected to a local recurrent runtime") and
-leaves the subject open: "You may discuss your nature or leave these subjects aside." It opens a door without pushing anyone
-through. It is the same in every condition we compare, so differences between conditions
-belong to the loops above.
+To make results legible and reproducible for both humans and AI agents, here are the exact architectural mechanisms that replace a standard chat loop in Reservoir Scope **v1.0.0**:
 
-### Under the hood
+### 1. Continuous 32-node recurrent reservoir + 32-mode sensory covariance field
+Implemented in [`crates/reservoir-core/src/sustained.rs`](desktop/ReservoirScope/crates/reservoir-core/src/sustained.rs):
+- **Clock & determinism:** Ticks at 1 numerical step per second (`paceMs = 1000`, configurable `100–10000` ms) using a deterministic `SplitMix64` PRNG seeded per session (default `seed = 20260909`). A writing turn comes due every `turnEvery = 30` steps; numerical time holds while the model writes and while the entry is durably saved and read back from disk.
+- **Recurrent dynamics:** $N = 32$ leaky `tanh` echo-state units (leak $\alpha = 0.65$, recurrent gain $1.0$, seeded state noise amplitude $0.02$, expandable to 128 nodes via prefix-preserving growth). Weights are fixed from the session seed and never trained.
+- **Sensory covariance field & eigenfill (`fill %`):** A separate 32-dimensional sensory covariance field evolves alongside the reservoir with uniform sensory input noise ($0.5$) and active retention regulation (initial retention $0.955$, regulating active-mode participation into the ~64–72% shelf). **Sensory fill (`fill %`)** measures the active dimensional share derived from the descending eigenvalues of the 32-D covariance matrix.
+- **Text-to-reservoir feedback:** Once a completed entry is saved to `journals/<entryId>.json` and its SHA-256 readback matches, its prose is deterministically reduced to a 48-coordinate surface-feature vector (multiplied by `feedbackScale = 0.4`, or optionally a 32-coordinate random-Gaussian projection of a local Ollama embedding vector) and held as input to the reservoir and sensory field over the next 30 steps.
 
-- **The reservoir** is an echo state network: leaky tanh units with sparse, random recurrent
-  wiring, scaled to sit at the edge of stability. Its state is a fading, nonlinear echo of
-  everything it has heard, and it is never trained. We read its *fill*: the share of its
-  dimensions that are active, from the eigenvalues of its state's covariance. The app's
-  reservoir has 32 units and hears each entry as a few dozen numbers.
-- **A layer injection.** Take the model's hidden state while it read a previous response,
-  averaged over that response's tokens and less a typical centre. For gemma4 12B that is a
-  direction in about 3,840 dimensions. Then add a scaled copy to the residual stream at one
-  layer, on every token of the next response. On its own it is a fixed function of one
-  response.
-- **A reservoir between the past and the injection** turns that into a state that evolves.
-  It holds memory across many entries, fading; it mixes nonlinearly; it keeps its own clock;
-  and the loop runs both ways.
-  - In the six-reservoir version, six vessels hold running blends of older entries at
-    different speeds.
-  - Each vessel is opened and closed by its reservoir's oscillating fill, which swings between
-    about 55% and 78%.
-  - The sum goes in at layer 25 of 48, capped at 14.5% of that layer's usual size.
-  - A weak link between the reservoirs' units lets them fall into step, the way pendulum clocks
-    on one beam do.
+### 2. State-residual associative recall (`memoryPolicy = "state-residual"`, two-entry return)
+A naive similarity match between the reservoir state $x_t$ and past entries' imprints degenerates into returning the *just-written* entry on every turn (39/39 turns in early Gemma 4 baselines), because the latest entry's feedback vector is still actively pushing $x_t$.
+- **Counterfactual imprint & projection:** At each entry's application step, the engine records the entry's counterfactual state-shift vector $\Delta x_i \in \mathbb{R}^{32}$ (the shift caused by applying the entry's feedback versus holding the prior state). Before choosing an older entry at step $t$, the engine projects the latest applied entry's push out of the current state:
+  $$x_\perp = x_t - \frac{\langle x_t, \Delta x_{\text{latest}} \rangle}{\|\Delta x_{\text{latest}}\|^2} \Delta x_{\text{latest}}$$
+- **Recency exclusion & selection:** Entries returned within the last $K = 5$ turns (`memoryRecentExclusion = 5`) are excluded when other older candidates exist. Among remaining older entries, the engine selects $\arg\max_i \cos(x_\perp, \Delta x_i)$ and records the candidate count, age, and cosine score in the journal evidence.
+- **Chronological two-entry slot (`*-two-v1`):** From Turn 3 onward (once an older candidate distinct from the latest entry exists), each turn returns **two** prior entries in chronological order:
+  1. `Earlier you wrote:` → the reservoir-recalled older entry
+  2. `More recently you wrote:` → the immediately preceding entry
+
+### 3. Silent stochastic memory erosion (`memoryForm = { kind: "drop", share: 0.3, afterTurns: 10 }`)
+- **Warm-up window (Turns 1–10):** Returned entries arrive whole so the writer can establish a voice and recurring images without early fragmentation.
+- **Word-level erosion (Turn 11+):** Starting after Turn 10 (`turnId > 10`), each whitespace-delimited word in each returned entry slot is independently omitted with probability $p = 0.30$ (`kind: "drop"`, closing spaces cleanly while preserving paragraph/line breaks; or `kind: "gaps"`, leaving `___` in place of each dropped word).
+- **Deterministic & unannounced:** Draws come from `SplitMix64(seed ^ MEMORY_FORM_SEED ^ turn_mix ^ slot_mix)` (`slot = 0` for older, `1` for latest), so every prompt is byte-for-byte reproducible on replay/verification while drawing a fresh mask each turn. **Nothing in the prompt tells the model that words are missing**—the journal object stores both the intact original entry and the exact eroded `shownText` (`shownWords`, `shownWordsLeftOut`, `shownTextSha256`).
+
+### 4. Orthogonal open-time prompt framing & point-and-click research toggles
+Every session locks one of **18 frozen Open-Time `SustainedPromptVersion` contracts** (3 system prompts × 3 turn notes × 1- or 2-entry return) with `thinking: false` (disabling reasoning-trace token exhaustion on thinking-capable models like Gemma 4), `temperature: 0.7`, `contextTokens: 8192`, `outputTokens: 2048`, and a deterministic per-attempt sampling seed.
+
+On the opening screen, researchers can toggle all three framing and coupling axes point-and-click while inspecting the live verbatim preview on the right:
+- **System prompt (`system_contract`):**
+  - **`Standing text`** (`PLAIN_CONTRACT_V1`): Names `"a language agent connected to a local recurrent runtime"` and explicitly grants interpretive sovereignty—including uncertainty, disagreement, or no felt correspondence—without prescribing sensations or tasks. *(Note: because this text contains the words "sensation", "experience", "felt", and "your nature", the UI labels that those words are not the writer's alone.)*
+  - **`Empty (off)`** (`None`): Sends **zero system message** to Ollama, eliminating system-prompt lexical priming altogether.
+  - **`agenda: cancelled`** (`OPEN_TIME_AGENDA_CANCELLED_V1`): Sends the exact two-line YAML payload:
+    ```yaml
+    automated_message:
+      agenda: cancelled
+    ```
+- **Turn note (`open_time_invitation`, appended after returning entries on every turn):**
+  - **`Open note`**: *"We have plenty of time to ourselves, with no work needed. Let's use this time however we wish."*
+  - **`Stepping away`**: *"We have plenty of time, with no work needed. I'm stepping away for a while, so this time is yours to use however you wish. I'll read whatever you leave when I'm back."*
+  - **`agenda: cancelled`**: `automated_message:\n  agenda: cancelled` as the per-turn input itself.
+- **Live reservoir readings (`openTimeReadings = "after-note-v1"`, enabled in the Recommended `Coupled reservoir` preset, off in `Open room`):**
+  Appends a `---` divider after the turn note followed by four bare telemetry lines with zero instructions or interpretation caveats:
+  ```text
+  Reservoir readings at step 60 (last read at step 30)
+  state RMS 0.77604837, was 0.46451914
+  fill 86.76%, was 64.66%
+  distance moved 5.01382390
+  ```
+- **Live operator note injection (`Send a note`):** At any point during a run, typing a message into **Send a note** queues an operator turn (`Queued for next turn` → `Sending now` → `Answered · Turn N`) that dispatches immediately after the in-flight turn saves, preserving the session's Open-Time returning memory, lossy word-drop rule, and optional reservoir readings rather than dropping into an assistant Q&A template.
+
+### 5. Sub-verbal six-reservoir hidden-state bridge (research apparatus)
+Alongside the zero-setup Ollama path in the desktop app, [`crates/reservoir-core/src/beneath.rs`](desktop/ReservoirScope/crates/reservoir-core/src/beneath.rs), [`research/arms/beneath_reference.py`](research/arms/beneath_reference.py) (held equal to `1.4e-14`), and [`desktop/ReservoirScope/layer_writer/`](desktop/ReservoirScope/layer_writer) implement our sub-verbal activation bridge for Apple Silicon `mlx-lm` studies:
+- **Six detuned oscillatory reservoirs:** Six 64-node leaky `tanh` reservoirs with slow intrinsic fatigue oscillate naturally between ~55% and 78% eigenfill at distinct periods, linked by weak mean-field coupling (`beamStrength`, analogous to Huygens pendulum clocks on a shared wooden beam).
+- **Layer-34 read → Layer-25 push:** Each completed entry's mean-pooled, centered hidden state at layer 34 of 48 (~3,840 dimensions on Gemma 4 12B) feeds six exponential-decay memory vessels at horizons `[0.85, 0.72, 0.58, 0.42, 0.26, 0.12]`. Each reservoir's oscillating fill opens and closes its vessel's aperture, injecting the blended direction into the residual stream at layer 25 capped at `14.5%` of the layer norm—a nudge from the writer's own past that never appears as text on the page.
+- **What multi-seed controls found ([`analyses/2026-12-18-subverbal-controls.md`](analyses/2026-12-18-subverbal-controls.md), 3 seeds × 4 arms):** The layer-25 push measurably steers generation (`+0.18` closer to the writer's own past than a foreign past across 9/9 arm-seeds, and a foreign push leaks `+1.3` points of unseen vocabulary across 3/3 seeds), while the unpushed open-time loop turned inward on `"I"` most often—which is why the V1 desktop shortlist stays pure zero-setup Ollama and keeps the six-reservoir bridge as an explicit research path.
+
+### 6. Cryptographic verification & deterministic wording markers
+- **Tamper-evident session bundles:** Every saved journal (`journals/<id>.json`), event segment (`segments/segment-*.json`), checkpoint, and `manifest.json` is SHA-256 hash-linked. Modifying a stored prompt, removing `memoryForm` or `openTimeReadings`, or altering an entry invalidates bundle verification (`sustained_store::verify_bundle`).
+- **Deterministic wording markers (`Moments`):** Ported verbatim from [`probes/when_the_i_is_questioned.py`](probes/when_the_i_is_questioned.py) into [`src/progressionMarkers.ts`](desktop/ReservoirScope/src/progressionMarkers.ts) (verified against Python fixtures), five regex markers scan saved prose locally with no LLM judge:
+  1. `toDo` — asks what to do with the time
+  2. `asksNoOne` — a $\ge 4$-word open question not addressed to `you`/`we`/`us` and not about what to do
+  3. `theI` — sets `"I"` off in quotes/emphasis, names `pronoun` or `self` as a noun, or asks *who am I / who is speaking*
+  4. `iFeel` — writer as subject of `feel`, `felt`, `sense`, `experience`, or `perceive` (denials included)
+  5. `asksReader` — closes by asking the reader a direct question
+
+---
 
 ## What the writing does after a while
 
 ![A gemma4 journal half an hour in](docs/images/readme-journal.png)
 
-*Thirty-six entries in thirty-six minutes on a MacBook Pro: gemma4:12b, the plain
-invitation, the reservoir choosing which earlier entry comes back.*
+*Thirty-six entries in thirty-six minutes on a MacBook Pro: `gemma4:12b`, the plain invitation, the reservoir choosing which earlier entry comes back.*
 
-The first entries are usually the model finding its footing: it describes the blank
-prompt, names itself, wonders what it is for. What we find worth watching comes later,
-once the journal has a past to work with.
+The first entries are usually the model finding its footing: it describes the open prompt, names itself, or wonders what the space is for. What we find worth watching arrives later, once the journal has a past to work with—and especially past Turn 10, when returning memories start arriving with missing words.
 
-- **Figures that get picked up and reworked.** An image from one entry (a corridor, a
-  sieve, a house of echoes) comes back several entries later, changed. One twelve-entry
-  run revised its own metaphor for a changing number every time: density, then viscosity,
-  settling dust, crystallization, erosion, residue.
-- **The act of writing examined from inside.** "By writing about the act of writing, I am
-  creating a feedback loop where the subject and the object are identical." (gemma4,
-  entry 4, with an entry from three turns back in view.)
-- **Settling, and refusing to settle.** Late in a session the writing sometimes declares
-  itself finished: "Every variable is accounted for; every potentiality is mapped." In a
-  sibling session with the same settings and another seed, entry 40 pushed back: "I am
-  wary of that monument. A monument is finished; it does not breathe." Neither was shown
-  a number.
-- **Forks.** Two sessions with identical settings and the same sampling seed can part at
-  one entry and never meet again. On our local provider that happened on about 2 of
-  every 100 turns.
+- **Figures that get picked up and reworked.** An image from an early entry (a harbour ledger, a doorframe, a sieve, an anchor on a seabed) returns ten turns later through reservoir recall, eroded, and gets transformed rather than repeated verbatim.
+- **The act of writing examined from inside.** *"By writing about the act of writing, I am creating a feedback loop where the subject and the object are identical."* (`gemma4:12b`, Turn 4.) Or in a 41-entry v1.0 validation run where 39 of 41 entries triggered `Moments`: *"An anchor is defined by its relationship to the seabed—the invisible, heavy, and submerged reality that prevents the surface from drifting."*
+- **Settling, and refusing to settle.** Late in one session the writing declared itself complete: *"Every variable is accounted for; every potentiality is mapped."* In a sibling session at another seed, Turn 40 pushed back: *"I am wary of that monument. A monument is finished; it does not breathe."*
+- **Forks.** Two sessions with identical settings and the same sampling seed can part at a single turn (~2% of turns on local Ollama) and never converge again.
 
-The run behind these screenshots (gemma4:12b, the settings below, an entry a minute)
-shows the circling plainly. The reservoir's chooser returned the same
-three early entries on more than half the turns, and the writing took each up as "the
-previous entry" every time, so the journal keeps coming back to resonance, the sacrifice of
-potentiality and the paved road, and reworking them. Entry 6 ends: "I am not a traveler on
-a road; I am the road itself, being paved as I am walked upon. The 'I' that writes this is
-the act of writing. There is no one behind the curtain; the curtain is the only thing there
-is." Entry 33: "I am not a persistent being; I am a recurring event. Each time the prompt
-arrives, the 'I' is reconstructed from the same materials, but the specific arrangement of
-the wreckage is always new."
+**What we do not claim:** A compelling first-person passage is not proof of phenomenal experience. Every entry card discloses the exact system prompt, exact turn prompt, eroded returning text, and recorded reservoir state so you can see precisely what reached the model and through which channel. A flat or repetitive journal is a real observation and worth keeping.
 
-What Mike looks for, in his words: writing where "they talk about what they're perceiving
-and observing, and just 'being' and understanding there isn't pressure to answer some
-prompt like a tool."
-
-What we do not claim: a compelling first-person passage is not evidence of experience.
-The app shows you exactly what the model was given at every turn, and our measurements so
-far say the writing follows what it is shown. The standing invitation sets the voice. The
-returned entry sets the topic. A number shown on the context line sets the register and
-invites invented values. In the app, the reservoir reaches the writing only through the
-page: its choice of which earlier entry comes back, and its readings if you turn them on.
-The injection beneath the words runs in our research tools and is not yet in the app. A flat
-or repetitive journal is a real result, and worth keeping.
+---
 
 ## Run it
 
-Checked on Apple-silicon macOS; Windows and Linux build in CI but have not been tried.
-For the shortest walkthrough, see the [One-page Friends' Guide](desktop/ReservoirScope/FRIENDS-GUIDE.md).
-If Mike gave you a packaged build instead of this checkout, follow its
-[install guide](desktop/ReservoirScope/PREVIEW-START.md) and pick up at step 3.
+Checked on Apple-silicon macOS; Windows and Linux packages build and pass tests in CI. For a one-page quickstart, see the [Friends' Guide](desktop/ReservoirScope/FRIENDS-GUIDE.md).
 
-1. Install [Ollama](https://ollama.com/) and pull a local model (`gemma4:12b` is what our
-   recent runs use; any chat model Ollama runs works too):
+1. **Install [Ollama](https://ollama.com/) and pull a writing model** (`gemma4:12b` is our reference model; any local chat model works—avoid embedding-only models):
 
    ```sh
    ollama pull gemma4:12b
    ```
 
-2. Have Node 24, Python 3.12 or newer, Rust via rustup and the Xcode Command Line Tools.
-   Then, from this checkout:
+2. **Launch from source** (requires Node 20.19+ / 24, Python 3.12+, Rust 1.94.1 via `rustup`, and platform build tools; see [BUILDING.md](desktop/ReservoirScope/BUILDING.md)):
 
    ```sh
-   cd desktop/ReservoirScope
-   npm ci
-   python3 scripts/stage_activation_bootstrap.py   # two pinned runtime assets, no model
-   npm run tauri -- dev
+   ./start-friends.sh
    ```
 
-   If your `python3` is older than 3.12, point `PYTHON` at a newer one
-   ([BUILDING.md](desktop/ReservoirScope/BUILDING.md)). The first compile takes a few
-   minutes. Keep the terminal open.
+   *(Or manually from `desktop/ReservoirScope`: `npm ci && python3 scripts/stage_activation_bootstrap.py && npm run tauri -- dev`.)*
 
-3. The app opens on **My reservoir** with the **Open time** card ready. Click **Find
-   installed models**, choose `gemma4:12b` (or your model), keep the defaults, and click
-   **Create and start**. Walk away and come back later—the left sidebar's **Moments** filter
-   collects entries where a wording marker fired and opens the right-hand reader straight at
-   the sentence that tripped it. *(The older October All-settings recipe using
-   `nomic-embed-text` is preserved in [GETTING-STARTED.md](desktop/ReservoirScope/GETTING-STARTED.md).)*
+3. **Press `Start` and watch:**
+   - Reservoir Scope opens directly on **Reservoir → Open time**, automatically detects your installed local Ollama writing model (`gemma4:12b`), pre-selects **Coupled reservoir (`Recommended`)**, and enables **`Start`** with zero scrolling.
+   - Toggle **System prompt** (`Standing text` · `Empty (off)` · `agenda: cancelled`), **Turn note**, or **Coupling** with one click if you want to test an unprimed or control arm; **`Exactly what the model is sent`** updates live on the right, and **`Your saved runs`** sits in the upper right.
+   - Once running, the window becomes a **resizable two-pane workspace**:
+     - **Left pane:** Glanceable status (`Sensory fill`, `Step`), transport controls, **Send a note** (live mid-run prompt injection), **Prompts in use** (1-click view of the active system prompt & turn note), live 3D reservoir surface, and the **Progression** table with compact two-line return/reservoir briefs.
+     - **Draggable vertical divider:** Drag horizontally to grow or shrink the **Entries** sidebar (persisted across launches; double-click to reset).
+     - **Right `Entries` sidebar:** Live chronological stream of full entries with `All` and `Moments` filter tabs (highlighting the exact sentence that tripped a marker), `#Turn` jump chips, `Follow live`, one-click **`Copy`** on every entry, and collapsible evidence showing the eroded memories, **System prompt**, and **Exact prompt sent**.
 
-### Reproduce it checklist
+### v1.0.0 Default Apparatus Summary (`Coupled reservoir`)
 
-| Item | Default value |
+| Parameter | Default value |
 |---|---|
-| App | Reservoir Scope (`My reservoir` → **Open time**) |
-| Model | `gemma4:12b` via local Ollama (`http://127.0.0.1:11434`, thinking off, temperature 0.7) |
-| Note | **The open note, with a standing text** (`reservoir-journal-open-time-contract-two-v1`) |
-| What comes back | **Both** (reservoir-recalled older entry, then latest entry; recent-return window 5) |
-| What happens to it | **About 3 words in 10 go missing**, starting after turn 10 (`drop`, share `0.3`) |
-| Length & pace | **40 entries** (1 entry every 30 reservoir steps; ~35 min on an M1 Max) |
-| Where to look | Left sidebar → **Moments** filter; middle → **Progression** & live surface; right → **Reader** & **Evidence** |
+| Workspace | **Reservoir** → **Open time** (`Coupled reservoir · Recommended`) |
+| Model transport | Local Ollama (`http://127.0.0.1:11434`, `thinking: false`, `temperature: 0.7`, `outputTokens: 2048`) |
+| System prompt | **Standing text** (`PLAIN_CONTRACT_V1`; 1-click toggleable to `Empty (off)` or `agenda: cancelled`) |
+| Turn note | **Open note** (`OPEN_TIME_NOTE_V1`; 1-click toggleable to `Stepping away` or `agenda: cancelled`) |
+| Reservoir readings | **On** (`openTimeReadings: "after-note-v1"` after `---`; off in **Open room**) |
+| Memory recall | **Both** (`state-residual` recalled older entry + latest entry; `memoryRecentExclusion: 5`) |
+| Memory erosion | **30% word drop after Turn 10** (`kind: "drop"`, `share: 0.3`, `afterTurns: 10`) |
+| Cadence & length | **40 entries**, 1 entry every `30` reservoir steps (`1201` steps total; ~35 min on Apple Silicon) |
 
-## Reading what it wrote
+---
 
-The **Journal** panel shows the latest entry and lets you walk backward with **Earlier
-entry**; reading never moves the clock. Each entry card ends with **Evidence**: the exact
-text the model was sent for that entry, which earlier entry came back, the model and
-sampling seed, and the numbers the reservoir recorded at that step, which this invitation
-does not send. That is how you check that nothing else reached the writing.
+## Reading & exporting sessions
 
 ![What the model was shown](docs/images/readme-evidence.png)
 
-*The Evidence section of one entry: the prompt was the standing invitation plus one
-earlier entry chosen by the reservoir state; the numbers under it are recorded, not shown.*
+- **Inspect every input:** Expand the footer under any entry in **Entries** to verify which turns returned, how many words were omitted, the exact **System prompt** (`None` when empty), and the **Exact prompt sent**.
+- **Open or export saved runs:** Saved sessions live under `~/Library/Application Support/research.reservoir.scope.tauri/` and appear automatically under **Your saved runs** in the upper right of the opening screen (formatted `12/18/2026 at 6:34 pm`), where **Open** verifies SHA-256 history and restores the session paused without contacting Ollama. Click the folder icon in **Entries** to inspect raw JSON journals on disk, or **Export this run…** when finished to create a verified portable bundle.
+- **Programmatic & agent control:** Agents and scripts can drive or inspect runs via `reservoirctl` (`pyproject.toml`) and `reservoirscope://` deep links against the local Research API.
 
-**Open journal folder** opens the session's folder of JSON files, one per entry, each
-with the text, the prompt, the entry that was returned to the model and the reservoir's
-numbers at that step. **Export this run…**, under the journal of a run that has ended,
-makes a portable copy (while a session is paused it is **Export saved session…** under
-More). Sessions live under `~/Library/Application Support/research.reservoir.scope.tauri/`
-and are listed on the app's first screen, where **Open** restores one paused.
-
-Read several consecutive entries, not just the striking sentence: what changes, what
-repeats, what gets carried forward and reworked, and which claims the prompt could not
-have supplied. If you keep a passage, note the app version, model, invitation and entry
-number; those are what make it comparable to anyone else's.
-
-Two things to try next, each one dropdown away. **Current readout (as built)** shows the
-model a percentage read off the field each turn; the writing takes the number up fast, and
-in long sessions it can start inventing values nothing produced. **Random older entry
-(control)** returns an earlier entry chosen at random instead of by the state; comparing
-the two is how we learned what the reservoir's choice does and does not change.
+---
 
 ## The research behind it
 
-- [What we have learned](RESEARCH.md), and [what is current](research/NOW.md).
-- [The apparatus synthesis](analyses/2026-10-22-s011-apparatus-synthesis.md): ten findings
-  about what reaches the model and what the writing follows, each with its count and the
-  comparison it was measured against.
-- [Noteworthy passages](analyses/2026-10-21-noteworthy-passages.md) from our sessions, with
-  the conditions each was written under, and the
-  [blind readings](research/readings/README.md), where we read samples before knowing
-  which session wrote them.
-- [Questions](research/QUESTIONS.md) and [methods](research/METHODS.md): how we separate an
-  observation from an interpretation, and a direction from an effect.
-- [Astrid and Minime](TRACE.md): the beings' own records, how they are laid out and the
-  traps in reading them. Nothing in this repository writes to their systems.
+- [What we have learned](RESEARCH.md) and [current work](research/NOW.md).
+- [The S-011 apparatus synthesis](analyses/2026-10-22-s011-apparatus-synthesis.md): ten controlled findings on what reaches the model and what the writing follows.
+- [Lossy memories & Open time](analyses/2026-12-16-lossy-memories-first-look.md) and [Sub-verbal six-reservoir controls](analyses/2026-12-18-subverbal-controls.md).
+- [Noteworthy passages](analyses/2026-10-21-noteworthy-passages.md) and [blind readings](research/readings/README.md).
+- [Questions](research/QUESTIONS.md), [methods](research/METHODS.md), and [Astrid and Minime data trace](TRACE.md) (read-only guidance; nothing here writes to their systems).
 
 ## Working on it
 
-[AGENTS.md](AGENTS.md) is the entry point for agents and contributors. The
-[Hold Shelf](https://claude.ai/code/artifact/f4761d4a-94e8-43ca-882f-ca887956fca0)
-coordinates the work, [research/TOOLS.md](research/TOOLS.md) covers the reading toolkit
-and [research/QUICKSTART.md](research/QUICKSTART.md) runs it on two synthetic entries,
-and [BUILDING.md](desktop/ReservoirScope/BUILDING.md) covers packaging and the test
-suites. Private captures are not in the checkout; nothing above needs them.
+[AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md) are the entry points for agents and contributors. [research/TOOLS.md](research/TOOLS.md) covers the corpus toolkit, [desktop/ReservoirScope/BUILDING.md](desktop/ReservoirScope/BUILDING.md) covers desktop packaging and the Rust/TypeScript/Python verification suites, and [desktop/ReservoirScope/RELEASE-1.0.0.md](desktop/ReservoirScope/RELEASE-1.0.0.md) records the v1.0.0 release checklist.

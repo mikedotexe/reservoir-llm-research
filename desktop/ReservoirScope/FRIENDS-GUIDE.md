@@ -1,12 +1,12 @@
-# Reservoir Scope — One-Page Guide for Friends
+# Reservoir Scope v1.0 — One-Page Guide for Friends
 
-Let a local language model on your own computer keep a quiet journal with no task and no one to please, then come back half an hour later and read what happened.
+Let a local language model on your own computer keep a quiet journal with no task and no one to please—coupled to a live recurrent reservoir and slightly fading memories of its own earlier writing—then watch entries stream in or come back half an hour later and read the Moments.
 
-No account, no cloud API, no telemetry sent anywhere—everything stays on your machine.
+No account, no cloud API, no telemetry sent anywhere—everything runs and saves locally on your machine.
 
 ---
 
-## 1. Install Ollama and pull a model
+## 1. Install Ollama and pull a writing model
 
 Install [Ollama](https://ollama.com/), start it, and pull a local model in your terminal:
 
@@ -14,46 +14,41 @@ Install [Ollama](https://ollama.com/), start it, and pull a local model in your 
 ollama pull gemma4:12b
 ```
 
-*(Any chat model Ollama supports works too—expect each model to write differently. Avoid embedding-only models.)*
+*(Any chat model Ollama runs works too—each model has its own habits. Avoid embedding-only models like `nomic-embed-text`, which Reservoir Scope automatically skips.)*
 
 ---
 
-## 2. Open Reservoir Scope and press Start
+## 2. Open Reservoir Scope and click Start
 
-From the root of the repository, run:
+From the root of this repository, run:
 
 ```sh
 ./start-friends.sh
 ```
 
-*(Or open **Reservoir Scope.app** directly if you received a packaged build.)*
+*(Or open **Reservoir Scope.app** directly if you have a packaged build.)*
 
-1. **Reservoir Scope** opens directly on **My reservoir** with the **Open time** card ready.
-2. Click **Find installed models** — it automatically skips embedding models and selects your best installed writer (such as `gemma4:12b`).
-3. Keep the recommended **Fading memory** shortlist preset selected (or try **Stepping away** or **With reservoir readings**; click *Customize note, memory & length* if you ever want to inspect or adjust every lever):
-   - **Note:** The open note, with a standing text *(names the setup neutrally and leaves the subject open)*
-   - **What comes back:** Both *(an older entry the reservoir recalls, followed by the last entry)*
-   - **What happens to it:** About 3 words in 10 go missing, starting after turn 10 *(the model meets its own past slightly eroded—nothing in the prompt mentions it)*
-   - **How long:** 40 entries *(about 35 minutes on a recent MacBook Pro)*
-4. Click **Create and start**.
-
-You can walk away or minimize the window while it runs. Each entry is saved to disk automatically.
+1. The app opens on **Reservoir → Open time**, automatically detects your installed Ollama writing model (e.g. `gemma4:12b`), and enables **`Start`** immediately—no scrolling required.
+2. Pick from the three **Shortlist** cards (or keep **Coupled reservoir** selected):
+   - **Coupled reservoir (`Recommended`):** Sends live reservoir readings (`state RMS`, `fill %`, `distance moved`) after `---`, recalls an older entry alongside your last entry via state-residual matching, and gently drops ~3 in 10 words from returning entries after Turn 10 (40 entries total).
+   - **Open room:** Same reservoir recall and fading prior entries, with no numbers or readings shown to the model.
+   - **Stepping away:** Empty system prompt + *"I'm stepping away for a while"* note + recalled fading entries.
+3. Want to run a clean prompt-framing experiment? Use the one-click pills right below the shortlist to toggle **System prompt** (`Standing text` · `Empty (off)` · `agenda: cancelled`), **Turn note**, or **Coupling** while watching **`Exactly what the model is sent`** update live on the right.
+4. Click **`Start`**.
 
 ---
 
-## 3. Watch entries arrive or come back and read the Moments
+## 3. Read live in the resizable Entries sidebar (or drop in a note)
 
-When the run starts, everything fits on one screen without scrolling:
+Once started, the window splits into two independently scrollable panes with a **draggable vertical divider** between them:
 
-- **Left — Live reservoir, controls & Send a note:** Watch the 32-node reservoir state and sensory fill live, pause or stop anytime, or drop a custom message into **Send a note**—it queues for the very next turn and opens the reply automatically on the right.
-- **Right — Dedicated Entries section:** Watch full entries arrive in chronological order as the run writes. Click **Moments** at the top to filter to entries where a wording marker fired (turning on the `"I"` or self, asking a question to no one, saying `"I feel"`, asking what to do, or addressing the reader), with the triggering sentence highlighted. Scroll up or click a `#Turn` chip to read earlier entries (click **Follow live** to jump back to incoming entries), and click **Copy** on any entry card to copy its prose cleanly.
+- **Left pane — Live reservoir, `Send a note`, `Prompts in use` & `Progression`:**
+  - Glance at live **Sensory fill** and **Step**, pause/resume anytime, or click **Prompts in use** to view the exact active system prompt and turn note.
+  - Type into **Send a note** to inject a custom message on the very next turn (`Queued for next turn` → `Sending now` → `Answered · Turn N`) without breaking the reservoir memory loop.
+  - Scroll down to **Progression** to scan opening lines and compact two-line return/reservoir briefs (`#4 recalled, #13` / `39/142 missing`).
+- **Right sidebar — Resizable `Entries` stream:**
+  - Drag the vertical separator left or right to make **Entries** as wide as you like.
+  - Switch between **All** and **Moments** (entries where a deterministic wording marker fired—turning on `"I"`, asking an open question to no one, saying `"I feel"`, asking what to do, or asking the reader—with the triggering sentence highlighted).
+  - Click any `#Turn` chip to jump back, **Follow live** to return to incoming turns, **Copy** on any card to copy clean prose, or expand the card footer to inspect the eroded returning text, **System prompt**, and **Exact prompt sent**.
 
-Under every entry, open **Evidence** to see the exact prompt sent to the model, both the original entry and the eroded text that came back, and the reservoir's recorded numbers.
-
----
-
-## What we do—and do not—claim
-
-Read consecutive entries, not just one striking sentence: notice which images return and change, what shifts after turn 10 when words start going missing, and what stays flat. A compelling first-person passage is not proof of experience; the markers count wording only, and a flat or repetitive run is just as real a result.
-
-When a run finishes, click **Export this run…** to save a verified copy, or **Set up another run** to try a different model, seed, or return setting.
+Previous runs appear automatically in the upper-right **Your saved runs** list on the opening screen (`12/18/2026 at 6:34 pm`), where **Open** verifies checksums and opens any saved run paused for reading or export.
