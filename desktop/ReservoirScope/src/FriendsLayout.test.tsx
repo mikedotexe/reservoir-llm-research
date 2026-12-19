@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import EntriesSidebar from './EntriesSidebar';
+import EntriesStreamPane from './EntriesStreamPane';
 import MyReservoir from './MyReservoir';
 import { copyEntryText, MyReservoirJournalDetail } from './MyReservoirJournals';
 import { activeOpenTimePreset, DEFAULT_OPEN_TIME, OPEN_TIME_PRESETS, openTimeConfig, openTimeError } from './openTime';
@@ -86,32 +87,65 @@ describe('friends build: default invitation, Moments filter, and three-part layo
     expect(emptyMoments).toContain('No moments yet.');
   });
 
-  it('uses the three-part layout with left sidebar, center visuals/progression, and right closable reader for Open time', async () => {
+  it('places live reservoir controls on the left and a dedicated viewport-fitted Entries section on the right for Open time', async () => {
     const openTime = openTimeConfig({ ...DEFAULT_OPEN_TIME, model: 'gemma4:12b' });
     const { controller } = reservoirFixture();
     await controller.create(openTime);
     await settle();
 
     const html = renderToStaticMarkup(<MyReservoir active controller={controller} />);
-    expect(html).toContain('reservoir-desk--three-part');
-    expect(html).toContain('reservoir-entries-sidebar');
+    expect(html).toContain('reservoir-desk--open-time');
     expect(html).toContain('reservoir-center-column');
     expect(html).toContain('reservoir-reader-panel');
-    expect(html).toContain('aria-label="Close reader"');
-    // Left -> Middle -> Right order in markup
-    const leftIdx = html.indexOf('reservoir-entries-sidebar');
-    const centerIdx = html.indexOf('reservoir-center-column');
-    const rightIdx = html.indexOf('reservoir-reader-panel');
+    expect(html).toContain('reservoir-entries-pane');
+    // Left live controls -> Right dedicated Entries section order in markup
+    const leftIdx = html.indexOf('reservoir-center-column');
+    const rightIdx = html.indexOf('reservoir-entries-pane');
     expect(leftIdx).toBeGreaterThan(0);
-    expect(centerIdx).toBeGreaterThan(leftIdx);
-    expect(rightIdx).toBeGreaterThan(centerIdx);
+    expect(rightIdx).toBeGreaterThan(leftIdx);
+
+    // Stream renders full entries with Copy buttons, jump chips, and Moments filtering in the dedicated right section
+    const j1 = sampleJournal(1, 'A quiet inventory of stones along the tide line.');
+    const j2 = sampleJournal(2, 'Does a river know its banks? The water moves anyway.');
+    const rows = [progressionRow(j1), progressionRow(j2)];
+    const streamHtml = renderToStaticMarkup(
+      <EntriesStreamPane
+        summary={controller.snapshot().summary!}
+        rows={rows}
+        journals={{ [j1.entryId]: j1, [j2.entryId]: j2 }}
+        followingLive
+        onFollowLive={() => {}}
+        onPauseFollow={() => {}}
+      />,
+    );
+    expect(streamHtml).toContain('A quiet inventory of stones along the tide line.');
+    expect(streamHtml).toContain('Does a river know its banks? The water moves anyway.');
+    expect(streamHtml).toContain('aria-label="Copy Turn 1"');
+    expect(streamHtml).toContain('aria-label="Copy Turn 2"');
+    expect(streamHtml).toContain('Following live');
+
+    const momentsStream = renderToStaticMarkup(
+      <EntriesStreamPane
+        summary={controller.snapshot().summary!}
+        rows={rows}
+        journals={{ [j1.entryId]: j1, [j2.entryId]: j2 }}
+        followingLive={false}
+        newCount={1}
+        initialFilter="moments"
+        onFollowLive={() => {}}
+        onPauseFollow={() => {}}
+      />,
+    );
+    expect(momentsStream).not.toContain('A quiet inventory of stones');
+    expect(momentsStream).toContain('<mark class="journal-moment-highlight" data-kind="asksNoOne">Does a river know its banks?</mark>');
+    expect(momentsStream).toContain('Follow live · 1 new');
 
     // Non-open-time sessions keep the classic two-column desk.
     const legacy = reservoirFixture();
     await legacy.controller.create(DEFAULT_SUSTAINED_CONFIG);
     await settle();
     const legacyHtml = renderToStaticMarkup(<MyReservoir active controller={legacy.controller} />);
-    expect(legacyHtml).not.toContain('reservoir-desk--three-part');
+    expect(legacyHtml).not.toContain('reservoir-desk--open-time');
   });
 
   it('skips embedding models during auto-selection, prefers gemma4 writers, and offers the 3-pillar shortlist presets', () => {

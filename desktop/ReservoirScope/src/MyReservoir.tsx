@@ -17,7 +17,7 @@ import OpenTimeSetup from './OpenTimeSetup';
 import { openTimeChoicesOf } from './openTime';
 import Progression, { useProgressionRows } from './Progression';
 import type { ProgressionRow } from './progressionLoader';
-import EntriesSidebar from './EntriesSidebar';
+import EntriesStreamPane from './EntriesStreamPane';
 import SixReservoirsPanel, { type SixReservoirsData } from './SixReservoirsPanel';
 import { DEFAULT_CAMERA } from './types';
 import { formatSessionDuration } from './sessionDuration';
@@ -147,7 +147,7 @@ export function MyReservoirNoteComposer({
           )}
           <form className="reservoir-note-form" onSubmit={event => { event.preventDefault(); void submit(); }}>
             <textarea
-              rows={2}
+              rows={1}
               value={draft}
               disabled={busy}
               aria-label="Send a note for the next turn"
@@ -199,7 +199,10 @@ export default function MyReservoir({ active, controller = myReservoirController
     const timer = setInterval(poll, 3000);
     return () => { live = false; clearInterval(timer); };
   }, [active, identity, ollamaEndpoint, s?.journalCount]);
-  useEffect(() => { setHighlight(null); }, [identity]);
+  useEffect(() => {
+    setHighlight(null);
+    if (identity && typeof window !== 'undefined') window.scrollTo?.(0, 0);
+  }, [identity]);
   useEffect(() => { if (state.followLatest) setHighlight(null); }, [state.followLatest, state.journal?.entryId]);
   if (!active) return null;
   const busy = !!state.busy, durationValid = Number.isInteger(config.maximumDurationSeconds) && config.maximumDurationSeconds >= 1 && config.maximumDurationSeconds <= 86400, writingValid = validWritingLimits(config), fieldValid = validFieldControls(config), differenceValid = validDifferenceControls(config) && validMemoryPolicy(config) && validMemoryRecentExclusion(config) && validMemoryForm(config) && validOpenTimeReadings(config) && validBeneath(config) && validAuthoredActionConfig(config), scheduleError = checkInConfigurationError(config), embeddingError = embeddingConfigurationError(config), createDisabled = busy || !!embeddingError || !!scheduleError || !durationValid || !writingValid || !fieldValid || !differenceValid || !!s && s.phase !== 'stopped';
@@ -245,7 +248,13 @@ export default function MyReservoir({ active, controller = myReservoirController
   const editor = <><MyReservoirConfig config={config} setConfig={setConfig} disabled={busy}/><div className="my-reservoir-actions"><button className="primary-button" disabled={createDisabled} onClick={() => void controller.create(config)}>Create my reservoir</button><p className="my-reservoir-small">{embeddingError || scheduleError || (!durationValid ? 'Choose a duration from 1 second to 24 hours in Advanced settings.' : !writingValid ? 'Review the writing limits in Advanced settings.' : !fieldValid ? 'Review the sensory noise and feedback scale in Advanced settings.' : s && s.phase !== 'stopped' ? 'Stop the current session before creating another.' : 'Create prepares the session. Choose Start when you are ready.')}</p></div></>;
   const ended = !!s && runEnded(s), closesFirst = ended && s.phase !== 'stopped';
   const sessionBlocks = s && s.phase !== 'stopped' && !ended ? 'Stop the current session before creating another.' : null;
-  const startOpenTime = async (next: SustainedConfig) => { setConfig(next); if (await startFromCard(controller, next)) setPreparingFor(null); };
+  const startOpenTime = async (next: SustainedConfig) => {
+    setConfig(next);
+    if (await startFromCard(controller, next)) {
+      setPreparingFor(null);
+      if (typeof window !== 'undefined') window.scrollTo?.(0, 0);
+    }
+  };
   // Another run begins from the choices of the one just read, so one change and Start is a new arm.
   const openTime = <OpenTimeSetup key={identity ? `setup:${identity}` : 'first'} initial={s ? openTimeChoicesOf(s.config) : null} disabled={busy} blocked={sessionBlocks} startNote={closesFirst ? 'Closes the finished run first (it stays in your saved runs), then creates this one and starts it.' : undefined} onStart={next => void startOpenTime(next)}/>;
   const exportBlocked = busy || !!s && (s.canPause || (!!s.pendingLanguage && s.pendingLanguage.state !== 'blocked') || s.pendingEmbedding?.state === 'requesting' || !!s.pendingSave);
@@ -259,22 +268,9 @@ export default function MyReservoir({ active, controller = myReservoirController
     </header>
     {state.error && <p role="alert" className="my-reservoir-error">{state.error}</p>}
     {s ? <>
-      <div className={openTimeSession && !blindReading ? 'reservoir-desk reservoir-desk--three-part' : 'reservoir-desk'} data-reader-open={openTimeSession && !blindReading ? readerOpen : undefined} key={identity}>
+      <div className={openTimeSession && !blindReading ? 'reservoir-desk reservoir-desk--open-time' : 'reservoir-desk'} data-reader-open={openTimeSession && !blindReading ? readerOpen : undefined} key={identity}>
       {openTimeSession && !blindReading ? (
         <>
-          <EntriesSidebar
-            rows={progression.rows}
-            totalCount={s.journalCount}
-            selectedEntryId={state.journal?.entryId}
-            followingLive={state.followLatest}
-            newCount={Math.max(0, s.journalCount - state.seenJournalCount)}
-            onFollowLive={() => {
-              setReaderOpen(true);
-              setHighlight(null);
-              void controller.followLatest();
-            }}
-            onSelect={row => openEntry(row.entryId, row.ordinal, row)}
-          />
           <div className="reservoir-center-column">
             <div className="reservoir-control-card reservoir-center-controls">
               <MyReservoirStatus state={state}/>
@@ -288,7 +284,13 @@ export default function MyReservoir({ active, controller = myReservoirController
                 controller={controller}
                 ended={ended}
                 onSent={() => { setReaderOpen(true); setHighlight(null); }}
-                onOpenReply={entryId => openEntry(entryId, null)}
+                onOpenReply={entryId => {
+                  setReaderOpen(true);
+                  openEntry(entryId, null);
+                  if (typeof document !== 'undefined') {
+                    document.getElementById(`entry-card-${entryId}`)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+                  }
+                }}
               />
               <MyReservoirBoundary state={state} controller={controller}/>
               {state.message && <p role="status" className="my-reservoir-message">{state.message}</p>}
@@ -312,9 +314,25 @@ export default function MyReservoir({ active, controller = myReservoirController
             <MyReservoirCheckIns state={state} controller={controller} onBlindReadingChange={blind => setBlindReadingIdentity(blind ? identity : null)}/>
           </div>
           {readerOpen && (
-            <section className="reservoir-reader-panel" aria-label="Entry reader">
-              <MyReservoirJournals state={state} controller={controller} highlight={highlight} onClose={() => setReaderOpen(false)}/>
-            </section>
+            <aside className="reservoir-reader-panel" aria-label="Entries">
+              <EntriesStreamPane
+                summary={s}
+                rows={progression.rows}
+                journals={progression.journals}
+                followingLive={state.followLatest}
+                newCount={Math.max(0, s.journalCount - state.seenJournalCount)}
+                selectedEntryId={state.journal?.entryId}
+                openingFolder={state.openingJournalFolder}
+                ended={ended}
+                onFollowLive={() => {
+                  setHighlight(null);
+                  void controller.followLatest();
+                }}
+                onPauseFollow={() => controller.pinJournal()}
+                onSelectEntry={row => openEntry(row.entryId, row.ordinal, row)}
+                onOpenFolder={() => void controller.openJournalFolder()}
+              />
+            </aside>
           )}
         </>
       ) : (

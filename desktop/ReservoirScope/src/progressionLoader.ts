@@ -60,12 +60,18 @@ let serial = 0;
  * load, or another session, supersedes one in flight (its result is then null).
  */
 export class ProgressionLoader {
-  private rows = new Map<string, ProgressionRow>(); private identity = ''; private epoch = 0;
+  private rows = new Map<string, ProgressionRow>();
+  private journals = new Map<string, SustainedJournal>();
+  private identity = '';
+  private epoch = 0;
   constructor(private api: Pick<MyReservoirApi, 'journals' | 'journal'>) {}
   cancel() { this.epoch++; }
+  journalMap(): Record<string, SustainedJournal> {
+    return Object.fromEntries(this.journals.entries());
+  }
   async load(summary: Pick<SustainedSummary, 'sessionId' | 'generation'>, onProgress?: (done: number, total: number) => void): Promise<ProgressionRow[] | null> {
     const identity = `${summary.sessionId}:${summary.generation}`, epoch = ++this.epoch;
-    if (identity !== this.identity) { this.identity = identity; this.rows.clear(); }
+    if (identity !== this.identity) { this.identity = identity; this.rows.clear(); this.journals.clear(); }
     const ids: string[] = [], ordinals = new Map<string, number>();
     for (let offset = 0, more = true; more;) {
       const requestId = `progression-page-${Date.now()}-${++serial}`;
@@ -87,6 +93,7 @@ export class ProgressionLoader {
       const result = await this.api.journal(requestId, summary.sessionId, summary.generation, entryId);
       if (epoch !== this.epoch) return null;
       if (result.requestId !== requestId || result.sessionId !== summary.sessionId || result.generation !== summary.generation || result.journal?.entryId !== entryId || typeof result.journal.text !== 'string') throw new Error('A journal entry does not match this session.');
+      this.journals.set(entryId, result.journal);
       this.rows.set(entryId, progressionRow(result.journal));
       onProgress?.(++done, ids.length);
     }

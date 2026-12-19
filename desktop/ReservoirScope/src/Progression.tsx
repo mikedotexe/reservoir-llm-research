@@ -3,7 +3,7 @@ import { errorText } from './api';
 import { myReservoirApi } from './myReservoirApi';
 import { MARKER_KEYS, MARKER_LABELS, progressionSummary } from './progressionMarkers';
 import { ProgressionLoader, type ProgressionRow } from './progressionLoader';
-import { effectiveMemoryForm, type BeneathTurnSummary, type MyReservoirApi, type SustainedConfig, type SustainedSummary } from './myReservoirTypes';
+import { effectiveMemoryForm, type BeneathTurnSummary, type MyReservoirApi, type SustainedConfig, type SustainedJournal, type SustainedSummary } from './myReservoirTypes';
 import { openTimeSummary } from './openTime';
 import { topPushSources } from './sixReservoirsMath';
 import './openTime.css';
@@ -71,20 +71,20 @@ export function ProgressionTable({ rows, config, selectedEntryId, onSelect, bene
 export function useProgressionRows(summary: SustainedSummary | null, enabled: boolean, api: Pick<MyReservoirApi, 'journals' | 'journal'> = myReservoirApi) {
   const loader = useRef<ProgressionLoader | null>(null);
   if (!loader.current) loader.current = new ProgressionLoader(api);
-  const [rows, setRows] = useState<ProgressionRow[]>([]), [error, setError] = useState(''), [progress, setProgress] = useState('');
+  const [rows, setRows] = useState<ProgressionRow[]>([]), [journals, setJournals] = useState<Record<string, SustainedJournal>>({}), [error, setError] = useState(''), [progress, setProgress] = useState('');
   const identity = summary ? `${summary.sessionId}:${summary.generation}` : '';
-  useEffect(() => { setRows([]); setError(''); setProgress(''); }, [identity]);
+  useEffect(() => { setRows([]); setJournals({}); setError(''); setProgress(''); }, [identity]);
   useEffect(() => {
     if (!summary || !enabled || summary.journalCount === 0) return;
     let live = true;
     loader.current!.load(summary, (done, total) => { if (live) setProgress(`Reading entry ${done} of ${total}…`); })
-      .then(next => { if (live && next) { setRows(next); setError(''); setProgress(''); } })
+      .then(next => { if (live && next) { setRows(next); setJournals(loader.current!.journalMap()); setError(''); setProgress(''); } })
       .catch(failure => { if (live) { setError(errorText(failure)); setProgress(''); } });
     return () => { live = false; loader.current!.cancel(); };
   }, [identity, enabled, summary?.journalCount]);
-  return { rows, error, progress };
+  return { rows, journals, error, progress };
 }
-export default function Progression({ summary, selectedEntryId, onSelect, api = myReservoirApi, shared, beneathByTurn }: { summary: SustainedSummary; selectedEntryId?: string | null; onSelect?: (entryId: string, ordinal: number | null, row?: ProgressionRow) => void; api?: Pick<MyReservoirApi, 'journals' | 'journal'>; shared?: { rows: ProgressionRow[]; error: string; progress: string }; beneathByTurn?: Record<number, BeneathTurnSummary> }) {
+export default function Progression({ summary, selectedEntryId, onSelect, api = myReservoirApi, shared, beneathByTurn }: { summary: SustainedSummary; selectedEntryId?: string | null; onSelect?: (entryId: string, ordinal: number | null, row?: ProgressionRow) => void; api?: Pick<MyReservoirApi, 'journals' | 'journal'>; shared?: { rows: ProgressionRow[]; journals?: Record<string, SustainedJournal>; error: string; progress: string }; beneathByTurn?: Record<number, BeneathTurnSummary> }) {
   const own = useProgressionRows(summary, !shared, api);
   const { rows, error, progress } = shared ?? own;
   const label = useId();

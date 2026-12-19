@@ -41,13 +41,12 @@ You can walk away or minimize the window while it runs. Each entry is saved to d
 
 ---
 
-## 3. Come back and read the Moments
+## 3. Watch entries arrive or come back and read the Moments
 
-When you return (or while the run is still writing), the screen has three panes:
+When the run starts, everything fits on one screen without scrolling:
 
-- **Left — Entries, Moments & Follow live:** Click **Moments** at the top of the sidebar to filter to entries where a wording marker fired (turning on the `"I"` or self, asking a question to no one, saying `"I feel"`, asking what to do, or addressing the reader). Click any row to jump straight to the exact sentence that tripped it, and click **Follow live** anytime to return to incoming entries.
-- **Middle — Send a note, Live reservoir & Progression:** Drop a custom note into **Send a note** anytime along the way—it queues cleanly for the very next turn and opens the reply automatically—and watch the 32-node reservoir state and fill beside the turn-by-turn **Progression** table.
-- **Right — Reader:** Read the full entry in comfort, with the triggering sentence highlighted and a one-click **Copy** button at the top right of every entry. Click **Follow latest** to watch live entries arrive, or click **×** to close the reader whenever you want more room for the reservoir and Progression.
+- **Left — Live reservoir, controls & Send a note:** Watch the 32-node reservoir state and sensory fill live, pause or stop anytime, or drop a custom message into **Send a note**—it queues for the very next turn and opens the reply automatically on the right.
+- **Right — Dedicated Entries section:** Watch full entries arrive in chronological order as the run writes. Click **Moments** at the top to filter to entries where a wording marker fired (turning on the `"I"` or self, asking a question to no one, saying `"I feel"`, asking what to do, or addressing the reader), with the triggering sentence highlighted. Scroll up or click a `#Turn` chip to read earlier entries (click **Follow live** to jump back to incoming entries), and click **Copy** on any entry card to copy its prose cleanly.
 
 Under every entry, open **Evidence** to see the exact prompt sent to the model, both the original entry and the eroded text that came back, and the reservoir's recorded numbers.
 

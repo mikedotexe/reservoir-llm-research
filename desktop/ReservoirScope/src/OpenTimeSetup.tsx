@@ -146,6 +146,10 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, initial, o
       <p className="my-reservoir-small">An entry is due every 30 reservoir steps, one step a second: about {Number.isFinite(minutes) ? minutes : '…'} minutes of reservoir time, plus the time the model takes to write.</p>
     </fieldset>
     </div>
+    <div className="my-reservoir-actions open-time-start">
+      <button type="button" className="primary-button" disabled={disabled || !!error || !!blocked} onClick={() => onStart(openTimeConfig(choices))}>Create and start</button>
+      <p className="my-reservoir-small" role="status">{blocked || error || startNote || 'Creates the session and starts it. The first entry arrives after 30 steps.'}</p>
+    </div>
     </div>
     <aside className="open-time-preview" aria-labelledby={`${id}-sent`}>
       <h3 id={`${id}-sent`}>Exactly what the model is sent</h3>
@@ -157,10 +161,6 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, initial, o
       <pre tabIndex={0}>{preview.later}</pre>
       <p>{openTimeSentNote(choices)} {openTimeReservoirNote(choices)} Each saved entry keeps the exact prompt it was written under.</p>
     </aside>
-    <div className="my-reservoir-actions open-time-start">
-      <button type="button" className="primary-button" disabled={disabled || !!error || !!blocked} onClick={() => onStart(openTimeConfig(choices))}>Create and start</button>
-      <p className="my-reservoir-small" role="status">{blocked || error || startNote || 'Creates the session and starts it. The first entry arrives after 30 steps.'}</p>
-    </div>
     </div>
   </section>;
 }

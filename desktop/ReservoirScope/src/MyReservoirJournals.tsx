@@ -233,7 +233,7 @@ export default function MyReservoirJournals({ state, controller, highlight = nul
             <button disabled={reading || position === null || position >= total} onClick={() => void controller.adjacentJournal('later')} title="Later entry" aria-label="Later entry"><UiIcon name="next"/></button>
           </div>
         </nav>
-        <div ref={reader} className="journal-reader-pane" tabIndex={0} role="region" aria-label="Journal entry" aria-busy={state.readingJournal} onScroll={event => { if (state.followLatest && event.currentTarget.scrollTop > 8) controller.pinJournal(); }} onPointerDown={() => { if (state.followLatest && state.journal) controller.pinJournal(); }}>
+        <div ref={reader} className="journal-reader-pane" tabIndex={0} role="region" aria-label="Journal entry" aria-busy={state.readingJournal} onScroll={event => { if (state.followLatest && event.currentTarget.scrollTop > 8) controller.pinJournal(); }}>
         {state.journal ? <MyReservoirJournalDetail
           journal={state.journal} revision={state.journalRevision} config={summary.config} session={summary}
           onRefreshEvidence={() => void controller.refreshJournal()} refreshing={state.readingJournal} highlight={highlight}
