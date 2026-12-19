@@ -2,11 +2,32 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { copyEntryText, ShownWithWordsMissing } from './MyReservoirJournals';
 import type { EntriesFilter } from './EntriesSidebar';
 import { openTimePromptsOfConfig } from './openTime';
-import { reservoirText, returnedText } from './Progression';
+import { returnedBrief } from './Progression';
 import type { ProgressionRow } from './progressionLoader';
-import { hasAnyMarker, MARKER_KEYS, MARKER_LABELS } from './progressionMarkers';
+import { hasAnyMarker, MARKER_KEYS, MARKER_LABELS, type MarkerKey } from './progressionMarkers';
 import type { SustainedJournal, SustainedSummary } from './myReservoirTypes';
 import UiIcon from './UiIcon';
+
+const GLANCE_MARKER_LABELS: Record<MarkerKey, string> = {
+  toDo: 'to-do',
+  asksNoOne: 'open ?',
+  theI: '“I”',
+  iFeel: 'feel',
+  asksReader: 'asks you',
+};
+
+function glanceEvidenceSummary(row: ProgressionRow, turnOf: (entryId: string) => number | null): string {
+  const ret = returnedBrief(row, turnOf);
+  const parts: string[] = [];
+  if (!row.returned.firstEntryId) {
+    parts.push('First turn');
+  } else {
+    parts.push(ret.primary);
+    if (ret.sub) parts.push(ret.sub);
+  }
+  if (row.fillPercent !== null) parts.push(`fill ${row.fillPercent.toFixed(1)}%`);
+  return parts.join(' · ');
+}
 
 function StreamEntryCard({
   row,
@@ -52,14 +73,13 @@ function StreamEntryCard({
       <header className="entries-card-header">
         <div className="entries-card-meta">
           <strong>Turn {row.turnId}</strong>
-          <span className="entries-card-step">Step {row.observedStep}</span>
           {isCustomNote && <span className="entries-note-badge">Reply to your note</span>}
           {activeMarkers.length > 0 && (
             <span className="entries-card-markers">
               {activeMarkers.map(key => (
-                <span key={key} className="entries-card-marker-pill" title={MARKER_LABELS[key].long}>
+                <span key={key} className="entries-card-marker-pill" title={`${MARKER_LABELS[key].short} — ${MARKER_LABELS[key].long}`}>
                   <span className="open-time-mark" data-kind={key} data-on="true" />
-                  <span>{MARKER_LABELS[key].short}</span>
+                  <span>{GLANCE_MARKER_LABELS[key]}</span>
                 </span>
               ))}
             </span>
@@ -104,7 +124,7 @@ function StreamEntryCard({
       </div>
       <details className="entries-card-evidence" onClick={event => event.stopPropagation()}>
         <summary>
-          Returned: {returnedText(row, turnOf)} · {reservoirText(row)}
+          {glanceEvidenceSummary(row, turnOf)}
         </summary>
         {journal ? (
           <div className="entries-card-evidence-body">
@@ -218,9 +238,7 @@ export default function EntriesStreamPane({
     <section className="reservoir-entries-pane" aria-labelledby={headingId}>
       <header className="entries-pane-header">
         <div className="entries-pane-title-group">
-          <h2 id={headingId}>
-            Entries <small>{rows.length || summary.journalCount}</small>
-          </h2>
+          <h2 id={headingId}>Entries</h2>
           <div className="entries-filter-tabs entries-pane-tabs" role="group" aria-label="Filter entries">
             <button
               type="button"

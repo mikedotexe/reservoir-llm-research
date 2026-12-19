@@ -79,7 +79,7 @@ export function ProgressionTable({ rows, config, selectedEntryId, onSelect, bene
   const settings = openTimeSummary(config);
   const showBeneath = !!beneathByTurn && Object.keys(beneathByTurn).length > 0;
   return <>
-    {settings && <p className="my-reservoir-small">{settings.invitation} · each turn brings back {settings.returns} · {settings.lossAfterTurn === null ? 'whole throughout' : `${settings.loss} after turn ${settings.lossAfterTurn}`}{settings.readings && ' · the reservoir’s readings follow the note'}</p>}
+    {settings && <p className="my-reservoir-small open-time-progression-settings">{settings.invitation} · each turn brings back {settings.returns} · {settings.lossAfterTurn === null ? 'whole throughout' : `${settings.loss} after turn ${settings.lossAfterTurn}`}{settings.readings && ' · the reservoir’s readings follow the note'}</p>}
     <ul className="open-time-progression-key">{MARKER_KEYS.map(key => <li key={key} title={MARKER_LABELS[key].long}>
       <span className="open-time-mark" data-on="true" data-kind={key}/>{MARKER_LABELS[key].short}: {summary[key].count} of {rows.length}{summary[key].firstTurn !== null && ` · first at turn ${summary[key].firstTurn}`}
     </li>)}</ul>
@@ -107,7 +107,7 @@ export function ProgressionTable({ rows, config, selectedEntryId, onSelect, bene
       </tr></Fragment>;
       })}</tbody>
     </table></div>
-    <p className="my-reservoir-small">The marks count wording and nothing more, and a mark’s absence is not a finding. The reservoir column is recorded beside each entry and never sent to the model.</p>
+    <p className="my-reservoir-small open-time-progression-disclaimer">The marks count wording and nothing more, and a mark’s absence is not a finding. The reservoir column is recorded beside each entry and never sent to the model.</p>
     <details className="open-time-legend"><summary>What each mark and the reservoir column mean</summary><p className="my-reservoir-small">The markers count wording: a question about what to do, a question put to no one, the “I” or the self taken as a word, “I feel” and its kin, and an entry that ends by asking the reader. They are the research probe’s rules, applied to the saved text. They say nothing about what lies behind the words, and a marker’s absence is not a finding. The reservoir column is what was recorded at the entry’s writing step: its sensory fill, and when it recalled an entry, how many it chose among and the cosine between the chosen entry’s recorded effect and its state (under the state-residual rule, its state with the last entry’s push taken out). None of that is sent to the model.</p></details>
   </>;
 }
@@ -133,7 +133,7 @@ export default function Progression({ summary, selectedEntryId, onSelect, api = 
   const label = useId();
   // 0.55.1: the run read as a sequence is what the screen is for, so it is not folded away.
   return <section className="open-time-progression" aria-labelledby={label}>
-    <h2 id={label}>Progression <small>{rows.length} of {summary.journalCount} entries read</small></h2>
+    <h2 id={label}>Progression{rows.length !== summary.journalCount && <> <small>{rows.length} of {summary.journalCount} entries read</small></>}</h2>
     {error && <p role="alert" className="my-reservoir-error">{error}</p>}
     {progress && <p className="my-reservoir-small" role="status">{progress}</p>}
     {rows.length > 0 ? <ProgressionTable rows={rows} config={summary.config} selectedEntryId={selectedEntryId} onSelect={onSelect} beneathByTurn={beneathByTurn}/>

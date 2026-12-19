@@ -96,13 +96,17 @@ describe('friends build: default invitation, Moments filter, and three-part layo
     const html = renderToStaticMarkup(<MyReservoir active controller={controller} />);
     expect(html).toContain('reservoir-desk--open-time');
     expect(html).toContain('reservoir-center-column');
+    expect(html).toContain('reservoir-split-resizer');
+    expect(html).toContain('aria-label="Resize Entries sidebar"');
     expect(html).toContain('reservoir-reader-panel');
     expect(html).toContain('reservoir-entries-pane');
-    // Left live controls -> Right dedicated Entries section order in markup
+    // Left live controls -> Resizable separator -> Right dedicated Entries sidebar order in markup
     const leftIdx = html.indexOf('reservoir-center-column');
+    const sepIdx = html.indexOf('reservoir-split-resizer');
     const rightIdx = html.indexOf('reservoir-entries-pane');
     expect(leftIdx).toBeGreaterThan(0);
-    expect(rightIdx).toBeGreaterThan(leftIdx);
+    expect(sepIdx).toBeGreaterThan(leftIdx);
+    expect(rightIdx).toBeGreaterThan(sepIdx);
 
     // Left column surfaces Prompts in use so the active system prompt & turn note are 1 click away during a run.
     expect(html).toContain('Prompts in use');
@@ -137,6 +141,8 @@ describe('friends build: default invitation, Moments filter, and three-part layo
         onPauseFollow={() => {}}
       />,
     );
+    expect(streamHtml).toContain('>Entries</h2>');
+    expect(streamHtml).not.toContain('>Entries <small>');
     expect(streamHtml).toContain('A quiet inventory of stones along the tide line.');
     expect(streamHtml).toContain('Does a river know its banks? The water moves anyway.');
     expect(streamHtml).toContain('aria-label="Copy Turn 1"');
