@@ -175,6 +175,10 @@ pub struct SustainedConfig {
     /// line of three hyphens (0.57.0); omitted (`none`) is as built: nothing numeric is sent.
     #[serde(default, skip_serializing_if = "SustainedOpenTimeReadings::is_none")]
     pub open_time_readings: SustainedOpenTimeReadings,
+    /// Six oscillating reservoirs blending older entries beneath the words (0.58.0, B2); omitted
+    /// when off so existing configurations and hashes stay unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub beneath: Option<reservoir_core::beneath::BeneathSetting>,
 }
 impl Default for SustainedConfig {
     fn default() -> Self {
@@ -217,6 +221,7 @@ impl Default for SustainedConfig {
             memory_recent_exclusion: 0,
             memory_form: SustainedMemoryForm::default(),
             open_time_readings: SustainedOpenTimeReadings::None,
+            beneath: None,
         }
     }
 }
@@ -295,6 +300,7 @@ impl SustainedConfig {
             memory_recent_exclusion: self.memory_recent_exclusion,
             memory_form: self.memory_form,
             open_time_readings: self.open_time_readings,
+            beneath: self.beneath.clone(),
             codec: match &self.embedding_model {
                 None => reservoir_core::sustained::SustainedCodec::Surface,
                 Some(model) => {

@@ -129,6 +129,10 @@ impl SustainedSession {
             }
             invalidated.push("codec-feedback-and-selection-vectors".into());
         }
+        if spec.beneath != old.beneath {
+            next.beneath_side_sha256 = None;
+            invalidated.push("beneath-reservoir-context".into());
+        }
         // A new baseline must not claim that old authored receipts describe it.
         // Preserve the effective controls unless the operator explicitly changed them.
         let prior_continuity = next

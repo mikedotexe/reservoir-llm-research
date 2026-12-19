@@ -10,13 +10,15 @@ import MyReservoirConfig from './MyReservoirConfig';
 import MyReservoirVisuals from './MyReservoirVisuals';
 import MyReservoirJournals, { type JournalHighlight } from './MyReservoirJournals';
 import MyReservoirRecovery, { SavedRuns, SustainedVerification } from './MyReservoirRecovery';
+import { readBeneathWriterStatus } from './myReservoirApi';
 import { myReservoirController, type MyReservoirController, type MyReservoirState } from './myReservoirController';
-import { DEFAULT_SUSTAINED_CONFIG, effectivePromptVersion, embeddingConfigurationError, isOpenTimePrompt, validDifferenceControls, validFieldControls, validMemoryForm, validMemoryPolicy, validMemoryRecentExclusion, validOpenTimeReadings, validWritingLimits, type SustainedConfig, type SustainedSummary } from './myReservoirTypes';
+import { DEFAULT_SUSTAINED_CONFIG, effectivePromptVersion, embeddingConfigurationError, isOpenTimePrompt, validBeneath, validDifferenceControls, validFieldControls, validMemoryForm, validMemoryPolicy, validMemoryRecentExclusion, validOpenTimeReadings, validWritingLimits, type BeneathTurnSummary, type BeneathWriterStatus, type SustainedConfig, type SustainedSummary } from './myReservoirTypes';
 import OpenTimeSetup from './OpenTimeSetup';
 import { openTimeChoicesOf } from './openTime';
 import Progression, { useProgressionRows } from './Progression';
 import type { ProgressionRow } from './progressionLoader';
 import EntriesSidebar from './EntriesSidebar';
+import SixReservoirsPanel, { type SixReservoirsData } from './SixReservoirsPanel';
 import { DEFAULT_CAMERA } from './types';
 import { formatSessionDuration } from './sessionDuration';
 import ActivationExperiment from './ActivationExperiment';
@@ -99,9 +101,54 @@ export default function MyReservoir({ active, controller = myReservoirController
   const s = state.summary, identity = s ? `${s.sessionId}:${s.generation}` : null, preparing = !!identity && preparingFor === identity, blindReading = !!s && blindReadingIdentity === identity;
   const openTimeSession = !!s && isOpenTimePrompt(effectivePromptVersion(s.config));
   const progression = useProgressionRows(s, active && openTimeSession && !blindReading);
+  const [beneathStatus, setBeneathStatus] = useState<BeneathWriterStatus | null>(null);
+  const ollamaEndpoint = openTimeSession && s?.config.language.backend === 'ollama' ? s.config.language.endpoint ?? null : null;
+  useEffect(() => {
+    setBeneathStatus(null);
+    if (!active || !ollamaEndpoint) return;
+    let live = true;
+    const poll = () => {
+      void readBeneathWriterStatus(ollamaEndpoint).then(next => {
+        if (live) setBeneathStatus(next);
+      });
+    };
+    poll();
+    const timer = setInterval(poll, 3000);
+    return () => { live = false; clearInterval(timer); };
+  }, [active, identity, ollamaEndpoint, s?.journalCount]);
   useEffect(() => { setHighlight(null); }, [identity]);
   if (!active) return null;
-  const busy = !!state.busy, durationValid = Number.isInteger(config.maximumDurationSeconds) && config.maximumDurationSeconds >= 1 && config.maximumDurationSeconds <= 86400, writingValid = validWritingLimits(config), fieldValid = validFieldControls(config), differenceValid = validDifferenceControls(config) && validMemoryPolicy(config) && validMemoryRecentExclusion(config) && validMemoryForm(config) && validOpenTimeReadings(config) && validAuthoredActionConfig(config), scheduleError = checkInConfigurationError(config), embeddingError = embeddingConfigurationError(config), createDisabled = busy || !!embeddingError || !!scheduleError || !durationValid || !writingValid || !fieldValid || !differenceValid || !!s && s.phase !== 'stopped';
+  const busy = !!state.busy, durationValid = Number.isInteger(config.maximumDurationSeconds) && config.maximumDurationSeconds >= 1 && config.maximumDurationSeconds <= 86400, writingValid = validWritingLimits(config), fieldValid = validFieldControls(config), differenceValid = validDifferenceControls(config) && validMemoryPolicy(config) && validMemoryRecentExclusion(config) && validMemoryForm(config) && validOpenTimeReadings(config) && validBeneath(config) && validAuthoredActionConfig(config), scheduleError = checkInConfigurationError(config), embeddingError = embeddingConfigurationError(config), createDisabled = busy || !!embeddingError || !!scheduleError || !durationValid || !writingValid || !fieldValid || !differenceValid || !!s && s.phase !== 'stopped';
+  const beneathData: SixReservoirsData | null = (() => {
+    if (beneathStatus && (beneathStatus.session !== null || s?.config.beneath)) {
+      const turns = beneathStatus.per_turn ?? [];
+      const last = turns.length ? turns[turns.length - 1] : null;
+      return {
+        histories: beneathStatus.fills_last_turn_every_fifth ?? Array.from({ length: 6 }, () => []),
+        coupling: beneathStatus.coupling ?? s?.config.beneath?.reservoirs.coupling ?? 'coupled',
+        source: beneathStatus.source ?? (s?.config.beneath?.source.kind === 'session' ? 'other' : s?.config.beneath?.source.kind ?? 'own'),
+        strength: last ? last.strength : (beneathStatus.strengths?.length ? beneathStatus.strengths[beneathStatus.strengths.length - 1] : 0),
+        maxStrength: beneathStatus.max_strength ?? s?.config.beneath?.reservoirs.maxStrength ?? 0.145,
+        sources: last?.sources ?? beneathStatus.latest_sources,
+        turn: beneathStatus.turns ?? last?.turn ?? null,
+      };
+    }
+    if (s?.config.beneath) {
+      const src = s.config.beneath.source.kind;
+      return {
+        histories: Array.from({ length: 6 }, () => []),
+        coupling: s.config.beneath.reservoirs.coupling,
+        source: src === 'session' ? 'other' : src,
+        strength: 0,
+        maxStrength: s.config.beneath.reservoirs.maxStrength,
+        turn: s.journalCount || null,
+      };
+    }
+    return null;
+  })();
+  const beneathByTurn: Record<number, BeneathTurnSummary> | undefined = beneathStatus?.per_turn?.length
+    ? Object.fromEntries(beneathStatus.per_turn.map(item => [item.turn, item]))
+    : undefined;
   const openEntry = (entryId: string, ordinal: number | null, row?: ProgressionRow) => {
     setReaderOpen(true);
     if (row && row.matchMarker !== null && row.matchEnd > row.matchStart) {
@@ -151,8 +198,9 @@ export default function MyReservoir({ active, controller = myReservoirController
             <div className="reservoir-center-visuals">
               <MyReservoirVisuals summary={s} frame={state.frame} node={node} onNode={setNode} pose={pose} onPose={setPose} tableOnly={tableOnly}/>
               <label className="my-reservoir-graphics-control"><input type="checkbox" checked={tableOnly} onChange={event => setTableOnly(event.target.checked)}/>Use exact values for 3D</label>
+              {beneathData && <SixReservoirsPanel data={beneathData}/>}
             </div>
-            <Progression summary={s} shared={progression} selectedEntryId={state.journal?.entryId} onSelect={openEntry}/>
+            <Progression summary={s} shared={progression} selectedEntryId={state.journal?.entryId} onSelect={openEntry} beneathByTurn={beneathByTurn}/>
             {ended && <section className="run-ended" aria-labelledby={endedLabel}>
               <h2 id={endedLabel}>{s.phase === 'stopped' ? 'This run is stopped' : 'This run has reached its limit'}</h2>
               <p>{s.journalCount === 0 ? 'It saved no entries. It stays on this computer, among your saved runs.' : `Its ${s.journalCount === 1 ? 'one saved entry stays' : `${s.journalCount} saved entries stay`} on this computer, among your saved runs.`}{s.phase !== 'stopped' && ' To let it write more, raise its limits under More.'}</p>

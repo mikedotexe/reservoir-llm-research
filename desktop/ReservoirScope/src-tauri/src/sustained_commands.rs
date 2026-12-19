@@ -368,3 +368,16 @@ pub async fn observe_sustained_sonar(
     .await
     .map_err(worker)?
 }
+
+#[tauri::command]
+pub async fn beneath_writer_status(
+    endpoint: String,
+) -> Result<Option<serde_json::Value>, AppError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let cancel = std::sync::atomic::AtomicBool::new(false);
+        crate::model_transport::beneath_status(&endpoint, &cancel)
+            .map_err(|e| AppError::new("beneath-status", e.category, e.message))
+    })
+    .await
+    .map_err(worker)?
+}

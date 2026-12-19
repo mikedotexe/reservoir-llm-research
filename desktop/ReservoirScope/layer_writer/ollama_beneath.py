@@ -68,7 +68,8 @@ class Writer:
         cfg = B.Config(coupling=self.a.coupling, replicate=self.a.replicate, max_strength=self.a.cap)
         name = datetime.now().strftime("session-%Y%m%d-%H%M%S")
         self.session = {"bridge": B.Bridge(cfg, len(self.mu25), self.starts), "dirs": [], "cache": {},
-                        "file": self.record / f"{name}.jsonl", "name": name, "strengths": [], "fills": None}
+                        "file": self.record / f"{name}.jsonl", "name": name, "strengths": [], "fills": None,
+                        "latest_sources": {}, "per_turn": []}
 
     def chat(self, body: dict) -> dict:
         NM, msgs = self.NM, body.get("messages") or []
@@ -102,15 +103,26 @@ class Writer:
         trace = (NM.inputs(self.ground, result["states"], result["hesitation"], result["surprise"])
                  if len(result["states"]) else np.zeros((1, B.SENSORY_DIM)))
         fills = bridge.advance(trace)
+        sources_rounded = {str(k): round(v, 4) for k, v in composed["sources"].items()}
         s["dirs"].append(d25)
         s["strengths"].append(float(composed["strength"]) if applied else 0.0)
         s["fills"] = fills
+        s["latest_sources"] = sources_rounded
+        s["per_turn"].append({
+            "turn": turn,
+            "applied": applied,
+            "strength": round(float(composed["strength"]), 5),
+            "amplitude": round(float(composed["amplitude"]), 5),
+            "sources": sources_rounded,
+            "fills_at_compose": [round(v, 2) for v in composed["fillsPct"]],
+            "closeness_to_older": None if closeness is None else round(closeness, 4),
+        })
         with s["file"].open("a", encoding="utf-8") as f:
             f.write(json.dumps({
                 "turn": turn, "at": now(), "seed": seed, "prompt_sha256": key, "tokens": result["tokens"],
                 "ended": result["ended"], "applied": applied, "source": self.a.source, "coupling": self.a.coupling,
                 "strength": round(float(composed["strength"]), 5), "amplitude": round(float(composed["amplitude"]), 5),
-                "sources": {str(k): round(v, 4) for k, v in composed["sources"].items()},
+                "sources": sources_rounded,
                 "fills_at_compose": [round(v, 2) for v in composed["fillsPct"]],
                 "fills_every_fifth": np.round(fills[:, ::5], 2).tolist(),
                 "closeness_to_older": None if closeness is None else round(closeness, 4),
@@ -129,10 +141,13 @@ class Writer:
     def status(self) -> dict:
         s = self.session
         if s is None:
-            return {"session": None}
+            return {"session": None, "turns": 0, "strengths": [], "fills_last_turn_every_fifth": None,
+                    "source": self.a.source, "coupling": self.a.coupling, "max_strength": self.a.cap,
+                    "latest_sources": {}, "per_turn": []}
         return {"session": s["name"], "turns": len(s["dirs"]), "strengths": s["strengths"],
                 "fills_last_turn_every_fifth": None if s["fills"] is None else np.round(s["fills"][:, ::5], 2).tolist(),
-                "source": self.a.source, "coupling": self.a.coupling}
+                "source": self.a.source, "coupling": self.a.coupling, "max_strength": self.a.cap,
+                "latest_sources": s["latest_sources"], "per_turn": s["per_turn"]}
 
 
 def serve(a: argparse.Namespace) -> None:

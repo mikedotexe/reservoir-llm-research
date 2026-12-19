@@ -1,10 +1,18 @@
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import type { MyReservoirApi, SustainedUpdate } from './myReservoirTypes';
+import type { BeneathWriterStatus, MyReservoirApi, SustainedUpdate } from './myReservoirTypes';
 
 async function command<T>(name: string, args: Record<string, unknown>): Promise<T> {
   if (!isTauri()) throw new Error('Open the desktop app to create and retain your reservoir.');
   return invoke<T>(name, args);
+}
+export async function readBeneathWriterStatus(endpoint: string): Promise<BeneathWriterStatus | null> {
+  if (!isTauri()) return null;
+  try {
+    return await invoke<BeneathWriterStatus | null>('beneath_writer_status', { endpoint });
+  } catch {
+    return null;
+  }
 }
 export const myReservoirApi: MyReservoirApi = {
   openJournalFolder: (sessionId, generation) => command('open_sustained_journal_folder', { sessionId, generation }),
@@ -22,4 +30,5 @@ export const myReservoirApi: MyReservoirApi = {
   recovery: requestId => command('list_sustained_recovery', { requestId }),
   inspect: (requestId, sessionId) => command('inspect_sustained_recovery', { requestId, sessionId }),
   restore: (requestId, sessionId, expectedGeneration, expectedRevision) => command('resume_sustained', { requestId, sessionId, expectedGeneration, expectedRevision }),
+  beneathStatus: endpoint => readBeneathWriterStatus(endpoint),
 };

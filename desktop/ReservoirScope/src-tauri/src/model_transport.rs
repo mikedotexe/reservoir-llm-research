@@ -673,3 +673,56 @@ pub fn embed(
         decode_embedding(&bytes, model)
     })
 }
+
+/// Read `/beneath/status` from a loopback `ollama_beneath.py` writer if it exposes one.
+/// Enforces the strict loopback endpoint rule (`validate_endpoint`). When the endpoint is a
+/// plain Ollama server (returning 404) or temporarily unreachable, returns `Ok(None)`.
+pub fn beneath_status(endpoint: &str, cancel: &AtomicBool) -> Result<Option<serde_json::Value>> {
+    validate_endpoint(endpoint)?;
+    let trimmed = endpoint.trim_end_matches('/').to_owned();
+    let timeout = Duration::from_millis(800);
+    bounded(cancel, timeout, async move {
+        let client = reqwest::Client::builder()
+            .no_proxy()
+            .redirect(reqwest::redirect::Policy::none())
+            .retry(reqwest::retry::never())
+            .timeout(timeout)
+            .connect_timeout(timeout)
+            .http1_only()
+            .pool_max_idle_per_host(0)
+            .resolve_to_addrs(
+                "localhost",
+                &[
+                    SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0),
+                    SocketAddr::new(IpAddr::V6(Ipv6Addr::LOCALHOST), 0),
+                ],
+            )
+            .build()
+            .map_err(network)?;
+        let Ok(mut response) = client
+            .get(format!("{trimmed}/beneath/status"))
+            .header("Accept", "application/json")
+            .send()
+            .await
+        else {
+            return Ok(None);
+        };
+        if response.status().as_u16() != 200 {
+            return Ok(None);
+        }
+        if response
+            .content_length()
+            .is_some_and(|n| n > MAXIMUM_BYTES as u64)
+        {
+            return Ok(None);
+        }
+        let mut bytes = Vec::new();
+        while let Some(chunk) = response.chunk().await.map_err(network)? {
+            if chunk.len() > MAXIMUM_BYTES - bytes.len() {
+                return Ok(None);
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        Ok(serde_json::from_slice(&bytes).ok())
+    })
+}

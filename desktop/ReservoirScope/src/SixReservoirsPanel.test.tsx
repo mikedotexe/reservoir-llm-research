@@ -1,5 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_SUSTAINED_CONFIG } from './myReservoirTypes';
+import { beneathText, ProgressionTable } from './Progression';
+import type { ProgressionRow } from './progressionLoader';
 import SixReservoirsPanel from './SixReservoirsPanel';
 import { computeKuramotoR, topPushSources } from './sixReservoirsMath';
 
@@ -48,5 +51,73 @@ describe('six reservoirs panel and coherence math', () => {
     expect(html).toContain('Listen to the beat');
     expect(html).toContain('aria-pressed="false"');
     expect(html.match(/<path /g)).toHaveLength(6);
+  });
+
+  it('formats beneathText cleanly and renders the optional Beneath column only when beneath data is present', () => {
+    expect(beneathText(undefined)).toBe('—');
+    expect(beneathText({ turn: 1, applied: false, strength: 0 })).toBe('no push yet');
+    expect(beneathText({ turn: 5, applied: false, strength: 0.087, sources: { '1': 0.42, '3': 0.58 } })).toBe(
+      'recorded 8.7% (unapplied) · turn 3 (58%), turn 1 (42%)',
+    );
+    expect(beneathText({ turn: 5, applied: true, strength: 0.087, sources: { '1': 0.42, '3': 0.58 } })).toBe(
+      'push 8.7% · turn 3 (58%), turn 1 (42%)',
+    );
+
+    const rows: ProgressionRow[] = [
+      {
+        entryId: 'entry-1',
+        ordinal: 1,
+        turnId: 1,
+        observedStep: 30,
+        line: 'First line.',
+        marker: null,
+        markers: { toDo: false, asksNoOne: false, theI: false, iFeel: false, asksReader: false },
+        matchStart: 0,
+        matchEnd: 0,
+        matchMarker: null,
+        matchSentence: '',
+        fillPercent: 64.2,
+        returned: { firstEntryId: null, secondEntryId: null, recalled: false, candidates: null, score: null, words: null, wordsLeftOut: null },
+      },
+      {
+        entryId: 'entry-3',
+        ordinal: 2,
+        turnId: 3,
+        observedStep: 90,
+        line: 'Third line.',
+        marker: 'asksNoOne',
+        markers: { toDo: false, asksNoOne: true, theI: false, iFeel: false, asksReader: false },
+        matchStart: 0,
+        matchEnd: 11,
+        matchMarker: 'asksNoOne',
+        matchSentence: 'Third line.',
+        fillPercent: 71.5,
+        returned: { firstEntryId: 'entry-1', secondEntryId: null, recalled: false, candidates: null, score: null, words: 40, wordsLeftOut: 4 },
+      },
+    ];
+    const config = {
+      ...DEFAULT_SUSTAINED_CONFIG,
+      promptVersion: 'reservoir-journal-open-time-contract-v1' as const,
+      memoryForm: { kind: 'drop' as const, share: 0.1, afterTurns: 2 },
+    };
+
+    const withoutBeneath = renderToStaticMarkup(<ProgressionTable rows={rows} config={config} />);
+    expect(withoutBeneath).not.toContain('<th scope="col" title="Six oscillating reservoirs');
+    expect(withoutBeneath).toContain('colSpan="5"');
+
+    const withBeneath = renderToStaticMarkup(
+      <ProgressionTable
+        rows={rows}
+        config={config}
+        beneathByTurn={{
+          1: { turn: 1, applied: false, strength: 0 },
+          3: { turn: 3, applied: true, strength: 0.094, sources: { '1': 1.0 } },
+        }}
+      />,
+    );
+    expect(withBeneath).toContain('>Beneath</th>');
+    expect(withBeneath).toContain('colSpan="6"');
+    expect(withBeneath).toContain('no push yet');
+    expect(withBeneath).toContain('push 9.4% · turn 1 (100%)');
   });
 });

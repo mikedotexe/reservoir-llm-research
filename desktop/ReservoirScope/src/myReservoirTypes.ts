@@ -70,6 +70,53 @@ export const takesLossyMemory = (version: SustainedPromptVersion): boolean => is
 export const sendsOpenTimeReadings = (config: SustainedConfig): boolean => config.openTimeReadings === 'after-note-v1';
 export const validOpenTimeReadings = (config: SustainedConfig): boolean => config.openTimeReadings === undefined
   || (config.openTimeReadings === 'after-note-v1' && isOpenTimePrompt(effectivePromptVersion(config)));
+
+/** Six oscillating reservoirs blending older entries beneath the words (0.58.0, B2/B5); omitted when off. */
+export interface BeneathConfig {
+  coupling: 'isolated' | 'coupled';
+  replicate: number;
+  stepsPerTurn: number;
+  burninSteps: number;
+  beamStrength: number;
+  maxStrength: number;
+  tail: number;
+  rippleScale: number;
+  fillFloorPct: number;
+  fillCeilPct: number;
+  apertureExponent: number;
+  horizons: [number, number, number, number, number, number];
+}
+export type BeneathSource = { kind: 'own' } | { kind: 'session'; sessionId: string } | { kind: 'none' };
+export interface BeneathSetting {
+  reservoirs: BeneathConfig;
+  source: BeneathSource;
+  pushLayer: number;
+  readLayer: number;
+}
+export interface BeneathTurnSummary {
+  turn: number;
+  applied: boolean;
+  strength: number;
+  amplitude?: number;
+  sources?: Record<string, number>;
+  fills_at_compose?: number[];
+  closeness_to_older?: number | null;
+}
+export interface BeneathWriterStatus {
+  session: string | null;
+  turns?: number;
+  strengths?: number[];
+  fills_last_turn_every_fifth?: number[][] | null;
+  source?: 'own' | 'none';
+  coupling?: 'coupled' | 'isolated';
+  max_strength?: number;
+  latest_sources?: Record<string, number>;
+  per_turn?: BeneathTurnSummary[];
+}
+export const validBeneath = (config: SustainedConfig): boolean => config.beneath === undefined
+  || (isOpenTimePrompt(effectivePromptVersion(config)) && !config.actionMode && !config.openTimeReadings
+    && Number.isInteger(config.beneath.pushLayer) && Number.isInteger(config.beneath.readLayer)
+    && config.beneath.pushLayer >= 1 && config.beneath.pushLayer < config.beneath.readLayer && config.beneath.readLayer <= 128);
 export const effectiveMemoryForm = (config: SustainedConfig): SustainedMemoryForm => config.memoryForm === undefined ? { kind: 'whole' } : config.memoryForm;
 /** Mirrors the engine's rule for immediate form feedback; Rust remains authoritative. */
 export const validMemoryForm = (config: SustainedConfig): boolean => {
@@ -208,6 +255,8 @@ export interface SustainedConfig {
   memoryForm?: SustainedMemoryForm;
   /** 0.57.0: after an open-time note and a line of three hyphens, the reservoir's readings (omitted is none, as built); only with the open-time prompt versions. */
   openTimeReadings?: 'after-note-v1';
+  /** 0.58.0: six oscillating reservoirs blending older entries beneath the words (omitted is off, as built); only with the open-time prompt versions. */
+  beneath?: BeneathSetting;
   /** Text reduction (S-010 Part B): an embedding model name selects the embedding codec; omitted keeps the surface codec. */
   embeddingModel?: string | null; embeddingProjectionSeed?: string | null;
 }
@@ -306,4 +355,5 @@ export interface MyReservoirApi {
   recovery(requestId: string): Promise<SustainedRecoveryPage>;
   inspect(requestId: string, sessionId: string): Promise<SustainedRecoveryDetail>;
   restore(requestId: string, sessionId: string, expectedGeneration: string, expectedRevision: string): Promise<SustainedUpdate>;
+  beneathStatus?(endpoint: string): Promise<BeneathWriterStatus | null>;
 }

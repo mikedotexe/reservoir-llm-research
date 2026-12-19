@@ -831,6 +831,10 @@ pub struct SustainedSpecification {
     /// (0.57.0); omitted (`none`) is as built. Only the open-time prompt versions accept it.
     #[serde(default, skip_serializing_if = "SustainedOpenTimeReadings::is_none")]
     pub open_time_readings: SustainedOpenTimeReadings,
+    /// Six oscillating reservoirs blending older entries beneath the words (0.58.0, B2);
+    /// omitted when off so every existing session's hashes stay unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub beneath: Option<crate::beneath::BeneathSetting>,
 }
 pub fn default_recurrent_gain() -> f64 {
     1.0
@@ -876,6 +880,7 @@ impl Default for SustainedSpecification {
             memory_recent_exclusion: 0,
             memory_form: SustainedMemoryForm::default(),
             open_time_readings: SustainedOpenTimeReadings::None,
+            beneath: None,
         }
     }
 }
@@ -1046,6 +1051,13 @@ impl SustainedSpecification {
             self.open_time_readings.is_none() || self.prompt_version.is_open_time(),
             "The reservoir's readings follow the note only under an open-time prompt version",
         )?;
+        if let Some(beneath) = &self.beneath {
+            beneath.validate()?;
+            ensure(
+                self.prompt_version.is_open_time(),
+                "Beneath-the-words reservoirs are accepted only under an open-time prompt version",
+            )?;
+        }
         ensure(
             !self.prompt_version.is_open_time() || self.action_mode.is_none(),
             "Open-time prompt versions carry no actions",
@@ -1677,6 +1689,10 @@ pub struct SustainedContinuation {
     /// The entry the current turn returned under a policy other than `latest`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chosen_memory: Option<SustainedMemory>,
+    /// SHA-256 of the side checkpoint holding the six reservoirs' state and saved directions
+    /// (0.58.0, B2); omitted when `specification.beneath` is `None`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub beneath_side_sha256: Option<String>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -1877,6 +1893,7 @@ impl SustainedSession {
             difference_gain_dropped: None,
             applied_entries: Vec::new(),
             chosen_memory: None,
+            beneath_side_sha256: None,
             specification,
         };
         let difference = configuration::difference_matrix_nodes(
@@ -4535,6 +4552,12 @@ fn validate_state(s: &SustainedContinuation) -> Result<()> {
     s.specification.validate()?;
     check_ins::validate_schedule_state(s)?;
     actions::validate_state(s)?;
+    if let Some(side_sha) = &s.beneath_side_sha256 {
+        ensure(
+            s.specification.beneath.is_some() && valid_hash(side_sha),
+            "Checkpoint beneathSideSha256 requires an active beneath setting and 64-hex SHA-256",
+        )?;
+    }
     let model = reservoir_model(s.specification.seed, s.specification.reservoir_nodes);
     let field = SensoryField::seeded(s.specification.seed ^ FIELD_SEED);
     ensure(

@@ -1117,6 +1117,7 @@ fn main() {
             activation_commands::activation_import,
             activation_commands::activation_annotate,
             sustained_commands::observe_sustained_sonar,
+            sustained_commands::beneath_writer_status,
             sustained_commands::create_sustained,
             sustained_commands::get_sustained,
             sustained_commands::start_sustained,

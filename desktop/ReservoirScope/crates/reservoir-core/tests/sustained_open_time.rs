@@ -1173,3 +1173,30 @@ fn turning_the_readings_on_mid_run_keeps_what_returns_and_adds_only_the_tail() {
     );
     checkpoint(&s).validate().unwrap();
 }
+
+#[test]
+fn beneath_is_omitted_when_off_and_only_open_time_takes_it() {
+    use reservoir_core::beneath::BeneathSetting;
+    let plain = open(
+        SustainedPromptVersion::OpenTimeContractTwoV1,
+        SustainedMemoryPolicy::StateResidual,
+    );
+    assert!(!text(&plain).contains("beneath"));
+    let s = SustainedSession::new(plain.clone()).unwrap();
+    assert!(!text(&s.checkpoint()).contains("beneath"));
+
+    let with_beneath = SustainedSpecification {
+        beneath: Some(BeneathSetting::default()),
+        ..plain
+    };
+    with_beneath.validate().unwrap();
+    let decoded: SustainedSpecification =
+        serde_json::from_value(serde_json::to_value(&with_beneath).unwrap()).unwrap();
+    assert_eq!(decoded.beneath, Some(BeneathSetting::default()));
+
+    let not_open = SustainedSpecification {
+        beneath: Some(BeneathSetting::default()),
+        ..SustainedSpecification::default()
+    };
+    assert!(not_open.validate().is_err());
+}

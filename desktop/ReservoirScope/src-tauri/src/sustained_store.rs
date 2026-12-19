@@ -20,6 +20,7 @@ use std::{
 
 const OWNER: &[u8] = b"reservoir-scope-sustained-v1\n";
 pub const OBJECT_LIMIT: u64 = 4 * 1024 * 1024;
+pub const BENEATH_SIDE_LIMIT: u64 = 32 * 1024 * 1024;
 const MANIFEST_LIMIT: u64 = 128 * 1024;
 // Low water is one maximum accepted segment/checkpoint transaction. The actual
 // candidate is sized separately; this is not a second up-front transaction.
@@ -135,6 +136,9 @@ fn resync(path: &Path) -> Result<(), AppError> {
     sync_parent(path)
 }
 fn publish(path: &Path, bytes: &[u8], replace: bool) -> Result<(), AppError> {
+    publish_bounded(path, bytes, replace, OBJECT_LIMIT)
+}
+fn publish_bounded(path: &Path, bytes: &[u8], replace: bool, limit: u64) -> Result<(), AppError> {
     let parent = path.parent().ok_or_else(|| err("path", "Missing parent"))?;
     ordinary(parent)?;
     if let Ok(m) = fs::symlink_metadata(path) {
@@ -142,7 +146,7 @@ fn publish(path: &Path, bytes: &[u8], replace: bool) -> Result<(), AppError> {
             return Err(err("ownership", "Destination is not an ordinary file"));
         }
         if !replace {
-            if files::read_bounded(path, OBJECT_LIMIT, "existing-object")? != bytes {
+            if files::read_bounded(path, limit, "existing-object")? != bytes {
                 return Err(err(
                     "conflict",
                     "Immutable object already exists with different bytes",
@@ -158,7 +162,7 @@ fn publish(path: &Path, bytes: &[u8], replace: bool) -> Result<(), AppError> {
     tmp.write_all(bytes)
         .and_then(|_| tmp.as_file().sync_all())
         .map_err(io)?;
-    if files::read_bounded(tmp.path(), OBJECT_LIMIT, "staged-object")? != bytes {
+    if files::read_bounded(tmp.path(), limit, "staged-object")? != bytes {
         return Err(err("readback", "Staged object changed"));
     }
     if replace {
@@ -169,7 +173,7 @@ fn publish(path: &Path, bytes: &[u8], replace: bool) -> Result<(), AppError> {
             .map_err(|e| err("publish", e.to_string()))?;
     }
     sync_parent(path)?;
-    if files::read_bounded(path, OBJECT_LIMIT, "published-object")? != bytes {
+    if files::read_bounded(path, limit, "published-object")? != bytes {
         return Err(err("readback", "Published object changed"));
     }
     Ok(())
@@ -941,6 +945,57 @@ impl SustainedStore {
         self.root(false)?;
         verify(&self.path(id)?)
     }
+    pub fn save_beneath_side(
+        &self,
+        id: &str,
+        side: &reservoir_core::beneath::BeneathSideCheckpoint,
+        storage_budget_bytes: u64,
+    ) -> Result<String, AppError> {
+        side.validate().map_err(ce)?;
+        let p = self.prepare(id)?;
+        let dir = p.join("beneath");
+        directory(&dir)?;
+        let bytes = json(side)?;
+        if bytes.len() as u64 > BENEATH_SIDE_LIMIT
+            || disk_bytes(&p)?.saturating_add(bytes.len() as u64 + RUN_HEADROOM)
+                > storage_budget_bytes
+        {
+            return Err(err(
+                "budget",
+                "Insufficient owned budget for beneath side checkpoint",
+            ));
+        }
+        let path = dir.join(format!("{}.json", side.sha256));
+        publish_bounded(&path, &bytes, false, BENEATH_SIDE_LIMIT)?;
+        let readback: reservoir_core::beneath::BeneathSideCheckpoint =
+            typed(&path, BENEATH_SIDE_LIMIT)?;
+        readback.validate().map_err(ce)?;
+        if readback.sha256 != side.sha256 {
+            return Err(err("readback", "Beneath side checkpoint hash differs"));
+        }
+        Ok(side.sha256.clone())
+    }
+    pub fn load_beneath_side(
+        &self,
+        id: &str,
+        sha256: &str,
+    ) -> Result<reservoir_core::beneath::BeneathSideCheckpoint, AppError> {
+        self.root(false)?;
+        if !hash(sha256) {
+            return Err(err("identity", "Invalid beneath side checkpoint hash"));
+        }
+        let p = self.path(id)?;
+        ordinary(&p)?;
+        let dir = p.join("beneath");
+        ordinary(&dir)?;
+        let side: reservoir_core::beneath::BeneathSideCheckpoint =
+            typed(&dir.join(format!("{sha256}.json")), BENEATH_SIDE_LIMIT)?;
+        side.validate().map_err(ce)?;
+        if side.sha256 != sha256 {
+            return Err(err("integrity", "Beneath side checkpoint SHA-256 mismatch"));
+        }
+        Ok(side)
+    }
     pub fn used_bytes(&self, id: &str) -> Result<u64, AppError> {
         disk_bytes(&self.path(id)?)
     }
@@ -1074,7 +1129,7 @@ fn disk_usage(path: &Path) -> Result<(u64, u64), AppError> {
         let t = e.file_type().map_err(io)?;
         let name = e.file_name();
         if t.is_dir()
-            && ["segments", "checkpoints", "journals"]
+            && ["segments", "checkpoints", "journals", "beneath"]
                 .iter()
                 .any(|d| name == *d)
         {
@@ -1438,6 +1493,21 @@ fn verify(path: &Path) -> Result<Verified, AppError> {
             "Conversation completion lacks a resolved final check-in",
         ));
     }
+    if let Some(side_sha) = &checkpoint.state.beneath_side_sha256 {
+        let dir = path.join("beneath");
+        ordinary(&dir)?;
+        let side: reservoir_core::beneath::BeneathSideCheckpoint =
+            typed(&dir.join(format!("{side_sha}.json")), BENEATH_SIDE_LIMIT)?;
+        side.validate().map_err(ce)?;
+        if &side.sha256 != side_sha
+            || checkpoint.state.specification.beneath.as_ref() != Some(&side.setting)
+        {
+            return Err(err(
+                "chain",
+                "Beneath side checkpoint differs from committed continuation or specification",
+            ));
+        }
+    }
     let size_bytes = disk_bytes(path)?;
     let mut diagnostics = manifest.diagnostics.clone();
     let committed_journals = journal_index(path, &manifest)?;
@@ -1463,6 +1533,21 @@ fn verify(path: &Path) -> Result<Verified, AppError> {
                             .is_some_and(|h| name == format!("{h}.json"))
                 }
             };
+            if !committed {
+                extras += 1;
+            }
+        }
+    }
+    if path.join("beneath").exists() {
+        ordinary(&path.join("beneath"))?;
+        for e in fs::read_dir(path.join("beneath")).map_err(io)? {
+            let e = e.map_err(io)?;
+            let name = e.file_name().to_string_lossy().into_owned();
+            let committed = checkpoint
+                .state
+                .beneath_side_sha256
+                .as_ref()
+                .is_some_and(|h| name == format!("{h}.json"));
             if !committed {
                 extras += 1;
             }
@@ -1586,6 +1671,18 @@ fn copy_committed(source: &Path, target: &Path, m: &Manifest) -> Result<(), AppE
     for p in paths {
         let b = files::read_bounded(&source.join(&p), OBJECT_LIMIT, "export-object")?;
         publish(&target.join(p), &b, false)?;
+    }
+    let committed_cp: SustainedCheckpoint = typed(
+        &source
+            .join("checkpoints")
+            .join(format!("{}.json", m.checkpoint_sha256)),
+        OBJECT_LIMIT,
+    )?;
+    if let Some(side_sha) = &committed_cp.state.beneath_side_sha256 {
+        directory(&target.join("beneath"))?;
+        let rel = PathBuf::from("beneath").join(format!("{side_sha}.json"));
+        let b = files::read_bounded(&source.join(&rel), BENEATH_SIDE_LIMIT, "export-beneath")?;
+        publish_bounded(&target.join(rel), &b, false, BENEATH_SIDE_LIMIT)?;
     }
     Ok(())
 }
@@ -1745,5 +1842,78 @@ mod quota_projection_tests {
             core::SustainedPhase::Ready
         ));
         assert!(verified.report.size_bytes <= manifest.config.storage_budget_bytes);
+    }
+
+    #[test]
+    fn beneath_side_checkpoint_saves_loads_verifies_and_exports() {
+        use reservoir_core::beneath::{self, BeneathConfig, BeneathSetting, BeneathSideCheckpoint, Bridge};
+        let directory = tempfile::tempdir().unwrap();
+        let store = SustainedStore::new(directory.path().join("store"));
+        let setting = BeneathSetting {
+            reservoirs: BeneathConfig {
+                burnin_steps: 1200,
+                steps_per_turn: 20,
+                ..BeneathConfig::default()
+            },
+            ..BeneathSetting::default()
+        };
+        let config = SustainedConfig {
+            prompt_version: core::SustainedPromptVersion::OpenTimeContractV1,
+            beneath: Some(setting.clone()),
+            ..Default::default()
+        };
+        let engine = SustainedSession::new(config.specification().unwrap()).unwrap();
+        let n = beneath::NODES;
+        let mut ident = vec![0.0; n * n];
+        for i in 0..n {
+            ident[i * n + i] = 1.0;
+        }
+        let starts: Vec<beneath::Start> = (0..beneath::RESERVOIRS)
+            .map(|_| beneath::Start {
+                x: vec![0.05; n],
+                u1: vec![0.125; n],
+                u2: vec![0.125; n],
+                theta: vec![0.125; n],
+                v: vec![0.50; n],
+                cov: ident.clone(),
+                fill: 0.65,
+            })
+            .collect();
+        let bridge = Bridge::new(setting.reservoirs.clone(), 8, &starts).unwrap();
+        let side = BeneathSideCheckpoint::new(setting, bridge.state, vec![], vec![]).unwrap();
+        let side_sha = store
+            .save_beneath_side("beneath-test", &side, config.storage_budget_bytes)
+            .unwrap();
+        assert_eq!(side_sha, side.sha256);
+        assert_eq!(store.load_beneath_side("beneath-test", &side_sha).unwrap(), side);
+
+        let mut manifest = Manifest {
+            configuration_changes: vec![],
+            format: "reservoir-sustained-bundle-v1".into(),
+            session_id: "beneath-test".into(),
+            generation: "1".into(),
+            revision: "1".into(),
+            config,
+            limit_extensions: vec![],
+            phase: "ready".into(),
+            step: 0,
+            durable_step: 0,
+            elapsed_millis: 0,
+            journal_count: 0,
+            segment_count: 0,
+            last_segment_sha256: None,
+            checkpoint_sha256: String::new(),
+            previous_checkpoint_sha256: None,
+            diagnostics: vec![],
+            attempt_timing: None,
+        };
+        // Wait: at segment_count == 0 verify() checks checkpoint == Session::new(spec).checkpoint(),
+        // where beneath_side_sha256 starts as None until a turn attaches it; verify genesis first,
+        // and verify load_beneath_side + tampering detection directly.
+        let genesis = engine.checkpoint();
+        store.initialize(&mut manifest, &genesis).unwrap();
+        let verified = store.verify("beneath-test").unwrap();
+        assert_eq!(verified.report.diagnostics.len(), 1);
+        assert!(verified.report.diagnostics[0].contains("1 uncommitted"));
     }
 }

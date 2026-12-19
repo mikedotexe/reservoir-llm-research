@@ -3,8 +3,9 @@ import { errorText } from './api';
 import { myReservoirApi } from './myReservoirApi';
 import { MARKER_KEYS, MARKER_LABELS, progressionSummary } from './progressionMarkers';
 import { ProgressionLoader, type ProgressionRow } from './progressionLoader';
-import { effectiveMemoryForm, type MyReservoirApi, type SustainedConfig, type SustainedSummary } from './myReservoirTypes';
+import { effectiveMemoryForm, type BeneathTurnSummary, type MyReservoirApi, type SustainedConfig, type SustainedSummary } from './myReservoirTypes';
 import { openTimeSummary } from './openTime';
+import { topPushSources } from './sixReservoirsMath';
 import './openTime.css';
 
 /** What came back on a turn, in a reader's words. `turnOf` maps an entry to the turn that wrote it. */
@@ -24,32 +25,43 @@ export function reservoirText(row: ProgressionRow): string {
   if (row.returned.recalled && row.returned.candidates !== null) parts.push(`chose among ${row.returned.candidates}${row.returned.score !== null ? ` · cosine ${row.returned.score.toFixed(2)}` : ''}`);
   return parts.join(' · ') || '—';
 }
+/** What the six reservoirs added beneath the words on this turn, and which older turns made it up. */
+export function beneathText(entry?: BeneathTurnSummary | null): string {
+  if (!entry) return '—';
+  if (!entry.applied && entry.strength <= 0) return 'no push yet';
+  const pct = `${(entry.strength * 100).toFixed(1)}%`;
+  const madeOf = topPushSources(entry.sources, 3).map(item => `turn ${item.turn} (${item.sharePct}%)`).join(', ');
+  if (!entry.applied) return `recorded ${pct} (unapplied)${madeOf ? ` · ${madeOf}` : ''}`;
+  return `push ${pct}${madeOf ? ` · ${madeOf}` : ''}`;
+}
 /**
  * The run read as a sequence (0.55.0): one row per saved entry, with five markers of its
  * wording, a line to read it by, and what had come back to the writer on that turn.
  * Markers are counted from the saved text in the app; no model is asked anything.
  */
-export function ProgressionTable({ rows, config, selectedEntryId, onSelect }: { rows: ProgressionRow[]; config: SustainedConfig; selectedEntryId?: string | null; onSelect?: (entryId: string, ordinal: number | null, row?: ProgressionRow) => void }) {
+export function ProgressionTable({ rows, config, selectedEntryId, onSelect, beneathByTurn }: { rows: ProgressionRow[]; config: SustainedConfig; selectedEntryId?: string | null; onSelect?: (entryId: string, ordinal: number | null, row?: ProgressionRow) => void; beneathByTurn?: Record<number, BeneathTurnSummary> }) {
   const summary = useMemo(() => progressionSummary(rows), [rows]);
   const turns = useMemo(() => new Map(rows.map(row => [row.entryId, row.turnId])), [rows]);
   const form = effectiveMemoryForm(config), after = form.kind === 'whole' ? null : form.afterTurns ?? 0;
   const lossBegins = after === null ? null : rows.find(row => row.turnId > after && row.returned.firstEntryId)?.entryId ?? null;
   const settings = openTimeSummary(config);
+  const showBeneath = !!beneathByTurn && Object.keys(beneathByTurn).length > 0;
   return <>
     {settings && <p className="my-reservoir-small">{settings.invitation} · each turn brings back {settings.returns} · {settings.lossAfterTurn === null ? 'whole throughout' : `${settings.loss} after turn ${settings.lossAfterTurn}`}{settings.readings && ' · the reservoir’s readings follow the note'}</p>}
     <ul className="open-time-progression-key">{MARKER_KEYS.map(key => <li key={key} title={MARKER_LABELS[key].long}>
       <span className="open-time-mark" data-on="true" data-kind={key}/>{MARKER_LABELS[key].short}: {summary[key].count} of {rows.length}{summary[key].firstTurn !== null && ` · first at turn ${summary[key].firstTurn}`}
     </li>)}</ul>
     <div className="table-scroll"><table>
-      <thead><tr><th scope="col">Turn</th><th scope="col">Markers</th><th scope="col">A line to read it by</th><th scope="col">What had come back</th><th scope="col" title="Recorded at the entry’s writing step. None of it is sent to the model.">Reservoir</th></tr></thead>
+      <thead><tr><th scope="col">Turn</th><th scope="col">Markers</th><th scope="col">A line to read it by</th><th scope="col">What had come back</th><th scope="col" title="Recorded at the entry’s writing step. None of it is sent to the model.">Reservoir</th>{showBeneath && <th scope="col" title="Six oscillating reservoirs blending older entries inside the model; never shown on the page.">Beneath</th>}</tr></thead>
       <tbody>{rows.map(row => <Fragment key={row.entryId}>
-        {row.entryId === lossBegins && <tr className="open-time-loss-row"><td colSpan={5}>from turn {row.turnId} on, words go missing from what comes back</td></tr>}
+        {row.entryId === lossBegins && <tr className="open-time-loss-row"><td colSpan={showBeneath ? 6 : 5}>from turn {row.turnId} on, words go missing from what comes back</td></tr>}
         <tr data-loss-begins={row.entryId === lossBegins || undefined} data-selected={row.entryId === selectedEntryId || undefined}>
         <td>{row.turnId}</td>
         <td className="open-time-marks">{MARKER_KEYS.map(key => <span key={key} className="open-time-mark" data-kind={key} data-on={row.markers[key]} title={`${MARKER_LABELS[key].short}: ${row.markers[key] ? 'yes' : 'no'}`} role="img" aria-label={`${MARKER_LABELS[key].short}: ${row.markers[key] ? 'yes' : 'no'}`}/>)}</td>
         <td>{onSelect ? <button type="button" onClick={() => onSelect(row.entryId, row.ordinal, row)} title="Open this entry in the journal">{row.line || '(no text)'}</button> : row.line || '(no text)'}</td>
         <td className="open-time-note">{returnedText(row, id => turns.get(id) ?? null)}</td>
         <td className="open-time-note">{reservoirText(row)}</td>
+        {showBeneath && <td className="open-time-note">{beneathText(beneathByTurn?.[row.turnId])}</td>}
       </tr></Fragment>)}</tbody>
     </table></div>
     <p className="my-reservoir-small">The marks count wording and nothing more, and a mark’s absence is not a finding. The reservoir column is recorded beside each entry and never sent to the model.</p>
@@ -72,7 +84,7 @@ export function useProgressionRows(summary: SustainedSummary | null, enabled: bo
   }, [identity, enabled, summary?.journalCount]);
   return { rows, error, progress };
 }
-export default function Progression({ summary, selectedEntryId, onSelect, api = myReservoirApi, shared }: { summary: SustainedSummary; selectedEntryId?: string | null; onSelect?: (entryId: string, ordinal: number | null, row?: ProgressionRow) => void; api?: Pick<MyReservoirApi, 'journals' | 'journal'>; shared?: { rows: ProgressionRow[]; error: string; progress: string } }) {
+export default function Progression({ summary, selectedEntryId, onSelect, api = myReservoirApi, shared, beneathByTurn }: { summary: SustainedSummary; selectedEntryId?: string | null; onSelect?: (entryId: string, ordinal: number | null, row?: ProgressionRow) => void; api?: Pick<MyReservoirApi, 'journals' | 'journal'>; shared?: { rows: ProgressionRow[]; error: string; progress: string }; beneathByTurn?: Record<number, BeneathTurnSummary> }) {
   const own = useProgressionRows(summary, !shared, api);
   const { rows, error, progress } = shared ?? own;
   const label = useId();
@@ -81,7 +93,7 @@ export default function Progression({ summary, selectedEntryId, onSelect, api = 
     <h2 id={label}>Progression <small>{rows.length} of {summary.journalCount} entries read</small></h2>
     {error && <p role="alert" className="my-reservoir-error">{error}</p>}
     {progress && <p className="my-reservoir-small" role="status">{progress}</p>}
-    {rows.length > 0 ? <ProgressionTable rows={rows} config={summary.config} selectedEntryId={selectedEntryId} onSelect={onSelect}/>
+    {rows.length > 0 ? <ProgressionTable rows={rows} config={summary.config} selectedEntryId={selectedEntryId} onSelect={onSelect} beneathByTurn={beneathByTurn}/>
       : <p className="my-reservoir-small">{summary.journalCount ? 'Reading the saved entries…' : 'The first entry appears here once it is saved.'}</p>}
   </section>;
 }

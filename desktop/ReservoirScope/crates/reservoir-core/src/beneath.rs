@@ -24,7 +24,10 @@ use crate::math::SplitMix64;
 use crate::{ensure, CoreError, Result};
 use nalgebra::DMatrix;
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
+
+pub const SIDE_FORMAT: &str = "reservoir-beneath-side-v1";
 
 pub const RESERVOIRS: usize = 6;
 pub const NODES: usize = 64;
@@ -165,6 +168,307 @@ impl BeneathConfig {
         ensure(
             self.horizons.iter().all(|h| *h > 0.0 && *h <= 1.0),
             "beneath horizons must each be in (0, 1]",
+        )
+    }
+}
+
+/// Where the directions offered to the six vessels come from (0.58.0, B2).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum BeneathSource {
+    /// This writer's own entries from two or more turns back.
+    #[default]
+    Own,
+    /// Another saved session's entries.
+    #[serde(rename_all = "camelCase")]
+    Session { session_id: String },
+    /// Composed and recorded, never applied (the placebo).
+    None,
+}
+
+impl BeneathSource {
+    pub fn applies_push(&self) -> bool {
+        !matches!(self, Self::None)
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        if let Self::Session { session_id } = self {
+            ensure(
+                !session_id.is_empty()
+                    && session_id.len() <= 128
+                    && session_id
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b == b'-'),
+                "beneath source sessionId must be 1..128 ASCII letters, digits or hyphens",
+            )?;
+        }
+        Ok(())
+    }
+}
+
+/// The `beneath` field on a sustained configuration (0.58.0, B2); omitted when off.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BeneathSetting {
+    pub reservoirs: BeneathConfig,
+    pub source: BeneathSource,
+    pub push_layer: u32,
+    pub read_layer: u32,
+}
+
+impl Default for BeneathSetting {
+    fn default() -> Self {
+        Self {
+            reservoirs: BeneathConfig::default(),
+            source: BeneathSource::Own,
+            push_layer: 25,
+            read_layer: 34,
+        }
+    }
+}
+
+impl BeneathSetting {
+    pub fn validate(&self) -> Result<()> {
+        self.reservoirs.validate()?;
+        self.source.validate()?;
+        ensure(
+            (1..=128).contains(&self.push_layer)
+                && (1..=128).contains(&self.read_layer)
+                && self.push_layer < self.read_layer,
+            "beneath pushLayer and readLayer must lie in 1..=128 with pushLayer < readLayer",
+        )
+    }
+}
+
+fn json_sha256<T: Serialize>(value: &T) -> String {
+    let bytes = serde_json::to_vec(value).expect("beneath value serializes");
+    format!("{:x}", Sha256::digest(&bytes))
+}
+
+fn valid_hex64(s: &str) -> bool {
+    s.len() == 64
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+/// One turn's clean direction (at `push_layer`) and optional 18-number token trace, kept in
+/// the side checkpoint file so vectors never bloat the main journal or session checkpoint.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BeneathTurnInput {
+    pub turn: u32,
+    pub direction: Vec<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trace: Option<Vec<f64>>,
+}
+
+impl BeneathTurnInput {
+    pub fn sha256(&self) -> String {
+        json_sha256(self)
+    }
+
+    pub fn validate(&self, width: usize) -> Result<()> {
+        ensure(self.turn >= 1, "beneath turn must be >= 1")?;
+        ensure(
+            self.direction.len() == width && self.direction.iter().all(|v| v.is_finite()),
+            "beneath turn direction must match bridge width and be finite",
+        )?;
+        if let Some(trace) = &self.trace {
+            ensure(
+                !trace.is_empty()
+                    && trace.len() % SENSORY_DIM == 0
+                    && trace.iter().all(|v| v.is_finite()),
+                "beneath turn trace must hold finite 18-number rows",
+            )?;
+        }
+        Ok(())
+    }
+}
+
+/// Compact per-turn record kept for the journal, Progression column, and Six reservoirs panel.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BeneathTurnReceipt {
+    pub turn: u32,
+    pub applied: bool,
+    pub active_vessels: usize,
+    pub amplitude: f64,
+    pub strength: f64,
+    pub fills_at_compose: Vec<f64>,
+    pub weights: Vec<f64>,
+    pub sources: BTreeMap<u32, f64>,
+    pub step_fills_pct: Vec<Vec<f64>>,
+    pub push_direction_sha256: String,
+    pub input_sha256: String,
+}
+
+impl BeneathTurnReceipt {
+    pub fn validate(&self, setting: &BeneathSetting) -> Result<()> {
+        let steps = setting.reservoirs.steps_per_turn as usize;
+        ensure(self.turn >= 1, "beneath receipt turn must be >= 1")?;
+        ensure(
+            self.active_vessels <= RESERVOIRS
+                && self.fills_at_compose.len() == RESERVOIRS
+                && self.weights.len() == RESERVOIRS
+                && self.step_fills_pct.len() == RESERVOIRS
+                && self.step_fills_pct.iter().all(|r| r.len() == steps),
+            "beneath receipt reservoir dimensions differ from specification",
+        )?;
+        ensure(
+            self.amplitude.is_finite()
+                && (0.0..=1.0).contains(&self.amplitude)
+                && self.strength.is_finite()
+                && self.strength >= 0.0
+                && self.strength <= setting.reservoirs.max_strength + 1e-12,
+            "beneath receipt strength or amplitude exceeds bounds",
+        )?;
+        ensure(
+            !self.applied || (setting.source.applies_push() && self.strength > 0.0),
+            "beneath receipt cannot mark an unapplied or empty push as applied",
+        )?;
+        ensure(
+            valid_hex64(&self.push_direction_sha256) && valid_hex64(&self.input_sha256),
+            "beneath receipt hashes must be 64-character lowercase hex SHA-256",
+        )
+    }
+}
+
+/// Execute one turn on `bridge`: if `turn >= 3`, absorb `prior_directions[turn - 3]`; compose
+/// the push for `turn`; then advance `steps_per_turn` with `input.trace`, returning the
+/// composed push and a verified receipt.
+pub fn step_turn(
+    bridge: &mut Bridge,
+    setting: &BeneathSetting,
+    prior_directions: &[Vec<f64>],
+    input: &BeneathTurnInput,
+) -> Result<(Composed, BeneathTurnReceipt)> {
+    input.validate(bridge.state.width)?;
+    let turn = input.turn;
+    ensure(
+        prior_directions.len() + 1 == turn as usize,
+        "beneath prior_directions length must equal turn - 1",
+    )?;
+    if turn >= 3 {
+        bridge.absorb(turn - 2, &prior_directions[(turn - 3) as usize])?;
+    }
+    let composed = bridge.compose();
+    let applied = setting.source.applies_push() && !composed.direction.is_empty() && composed.strength > 0.0;
+    let push_direction_sha256 = json_sha256(&composed.direction);
+    let step_fills_pct = bridge.advance(input.trace.as_deref())?;
+    let receipt = BeneathTurnReceipt {
+        turn,
+        applied,
+        active_vessels: composed.active_vessels,
+        amplitude: composed.amplitude,
+        strength: composed.strength,
+        fills_at_compose: composed.fills_pct.clone(),
+        weights: composed.weights.clone(),
+        sources: composed.sources.clone(),
+        step_fills_pct,
+        push_direction_sha256,
+        input_sha256: input.sha256(),
+    };
+    receipt.validate(setting)?;
+    Ok((composed, receipt))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SidePayloadRef<'a> {
+    setting: &'a BeneathSetting,
+    state: &'a BeneathState,
+    inputs: &'a [BeneathTurnInput],
+    receipts: &'a [BeneathTurnReceipt],
+}
+
+/// Side-file checkpoint holding the bridge's `6×64×64` covariances, `6×width` vessels, and
+/// saved entry directions; `SustainedContinuation` stores `sha256` (`beneath_side_sha256`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BeneathSideCheckpoint {
+    pub format: String,
+    pub setting: BeneathSetting,
+    pub state: BeneathState,
+    pub inputs: Vec<BeneathTurnInput>,
+    pub receipts: Vec<BeneathTurnReceipt>,
+    pub sha256: String,
+}
+
+impl BeneathSideCheckpoint {
+    pub fn new(
+        setting: BeneathSetting,
+        state: BeneathState,
+        inputs: Vec<BeneathTurnInput>,
+        receipts: Vec<BeneathTurnReceipt>,
+    ) -> Result<Self> {
+        let sha256 = json_sha256(&SidePayloadRef {
+            setting: &setting,
+            state: &state,
+            inputs: &inputs,
+            receipts: &receipts,
+        });
+        let side = Self {
+            format: SIDE_FORMAT.into(),
+            setting,
+            state,
+            inputs,
+            receipts,
+            sha256,
+        };
+        side.validate()?;
+        Ok(side)
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        ensure(self.format == SIDE_FORMAT, "Unsupported beneath side checkpoint format")?;
+        self.setting.validate()?;
+        let _ = Bridge::resume(self.setting.reservoirs.clone(), self.state.clone())?;
+        ensure(
+            self.inputs.len() == self.receipts.len(),
+            "beneath side checkpoint inputs and receipts counts differ",
+        )?;
+        for (i, (inp, rec)) in self.inputs.iter().zip(&self.receipts).enumerate() {
+            let expected_turn = (i + 1) as u32;
+            ensure(
+                inp.turn == expected_turn && rec.turn == expected_turn,
+                "beneath side checkpoint turns must be contiguous starting at 1",
+            )?;
+            inp.validate(self.state.width)?;
+            rec.validate(&self.setting)?;
+            ensure(
+                inp.sha256() == rec.input_sha256,
+                "beneath receipt inputSha256 differs from saved turn input",
+            )?;
+        }
+        let actual = json_sha256(&SidePayloadRef {
+            setting: &self.setting,
+            state: &self.state,
+            inputs: &self.inputs,
+            receipts: &self.receipts,
+        });
+        ensure(
+            valid_hex64(&self.sha256) && actual == self.sha256,
+            "beneath side checkpoint SHA-256 mismatch",
+        )
+    }
+
+    /// Recompute every turn's push, receipt, and final bridge state from `starts` and the
+    /// saved directions/traces, failing closed if anything differs.
+    pub fn verify_replay(&self, starts: &[Start]) -> Result<()> {
+        self.validate()?;
+        let mut bridge = Bridge::new(self.setting.reservoirs.clone(), self.state.width, starts)?;
+        let mut dirs: Vec<Vec<f64>> = Vec::with_capacity(self.inputs.len());
+        for (inp, expected) in self.inputs.iter().zip(&self.receipts) {
+            let (_composed, actual) = step_turn(&mut bridge, &self.setting, &dirs, inp)?;
+            ensure(
+                actual == *expected,
+                "beneath replay recomputed a different push or turn receipt",
+            )?;
+            dirs.push(unit(&inp.direction));
+        }
+        ensure(
+            bridge.state == self.state,
+            "beneath replay final bridge state differs from side checkpoint",
         )
     }
 }
@@ -1036,5 +1340,69 @@ mod tests {
     fn rounding_matches_python_halves_to_even() {
         assert_eq!(2.5f64.round_ties_even(), 2.0);
         assert_eq!(3.5f64.round_ties_even(), 4.0);
+    }
+
+    #[test]
+    fn side_checkpoint_replays_every_push_and_rejects_tampering() {
+        let starts = set_starts(42_000);
+        let setting = BeneathSetting {
+            reservoirs: quick(),
+            source: BeneathSource::Own,
+            push_layer: 25,
+            read_layer: 34,
+        };
+        setting.validate().unwrap();
+        let bad_layers = BeneathSetting {
+            push_layer: 34,
+            read_layer: 25,
+            ..setting.clone()
+        };
+        assert!(bad_layers.validate().is_err());
+        let bad_source = BeneathSetting {
+            source: BeneathSource::Session {
+                session_id: "../bad".into(),
+            },
+            ..setting.clone()
+        };
+        assert!(bad_source.validate().is_err());
+
+        let mut bridge = Bridge::new(setting.reservoirs.clone(), 4, &starts).unwrap();
+        let mut dirs = Vec::new();
+        let mut inputs = Vec::new();
+        let mut receipts = Vec::new();
+        for turn in 1..=5u32 {
+            let inp = BeneathTurnInput {
+                turn,
+                direction: vec![turn as f64, -0.5, 0.25 * turn as f64, 1.0],
+                trace: Some(vec![0.05 * turn as f64; SENSORY_DIM * 4]),
+            };
+            let (_composed, rec) = step_turn(&mut bridge, &setting, &dirs, &inp).unwrap();
+            if turn <= 2 {
+                assert!(!rec.applied && rec.strength == 0.0);
+            } else {
+                assert!(rec.applied && rec.strength > 0.0);
+            }
+            dirs.push(unit(&inp.direction));
+            inputs.push(inp);
+            receipts.push(rec);
+        }
+
+        let side =
+            BeneathSideCheckpoint::new(setting.clone(), bridge.state.clone(), inputs, receipts)
+                .unwrap();
+        side.verify_replay(&starts).unwrap();
+
+        // Tampering with a push direction hash, strength, or state is refused even after rehashing.
+        let mut tampered = side.clone();
+        tampered.receipts[3].strength *= 0.9;
+        assert!(tampered.validate().is_err());
+        let rehashed = BeneathSideCheckpoint::new(
+            tampered.setting,
+            tampered.state,
+            tampered.inputs,
+            tampered.receipts,
+        )
+        .unwrap();
+        assert!(rehashed.verify_replay(&starts).is_err());
     }
 }
