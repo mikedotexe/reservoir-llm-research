@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-beneath-writer-status"
+description = "Enables the beneath_writer_status command without any pre-configured scope."
+commands.allow = ["beneath_writer_status"]
+
+[[permission]]
+identifier = "deny-beneath-writer-status"
+description = "Denies the beneath_writer_status command without any pre-configured scope."
+commands.deny = ["beneath_writer_status"]

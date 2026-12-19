@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cancel-sustained-note"
+description = "Enables the cancel_sustained_note command without any pre-configured scope."
+commands.allow = ["cancel_sustained_note"]
+
+[[permission]]
+identifier = "deny-cancel-sustained-note"
+description = "Denies the cancel_sustained_note command without any pre-configured scope."
+commands.deny = ["cancel_sustained_note"]

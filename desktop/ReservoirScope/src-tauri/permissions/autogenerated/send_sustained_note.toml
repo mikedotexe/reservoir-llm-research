@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-send-sustained-note"
+description = "Enables the send_sustained_note command without any pre-configured scope."
+commands.allow = ["send_sustained_note"]
+
+[[permission]]
+identifier = "deny-send-sustained-note"
+description = "Denies the send_sustained_note command without any pre-configured scope."
+commands.deny = ["send_sustained_note"]

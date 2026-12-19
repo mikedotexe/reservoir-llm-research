@@ -2639,6 +2639,10 @@ fn configuration_publication_failure_and_ambiguous_success_reconcile_once() {
 
 #[test]
 fn send_note_queues_during_generation_dispatches_next_step_and_verifies() {
+    assert!(include_str!("../build.rs").contains("\"send_sustained_note\""));
+    assert!(include_str!("../build.rs").contains("\"cancel_sustained_note\""));
+    assert!(include_str!("../capabilities/main.json").contains("allow-send-sustained-note"));
+    assert!(include_str!("../capabilities/main.json").contains("allow-cancel-sustained-note"));
     use reservoir_core::sustained::{SustainedMemoryPolicy, SustainedPromptVersion};
     let d = tempfile::tempdir().unwrap();
     let s = SustainedState::new(d.path().join("store"));
