@@ -977,6 +977,9 @@ impl SustainedState {
         if a.manifest.phase == "budgetReached" {
             return Ok(self.update(&g, request_id));
         }
+        // A completed API pause leaves a boundary hold in addition to the
+        // ordinary pause flag. Release it only after a validated restart.
+        self.cancel_boundary_pause();
         self.launch(a);
         let update = self.update(&g, request_id);
         drop(g);
@@ -1051,6 +1054,9 @@ impl SustainedState {
             entry_id: None,
         });
         if !a.worker_active {
+            // Dispatch one reply without setting run_requested. Never
+            // interrupt a boundary drain on an already active worker.
+            self.cancel_boundary_pause();
             self.shared.pause.store(false, Ordering::SeqCst);
             self.shared.cancel.store(false, Ordering::SeqCst);
             self.shared.interrupted.store(false, Ordering::SeqCst);

@@ -69,6 +69,87 @@ fn entries_with_timeout(s: &ResearchService, run: &str, n: u64, seconds: u64) {
     }
 }
 
+fn paused_primary(s: &ResearchService) -> Manifest {
+    let run = create(s);
+    let route = format!("/v1/runs/{run}/actions");
+    call(s, "POST", &format!("{route}/start"), json!({}));
+    entries(s, &run, 1);
+    call(s, "POST", &format!("{route}/pause"), json!({}));
+    let m = s.0.primary.stored_manifest().unwrap();
+    assert_eq!(m.phase, "paused");
+    assert_eq!(m.session_id, run);
+    m
+}
+
+#[test]
+fn desktop_play_after_api_pause_advances_the_same_journal() {
+    let (_dir, s) = setup();
+    let m = paused_primary(&s);
+    let run = &m.session_id;
+    // A "running" acknowledgement alone isn't sufficient. A stale boundary
+    // request would put the worker straight back to sleep on its first pass.
+    s.start_primary("play".into(), run, &m.generation).unwrap();
+    assert!(!s.control(run).resume_suppressed.load(Ordering::SeqCst));
+    entries(&s, run, m.journal_count + 1);
+    call(
+        &s,
+        "POST",
+        &format!("/v1/runs/{run}/actions/pause"),
+        json!({}),
+    );
+    let resumed = s.0.primary.stored_manifest().unwrap();
+    assert_eq!(resumed.generation, m.generation);
+    assert_eq!(resumed.phase, "paused");
+    assert!(resumed.step > m.step);
+}
+
+#[test]
+fn desktop_note_after_api_pause_answers_once_and_stays_paused() {
+    let (_dir, s) = setup();
+    let m = paused_primary(&s);
+    let run = &m.session_id;
+    s.send_primary_note("note".into(), run, &m.generation, "Hello".into(), false)
+        .unwrap();
+    entries(&s, run, m.journal_count + 1);
+    // A paused reply can have saved feedback waiting for Play. Wait for
+    // the worker to settle, without requiring application of that feedback.
+    let until = Instant::now() + Duration::from_secs(20);
+    let result = loop {
+        let u = s.0.primary.get("read".into(), None).unwrap();
+        let u = u.summary.unwrap();
+        if u.can_start {
+            break u;
+        }
+        assert!(Instant::now() < until, "a single note did not settle");
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    assert_eq!(result.phase, "paused");
+    assert_eq!(result.journal_count, m.journal_count + 1);
+    assert_eq!(result.custom_note.unwrap().status, "answered");
+    assert!(s.control(run).resume_suppressed.load(Ordering::SeqCst));
+}
+
+#[test]
+fn rejected_desktop_actions_leave_an_api_pause_intact() {
+    let (_dir, s) = setup();
+    let m = paused_primary(&s);
+    let run = &m.session_id;
+    let control = s.control(run);
+    let epoch = control.epoch.load(Ordering::SeqCst);
+    let stale = s.start_primary("play".into(), run, "old").err().unwrap();
+    assert_eq!(stale.category, "stale");
+
+    // Simulate a settings operation between requesting a drain and applying it.
+    s.0.pending.lock().unwrap().insert(run.clone(), id("op"));
+    let play = s.start_primary("play".into(), run, &m.generation);
+    assert_eq!(play.err().unwrap().category, "conflict");
+    let note = s.send_primary_note("note".into(), run, &m.generation, "Hello".into(), false);
+    assert_eq!(note.err().unwrap().category, "conflict");
+    assert_eq!(control.epoch.load(Ordering::SeqCst), epoch);
+    assert!(control.resume_suppressed.load(Ordering::SeqCst));
+    assert_eq!(s.0.primary.stored_manifest().unwrap().revision, m.revision);
+}
+
 #[test]
 fn pause_overrides_stale_scheduled_resume_and_prompt_admission() {
     let (_dir, s) = setup();

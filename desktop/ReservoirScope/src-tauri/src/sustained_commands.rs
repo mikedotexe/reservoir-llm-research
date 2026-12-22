@@ -2,6 +2,7 @@
 use crate::{
     files::AppError,
     model_transport::BeneathStatus,
+    research_service::ResearchService,
     sustained::{
         JournalDetail, JournalPage, SustainedConfig, SustainedRunLimits, SustainedState,
         SustainedUpdate,
@@ -93,17 +94,14 @@ pub async fn get_sustained(
 }
 #[tauri::command]
 pub async fn start_sustained(
-    app: tauri::AppHandle,
-    state: tauri::State<'_, SustainedState>,
+    state: tauri::State<'_, ResearchService>,
     request_id: String,
     session_id: String,
     generation: String,
 ) -> Result<SustainedUpdate, AppError> {
     let s = state.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
-        crate::execution_admission::start_sustained(&app, || {
-            s.start(request_id, &session_id, &generation)
-        })
+        s.start_primary(request_id, &session_id, &generation)
     })
     .await
     .map_err(worker)?
@@ -134,8 +132,7 @@ pub async fn stop_sustained(
 }
 #[tauri::command]
 pub async fn send_sustained_note(
-    app: tauri::AppHandle,
-    state: tauri::State<'_, SustainedState>,
+    state: tauri::State<'_, ResearchService>,
     request_id: String,
     session_id: String,
     generation: String,
@@ -144,15 +141,13 @@ pub async fn send_sustained_note(
 ) -> Result<SustainedUpdate, AppError> {
     let s = state.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
-        crate::execution_admission::start_sustained(&app, || {
-            s.send_note(
-                request_id,
-                &session_id,
-                &generation,
-                prompt,
-                include_context.unwrap_or(true),
-            )
-        })
+        s.send_primary_note(
+            request_id,
+            &session_id,
+            &generation,
+            prompt,
+            include_context.unwrap_or(true),
+        )
     })
     .await
     .map_err(worker)?

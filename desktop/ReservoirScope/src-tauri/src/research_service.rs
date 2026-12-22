@@ -5,7 +5,7 @@ mod validation;
 use crate::{
     files::{self, AppError},
     provider_scheduler::ProviderScheduler,
-    sustained::{SustainedConfig, SustainedState},
+    sustained::{SustainedConfig, SustainedState, SustainedUpdate},
     sustained_store::{JournalIndex, Manifest, SustainedStore},
 };
 use rusqlite::{params, Connection, OptionalExtension};
@@ -898,6 +898,62 @@ impl ResearchService {
             _ => Err(error("not-found", "Unknown mutation route")),
         }
     }
+    // The desktop must use the same per-run gate as HTTP, but can only act
+    // on the current primary. Never restore an old run for a stale UI event.
+    pub fn start_primary(
+        &self,
+        request_id: String,
+        run: &str,
+        generation: &str,
+    ) -> Result<SustainedUpdate, AppError> {
+        let control = self.control(run);
+        let _gate = control.gate.lock().map_err(internal)?;
+        self.play(&control, &self.0.primary, request_id, run, generation)
+    }
+    pub fn send_primary_note(
+        &self,
+        request_id: String,
+        run: &str,
+        generation: &str,
+        prompt: String,
+        include_context: bool,
+    ) -> Result<SustainedUpdate, AppError> {
+        let control = self.control(run);
+        let _gate = control.gate.lock().map_err(internal)?;
+        self.admit_manual(run, || {
+            self.0
+                .primary
+                .send_note(request_id, run, generation, prompt, include_context)
+        })
+    }
+    fn admit_manual<T>(
+        &self,
+        run: &str,
+        action: impl FnOnce() -> Result<T, AppError>,
+    ) -> Result<T, AppError> {
+        if self.0.pending.lock().map_err(internal)?.contains_key(run) {
+            return Err(error("conflict", "A configuration transition is pending"));
+        }
+        self.admit(|| {
+            if self.0.closing.load(Ordering::SeqCst) {
+                return Err(error("closing", "App is settling its runs"));
+            }
+            action()
+        })
+    }
+    fn play(
+        &self,
+        control: &Control,
+        s: &SustainedState,
+        request_id: String,
+        run: &str,
+        generation: &str,
+    ) -> Result<SustainedUpdate, AppError> {
+        let update = self.admit_manual(run, || s.start(request_id, run, generation))?;
+        control.epoch.fetch_add(1, Ordering::SeqCst);
+        control.resume_suppressed.store(false, Ordering::SeqCst);
+        Ok(update)
+    }
     fn action(&self, op: &Operation, run: &str, action: &str) -> Result<Value, AppError> {
         let control = self.control(run);
         let gate = control.gate.lock().map_err(internal)?;
@@ -910,13 +966,7 @@ impl ResearchService {
         }
         let out = match action {
             "start" | "resume" => {
-                if self.0.pending.lock().map_err(internal)?.contains_key(run) {
-                    return Err(error("conflict", "A configuration transition is pending"));
-                }
-                control.epoch.fetch_add(1, Ordering::SeqCst);
-                control.resume_suppressed.store(false, Ordering::SeqCst);
-                s.cancel_boundary_pause();
-                self.admit(|| value(s.start(op.id.clone(), run, &m.generation)?))
+                value(self.play(&control, &s, op.id.clone(), run, &m.generation)?)
             }
             "pause" => {
                 if m.phase == "stopped" {
