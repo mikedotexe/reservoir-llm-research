@@ -371,6 +371,8 @@ pub struct BundleReport {
     pub journal_count: u64,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub empty_stop_turns: Vec<u64>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub quiet_window_turns: Vec<u64>,
     pub size_bytes: u64,
     pub verification: String,
     pub diagnostics: Vec<String>,
@@ -1270,6 +1272,7 @@ fn verify(path: &Path) -> Result<Verified, AppError> {
     let mut schedule_origin = 0;
     let mut journal_count = 0;
     let mut empty_stop_turns = Vec::new();
+    let mut quiet_window_turns = Vec::new();
     let mut received_response_total = 0;
     let mut received_responses = VecDeque::new();
     for n in 1..=manifest.segment_count {
@@ -1286,12 +1289,12 @@ fn verify(path: &Path) -> Result<Verified, AppError> {
             ));
         }
         let evidence = link.segment.journal_evidence().map_err(ce)?;
-        if let Some(turn) = crate::sustained::recorded_empty_stop(
+        crate::sustained::record_silence(
             &link.segment.initial_checkpoint,
             &link.segment.events,
-        ) {
-            empty_stop_turns.push(turn);
-        }
+            &mut empty_stop_turns,
+            &mut quiet_window_turns,
+        );
         // The existing verified-chain traversal already owns these typed events.
         // Retain the newest bounded metadata rows and bounded text previews.
         // Full response bytes remain in the immutable event/checkpoint evidence.
@@ -1580,6 +1583,7 @@ fn verify(path: &Path) -> Result<Verified, AppError> {
         step: manifest.step,
         journal_count,
         empty_stop_turns,
+        quiet_window_turns,
         size_bytes,
         verification: "Exact genesis and contiguous event/numerical replay; journal/save/application consistency. This does not authenticate provider execution or physical power-loss durability.".into(),
         diagnostics,

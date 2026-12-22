@@ -616,7 +616,7 @@ fn one_invitation_requires_status_capability_and_matching_reset_receipt() {
         "engine": "torus3d", "turns": 3, "served_name": "owned-fixture:exact",
         "model_only_start": true, "model_only_flow": 1, "writing_turn": null
     });
-    use ContinuousInvitation::{Learned, OpenPage, Yours};
+    use ContinuousInvitation::{Learned, OpenPage, Prime, Yours};
     for (kind, one, page) in [
         (Yours, None, None),
         (OpenPage, None, Some(json!(1))),
@@ -657,6 +657,8 @@ fn one_invitation_requires_status_capability_and_matching_reset_receipt() {
         (Learned, Some(1), Some(1), Some(json!("1")), false),
         (Learned, Some(1), Some(1), Some(json!(2)), false),
         (Learned, Some(1), Some(1), Some(json!(1)), true),
+        (Prime, Some(1), Some(1), Some(json!(1)), true),
+        (Prime, Some(1), Some(1), None, false),
     ] {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let config = configuration(format!("http://{}", listener.local_addr().unwrap()));
@@ -666,6 +668,7 @@ fn one_invitation_requires_status_capability_and_matching_reset_receipt() {
             status["engine"] = json!("chronotope3d");
             status["open_page"] = json!(1);
             status["learned_memory"] = json!(1);
+            status["prime_mover"] = json!(1);
         }
         let worker = thread::spawn(move || {
             let (mut stream, _) = listener.accept().unwrap();
@@ -684,8 +687,11 @@ fn one_invitation_requires_status_capability_and_matching_reset_receipt() {
             if kind != Yours {
                 expected["open_page"] = json!(1);
             }
-            if kind == Learned {
+            if matches!(kind, Learned | Prime) {
                 expected["learned_memory"] = json!(1);
+            }
+            if kind == Prime {
+                expected["prime_mover"] = json!(1);
             }
             assert_eq!(body, expected);
             let mut receipt = json!({"idle_reset": true, "model_only_flow": 1});
@@ -697,6 +703,9 @@ fn one_invitation_requires_status_capability_and_matching_reset_receipt() {
             }
             if let Some(value) = learned {
                 receipt["learned_memory"] = value;
+            }
+            if kind == Prime {
+                receipt["prime_mover"] = json!(1);
             }
             respond(&mut stream, 200, receipt.to_string().as_bytes());
         });
@@ -729,6 +738,93 @@ fn learned_memory_requires_its_own_capability_before_any_reset() {
         let result = checked_idle_reset(&configuration(url), Some(ContinuousInvitation::Learned));
         assert_eq!(result.unwrap_err().category, "writer-status");
         worker.join().unwrap();
+    }
+}
+
+#[test]
+fn prime_rejects_a_learned_only_writer_before_reset_and_on_receipt() {
+    let status = json!({
+        "engine":"chronotope3d", "turns":0, "served_name":"owned-fixture:exact",
+        "model_only_start":true, "model_only_flow":1, "writing_turn": null,
+        "one_invitation":1, "open_page":1, "learned_memory":1
+    });
+    let (url, worker) = server(move |stream, request| {
+        assert!(request.starts_with("GET /beneath/status HTTP/1.1"));
+        respond(stream, 200, status.to_string().as_bytes());
+    });
+    let result = checked_idle_reset(&configuration(url), Some(ContinuousInvitation::Prime));
+    worker.join().unwrap();
+    assert_eq!(result.unwrap_err().category, "writer-status");
+
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    let config = configuration(format!("http://{}", listener.local_addr().unwrap()));
+    let worker = thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        assert!(accept_request(&mut stream).starts_with("GET /beneath/status HTTP/1.1"));
+        respond(&mut stream, 200, br#"{"engine":"chronotope3d","turns":0,"served_name":"owned-fixture:exact","model_only_start":true,"model_only_flow":1,"writing_turn":null,"one_invitation":1,"open_page":1,"learned_memory":1,"prime_mover":1}"#);
+        drop(stream);
+        let (mut stream, _) = listener.accept().unwrap();
+        assert!(accept_request(&mut stream).starts_with("POST /beneath/config HTTP/1.1"));
+        respond(&mut stream, 200, br#"{"idle_reset":true,"model_only_flow":1,"one_invitation":1,"open_page":1,"learned_memory":1}"#);
+    });
+    let result = checked_idle_reset(&config, Some(ContinuousInvitation::Prime));
+    worker.join().unwrap();
+    assert_eq!(result.unwrap_err().category, "writer-reset");
+}
+
+#[test]
+fn prime_requires_an_event_receipt_consistent_with_the_requested_turn() {
+    use ContinuousInvitation::{Learned, Prime};
+    for (kind, prompt, human_note, stop, mode, event, valid) in [
+        (Prime, "opening", false, "stop", 1, 1, true),
+        (Prime, "", false, "stop", 1, 2, true),
+        (Prime, "", false, "scope_turn_limit", 1, 3, true),
+        (Prime, "note", true, "stop", 1, 4, true),
+        (Prime, "", false, QUIET_WINDOW, 1, 0, true),
+        (Prime, "", false, EMPTY_STOP, 1, 2, true),
+        (Prime, "", false, "stop", 0, 2, false),
+        (Prime, "", false, "stop", 1, 0, false),
+        (Prime, "", false, QUIET_WINDOW, 1, 2, false),
+        (Prime, "opening", false, QUIET_WINDOW, 1, 0, false),
+        (Prime, "note", true, QUIET_WINDOW, 1, 0, false),
+        (Prime, "", false, "stop", 1, 4, false),
+        (Prime, "", false, "stop", 1, 99, false),
+        (Learned, "", false, "stop", 1, 2, false),
+    ] {
+        let (url, worker) = server(move |stream, _| {
+            let mut reply = envelope();
+            reply["learned_memory"] = json!(1);
+            reply["prime_mover"] = json!(mode);
+            reply["prime_event"] = json!(event);
+            reply["done_reason"] = json!(stop);
+            if matches!(stop, QUIET_WINDOW | EMPTY_STOP) {
+                reply["message"]["content"] = json!("");
+                reply["eval_count"] = json!(0);
+                reply["prompt_eval_count"] = json!(0);
+            }
+            respond(stream, 200, reply.to_string().as_bytes());
+        });
+        let result = generate_sustained(
+            &configuration(url),
+            prompt,
+            &AtomicBool::new(false),
+            1024,
+            60,
+            Sampling {
+                invitation: Some(InvitationTurn {
+                    kind,
+                    session: "test".into(),
+                    attempt_id: 1,
+                    human_note,
+                }),
+                ..Sampling::GREEDY
+            },
+        );
+        worker.join().unwrap();
+        assert_eq!(
+            result.err().map(|e| e.category),
+            (!valid).then_some("writer-mode")
+        );
     }
 }
 
@@ -1306,7 +1402,7 @@ fn one_invitation_marks_the_session_and_human_notes_outside_the_messages() {
     let mut config = configuration("http://127.0.0.1:11435".into());
     config.response_format = None;
     use reservoir_core::sustained::{OPEN_TIME_PAGE_V1, OPEN_TIME_YOURS_V1};
-    use ContinuousInvitation::{Learned, OpenPage, Yours};
+    use ContinuousInvitation::{Learned, OpenPage, Prime, Yours};
     for (kind, prompt, human_note) in [
         (Yours, OPEN_TIME_YOURS_V1, false),
         (Yours, "", false),
@@ -1317,6 +1413,9 @@ fn one_invitation_marks_the_session_and_human_notes_outside_the_messages() {
         (Learned, OPEN_TIME_PAGE_V1, false),
         (Learned, "", false),
         (Learned, OPEN_TIME_PAGE_V1, true),
+        (Prime, OPEN_TIME_PAGE_V1, false),
+        (Prime, "", false),
+        (Prime, OPEN_TIME_PAGE_V1, true),
     ] {
         let sampling = Sampling {
             invitation: Some(InvitationTurn {
@@ -1334,6 +1433,7 @@ fn one_invitation_marks_the_session_and_human_notes_outside_the_messages() {
             "one_invitation",
             "open_page",
             "learned_memory",
+            "prime_mover",
             "invitation_session",
             "human_note",
         ] {
@@ -1343,9 +1443,12 @@ fn one_invitation_marks_the_session_and_human_notes_outside_the_messages() {
         if kind != Yours {
             plain["open_page"] = json!(1);
         }
-        if kind == Learned {
+        if matches!(kind, Learned | Prime) {
             plain["learned_memory"] = json!(1);
             plain["learned_attempt"] = json!(17);
+        }
+        if kind == Prime {
+            plain["prime_mover"] = json!(1);
         }
         plain["invitation_session"] = json!("scope-123");
         if human_note {

@@ -27,6 +27,8 @@ pub const GENERATION_TIMEOUT: Duration = Duration::from_secs(60);
 /// The continuous Metal writer sampled a stop before any output. Only the
 /// continuous host paths can accept this as a turn without a journal.
 pub const EMPTY_STOP: &str = "scope_empty_stop";
+/// An idle reservoir window ended without any model evaluation.
+pub const QUIET_WINDOW: &str = "scope_quiet_window";
 
 #[derive(Clone, Debug)]
 pub struct TransportError {
@@ -370,27 +372,54 @@ pub struct InvitationTurn {
 
 fn mark_invitation(body: &mut serde_json::Value, kind: ContinuousInvitation) {
     body["one_invitation"] = json!(1);
-    if matches!(
-        kind,
-        ContinuousInvitation::OpenPage | ContinuousInvitation::Learned
-    ) {
+    if kind == ContinuousInvitation::OpenPage || kind.uses_learned_memory() {
         body["open_page"] = json!(1);
     }
-    if kind == ContinuousInvitation::Learned {
+    if kind.uses_learned_memory() {
         body["learned_memory"] = json!(1);
+    }
+    if kind == ContinuousInvitation::Prime {
+        body["prime_mover"] = json!(1);
     }
 }
 
 /// Learned memory and Open page have identical text. Require a writer receipt
 /// for each learned turn, even a silent turn or a continuation after a cap.
 /// Other invitation modes must not pick up the learned read implicitly.
-fn verify_invitation_mode(bytes: &[u8], kind: ContinuousInvitation) -> Result<()> {
+fn verify_invitation_mode(
+    bytes: &[u8],
+    kind: ContinuousInvitation,
+    human_note: bool,
+    prompt: &str,
+    response: &LanguageResponse,
+) -> Result<()> {
     #[derive(Deserialize)]
     struct Receipt {
         learned_memory: Option<u8>,
+        prime_mover: Option<u8>,
+        prime_event: Option<u8>,
     }
-    let expected = (kind == ContinuousInvitation::Learned).then_some(1);
-    if !matches!(serde_json::from_slice(bytes), Ok(Receipt { learned_memory }) if learned_memory == expected)
+    let prime = kind == ContinuousInvitation::Prime;
+    let quiet = response.stop_reason.as_deref() == Some(QUIET_WINDOW);
+    // Only an automatic request after the invitation can advance the
+    // reservoir without calling the model. A capped reply continues with 3.
+    let valid_event = |event: Option<u8>| {
+        if !prime {
+            event.is_none() && !quiet
+        } else if quiet {
+            event == Some(0) && !human_note && prompt.is_empty()
+        } else if human_note {
+            event == Some(4)
+        } else if !prompt.is_empty() {
+            event == Some(1)
+        } else {
+            matches!(event, Some(2 | 3))
+        }
+    };
+    if !matches!(serde_json::from_slice(bytes), Ok(Receipt { learned_memory, prime_mover, prime_event })
+        if learned_memory == kind.uses_learned_memory().then_some(1)
+            && prime_mover == prime.then_some(1)
+            && valid_event(prime_event))
     {
         return Err(error(
             "writer-mode",
@@ -450,7 +479,7 @@ fn generation_body(
     if let Some(invitation) = sampling.invitation {
         mark_invitation(&mut body, invitation.kind);
         body["invitation_session"] = json!(invitation.session);
-        if invitation.kind == ContinuousInvitation::Learned {
+        if invitation.kind.uses_learned_memory() {
             body["learned_attempt"] = json!(invitation.attempt_id);
         }
         if invitation.human_note {
@@ -667,7 +696,7 @@ pub fn generate_sustained(
     )?;
     // Preserve the original body for exact validation at settlement. In
     // particular a malformed reserved response must not become normal prose.
-    if resp.stop_reason.as_deref() != Some(EMPTY_STOP) {
+    if !matches!(resp.stop_reason.as_deref(), Some(EMPTY_STOP | QUIET_WINDOW)) {
         resp.text = sanitize_for_retained_codec(resp.text);
     }
     Ok(resp)
@@ -702,7 +731,10 @@ fn generate_with_limits(
             "The prepared prompt exceeds the bounded local request size.",
         ));
     }
-    let invitation = sampling.invitation.as_ref().map(|turn| turn.kind);
+    let invitation = sampling
+        .invitation
+        .as_ref()
+        .map(|turn| (turn.kind, turn.human_note));
     bounded(cancel, timeout, async {
         let bytes = request(
             configuration,
@@ -720,8 +752,8 @@ fn generate_with_limits(
             configuration.model.as_deref().unwrap(),
             output_tokens,
         )?;
-        if let Some(kind) = invitation {
-            verify_invitation_mode(&bytes, kind)?;
+        if let Some((kind, human_note)) = invitation {
+            verify_invitation_mode(&bytes, kind, human_note, prompt, &response)?;
         }
         Ok(response)
     })
@@ -926,7 +958,8 @@ fn checked_idle_reset(
     configuration: &LanguageConfiguration,
     invitation: Option<ContinuousInvitation>,
 ) -> Result<()> {
-    let learned = invitation == Some(ContinuousInvitation::Learned);
+    let prime = invitation == Some(ContinuousInvitation::Prime);
+    let learned = invitation.is_some_and(ContinuousInvitation::uses_learned_memory);
     let page = invitation == Some(ContinuousInvitation::OpenPage) || learned;
     let endpoint = configuration.endpoint.as_deref().unwrap_or_default();
     let cancel = AtomicBool::new(false);
@@ -937,6 +970,7 @@ fn checked_idle_reset(
             && (invitation.is_none() || s["one_invitation"].as_u64() == Some(1))
             && (!page || s["open_page"].as_u64() == Some(1))
             && (!learned || (s["engine"] == "chronotope3d" && s["learned_memory"].as_u64() == Some(1)))
+            && (!prime || s["prime_mover"].as_u64() == Some(1))
             && matches!(s["engine"].as_str(), Some("chronotope3d" | "torus3d"))
             && s["served_name"].as_str() == configuration.model.as_deref()
             && s.get("writing_turn").is_some_and(serde_json::Value::is_null));
@@ -972,6 +1006,7 @@ fn checked_idle_reset(
         one_invitation: Option<u8>,
         open_page: Option<u8>,
         learned_memory: Option<u8>,
+        prime_mover: Option<u8>,
     }
     if !matches!(
         serde_json::from_slice(&bytes),
@@ -980,10 +1015,12 @@ fn checked_idle_reset(
             model_only_flow: 1,
             one_invitation: claimed,
             open_page,
-            learned_memory
+            learned_memory,
+            prime_mover
         }) if (invitation.is_none() || claimed == Some(1))
             && (!page || open_page == Some(1))
             && learned_memory == learned.then_some(1)
+            && prime_mover == prime.then_some(1)
     ) {
         return Err(error(
             "writer-reset",
