@@ -14,6 +14,22 @@ function totals(before?: number, after?: number) {
   return null;
 }
 
+/** A quiet window has no reply. Only label confirmed writer events on a matching turn. */
+export function primeEventLabel(m?: BeneathMemorySummary): string | null {
+  if (m?.prime_mover !== 1 || m.learned_memory !== 1) return null;
+  if (m.prime_event === 2) {
+    return count(m.prime_ticks) && m.prime_ticks > 0 && m.prime_ticks <= 32
+      && count(m.prime_peak) && m.prime_peak > 0 && m.prime_peak <= 96 ? 'Reservoir trigger' : null;
+  }
+  if (m.prime_ticks !== 0) return null;
+  switch (m.prime_event) {
+    case 1: return 'Opening';
+    case 3: return 'Continuation after token limit';
+    case 4: return 'Your note';
+    default: return null;
+  }
+}
+
 /** A matched reply is required by the caller. Never infer an absent reading. */
 export default function WriterMemory({ memory: m }: { memory?: BeneathMemorySummary }) {
   if (!m) return null;
@@ -22,10 +38,20 @@ export default function WriterMemory({ memory: m }: { memory?: BeneathMemorySumm
     if (value) items.push([label, value]);
   }
   const learned = m.learned_memory === 1;
-  if (learned) add('Opening', 'Open page · Learned memory');
+  const event = primeEventLabel(m);
+  if (learned && m.prime_mover === 1) add('Opening', 'Open page · Reservoir-led');
+  else if (learned) add('Opening', 'Open page · Learned memory');
   else if (m.open_page === 1) add('Opening', 'Open page');
   else if (m.one_invitation === 1) add('Opening', 'One invitation');
   else if (m.model_only_start === true) add('Opening', 'Model header only');
+  if (event) {
+    add('Turn started by', event);
+    if (m.prime_event === 2) {
+      add('Ticks to trigger in this window', String(m.prime_ticks));
+      add('Peak active units', m.prime_peak + ' of 96');
+    }
+    if (count(m.prime_pages) && m.prime_pages <= 16) add('Pages eligible for weighting', String(m.prime_pages));
+  }
   if (typeof m.gestures_enabled === 'boolean') add('Inline commands', m.gestures_enabled ? 'Enabled' : 'Off');
   if (typeof m.boundary === 'string' && Object.hasOwn(boundaries, m.boundary)) add('Segment ended', boundaries[m.boundary]);
   if (count(m.gap_ticks)) add('Room ticks between segments', String(m.gap_ticks));

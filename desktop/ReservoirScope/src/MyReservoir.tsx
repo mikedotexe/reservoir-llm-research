@@ -12,12 +12,12 @@ import MyReservoirJournals, { type JournalHighlight } from './MyReservoirJournal
 import MyReservoirRecovery, { friendlyRunName, SavedRuns, savedRunLine, SustainedVerification } from './MyReservoirRecovery';
 import { readBeneathWriterStatus } from './myReservoirApi';
 import { myReservoirController, type MyReservoirController, type MyReservoirState } from './myReservoirController';
-import { DEFAULT_SUSTAINED_CONFIG, isOpeningOnlyPrompt, isContinuousPrompt, effectivePromptVersion, embeddingConfigurationError, isOpenTimePrompt, validBeneath, validDifferenceControls, validFieldControls, validMemoryForm, validMemoryPolicy, validMemoryRecentExclusion, validOpenTimeReadings, validWritingLimits, effectiveMemoryForm, effectiveMemoryPolicy, effectiveMemoryRecentExclusion, type BeneathWriterStatus, type SustainedConfig, type SustainedSummary } from './myReservoirTypes';
+import { DEFAULT_SUSTAINED_CONFIG, RESERVOIR_LED, isOpeningOnlyPrompt, isContinuousPrompt, effectivePromptVersion, embeddingConfigurationError, isOpenTimePrompt, validBeneath, validDifferenceControls, validFieldControls, validMemoryForm, validMemoryPolicy, validMemoryRecentExclusion, validOpenTimeReadings, validWritingLimits, effectiveMemoryForm, effectiveMemoryPolicy, effectiveMemoryRecentExclusion, type BeneathWriterStatus, type SustainedConfig, type SustainedSummary } from './myReservoirTypes';
 import { matchBeneathTurns } from './beneathMatch';
 import { isMetalEndpoint } from './studioSetup';
 import PrecisionPanel from './PrecisionPanel';
 import OpenTimeSetup from './OpenTimeSetup';
-import { isOpeningOnlyNote, openTimeChoicesOf, openTimePromptsOfConfig, openTimeSummary } from './openTime';
+import { isOpeningOnlyNote, openTimeChoicesOf, openTimePromptsOfConfig, openTimeSummary, RESERVOIR_LED_NOTE } from './openTime';
 import Progression, { useProgressionRows } from './Progression';
 import type { ProgressionRow } from './progressionLoader';
 import EntriesStreamPane, { type EntryJumpRequest } from './EntriesStreamPane';
@@ -228,7 +228,8 @@ export function MyReservoirPromptsInUse({ config }: { config: SustainedConfig })
         <h5>{isOpeningOnlyNote(prompts.noteId) ? 'Opening only' : 'Configured note'}</h5>
         {prompts.noteText ? <pre tabIndex={0}>{prompts.noteText}</pre> : <p>No automatic note.</p>}
         {isOpeningOnlyNote(prompts.noteId) && <p>Scope adds no further user text unless you send a note.</p>}
-        {prompts.noteId === 'learned' && <p>After two complete replies, older writing can influence token choices through a temporary learned layer. The last complete reply stays in context while it fits.</p>}
+        {prompts.noteId === 'prime' && <p>{RESERVOIR_LED_NOTE}</p>}
+        {(prompts.noteId === 'learned' || prompts.noteId === 'prime') && <p>After two complete replies, older writing can influence token choices through a temporary learned layer. The last complete reply stays in context while it fits.</p>}
         {summary && (
           <p className="my-reservoir-small">
             {effectiveMemoryForm(config).kind === 'none' ? 'No earlier entry pasted into the request' :
@@ -502,7 +503,7 @@ export default function MyReservoir({
             <strong className="reservoir-run-title">{runTitle}</strong>
             <span className="reservoir-run-pill" data-live={isLiveRunning || undefined}>
               {ended ? 'Finished · ' + s.journalCount + ' entries' : s.pendingLanguage?.state === 'requesting'
-                ? `Writing Turn ${s.pendingLanguage.turnId}…`
+                ? s.config.promptVersion === RESERVOIR_LED ? `Turn ${s.pendingLanguage.turnId} underway…` : `Writing Turn ${s.pendingLanguage.turnId}…`
                 : `${phase(s.phase)} · ${s.journalCount === 1 ? '1 entry' : `${s.journalCount} entries`}`}
             </span>
             <span className="reservoir-run-meta">{modelTag} · {endpointTag}</span>

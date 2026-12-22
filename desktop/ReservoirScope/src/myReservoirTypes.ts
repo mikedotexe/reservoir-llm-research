@@ -7,11 +7,13 @@ export const EMPTY_OPENING = 'reservoir-journal-open-time-empty-v1';
 export const ONE_INVITATION = 'reservoir-journal-open-time-yours-v1';
 export const OPEN_PAGE = 'reservoir-journal-open-time-page-v1';
 export const LEARNED_MEMORY = 'reservoir-journal-open-time-learned-v1';
+export const RESERVOIR_LED = 'reservoir-journal-open-time-prime-v1';
 export const ONE_INVITATION_LIMIT = 1024;
-export const isOpeningOnlyPrompt = (version?: string) => version === ONE_INVITATION || version === OPEN_PAGE || version === LEARNED_MEMORY;
+export const isLearnedPrompt = (version?: string) => version === LEARNED_MEMORY || version === RESERVOIR_LED;
+export const isOpeningOnlyPrompt = (version?: string) => version === ONE_INVITATION || version === OPEN_PAGE || isLearnedPrompt(version);
 export const isContinuousPrompt = (version?: string) => version === EMPTY_OPENING || isOpeningOnlyPrompt(version);
 export const isMetalEndpoint = (url: string) => /^http:\/\/(localhost|127\.0\.0\.1|\[::1\]):11435\/?$/.test(url);
-export type SustainedPromptVersion = typeof EMPTY_OPENING | typeof ONE_INVITATION | typeof OPEN_PAGE | typeof LEARNED_MEMORY | 'reservoir-journal-v1' | 'reservoir-journal-v2' | 'reservoir-journal-v3' | 'reservoir-journal-v4' | 'reservoir-journal-v5' | 'reservoir-journal-v6' | 'reservoir-journal-v7' | 'reservoir-journal-v8' | 'reservoir-journal-actions-v1' | 'reservoir-journal-actions-v2' | 'reservoir-journal-actions-v3'
+export type SustainedPromptVersion = typeof EMPTY_OPENING | typeof ONE_INVITATION | typeof OPEN_PAGE | typeof LEARNED_MEMORY | typeof RESERVOIR_LED | 'reservoir-journal-v1' | 'reservoir-journal-v2' | 'reservoir-journal-v3' | 'reservoir-journal-v4' | 'reservoir-journal-v5' | 'reservoir-journal-v6' | 'reservoir-journal-v7' | 'reservoir-journal-v8' | 'reservoir-journal-actions-v1' | 'reservoir-journal-actions-v2' | 'reservoir-journal-actions-v3'
   | 'reservoir-journal-inert-v1' | 'reservoir-journal-inert-no-memory-v1' | 'reservoir-journal-inert-plain-contract-v1' | 'reservoir-journal-inert-inviting-contract-v1'
   | 'reservoir-journal-inert-open-contract-v1' | 'reservoir-journal-inert-inviting-varied-contract-v1'
   | 'reservoir-journal-inert-effect-v1' | 'reservoir-journal-inert-plain-contract-effect-v1'
@@ -27,7 +29,7 @@ export type SustainedPromptVersion = typeof EMPTY_OPENING | typeof ONE_INVITATIO
   | 'reservoir-journal-open-time-solo-two-v1' | 'reservoir-journal-open-time-solo-contract-two-v1' | 'reservoir-journal-open-time-solo-agenda-two-v1';
 /** Open time (0.55.0 / 0.58.0 / 1.1.0): a short note, what returns under "Earlier you wrote:", and optional system framing (empty, standing contract, or `agenda: cancelled`). The `-two` versions put the reservoir's chosen older entry before the latest one. */
 export const OPEN_TIME_PROMPT_VERSIONS: SustainedPromptVersion[] = [
-  EMPTY_OPENING, ONE_INVITATION, OPEN_PAGE, LEARNED_MEMORY,
+  EMPTY_OPENING, ONE_INVITATION, OPEN_PAGE, LEARNED_MEMORY, RESERVOIR_LED,
   'reservoir-journal-open-time-v1', 'reservoir-journal-open-time-contract-v1', 'reservoir-journal-open-time-away-v1',
   'reservoir-journal-open-time-agenda-v1', 'reservoir-journal-open-time-away-contract-v1', 'reservoir-journal-open-time-away-agenda-v1',
   'reservoir-journal-open-time-cancelled-v1', 'reservoir-journal-open-time-cancelled-contract-v1', 'reservoir-journal-open-time-cancelled-agenda-v1',
@@ -240,6 +242,12 @@ export interface BeneathMemorySummary {
   one_invitation?: number;
   open_page?: number;
   learned_memory?: number;
+  prime_mover?: number;
+  /** 0 quiet, 1 opening, 2 reservoir, 3 continuation, 4 operator note. */
+  prime_event?: number;
+  prime_ticks?: number;
+  prime_peak?: number;
+  prime_pages?: number;
   /** Older pages and associations available before this segment was sampled. */
   learned_pages?: number;
   learned_examples?: number;
@@ -300,6 +308,7 @@ export interface BeneathWriterStatus {
   one_invitation?: number;
   open_page?: number;
   learned_memory?: number;
+  prime_mover?: number;
   session: string | null;
   served_name?: string;
   /** Configured path. Individual turns may run without any intervention. */
@@ -497,6 +506,8 @@ export interface SustainedCustomNote {
 export interface SustainedSummary {
   /** Confirmed zero-token stops recorded in this session. A gap alone is insufficient. */
   emptyStopTurns?: number[];
+  /** Confirmed reservoir windows that closed without a model call. */
+  quietWindowTurns?: number[];
   originalConfig?: SustainedConfig; configurationRevision?: number;
   configurationHistory?: { revision: number; step: number; config: SustainedConfig }[];
   checkIns?: SustainedCheckIns;
@@ -514,7 +525,7 @@ export interface SustainedSummary {
 }
 export interface SustainedUpdate { requestId: string; snapshotSequence: string; summary: SustainedSummary | null; frame: SessionFrame | null; closeRequested: boolean }
 export type SustainedAction = 'start' | 'pause' | 'stop' | 'retrySave' | 'retryProvider' | 'retryEmbedding' | 'skipFeedback';
-export interface SustainedBundleReport { emptyStopTurns?: number[]; format: string; sessionId: string; manifestSha256: string; checkpointSha256: string; segmentCount: number; step: number; journalCount: number; sizeBytes: number; verification: string; diagnostics: string[] }
+export interface SustainedBundleReport { emptyStopTurns?: number[]; quietWindowTurns?: number[]; format: string; sessionId: string; manifestSha256: string; checkpointSha256: string; segmentCount: number; step: number; journalCount: number; sizeBytes: number; verification: string; diagnostics: string[] }
 export interface SustainedExport { requestId: string; sessionId: string; generation: string; revision: string; bundle: SustainedBundleReport | null }
 export interface SustainedManifest { format: string; sessionId: string; generation: string; revision: string; config: SustainedConfig; phase: string; step: number; durableStep: number; elapsedMillis: number; journalCount: number; segmentCount: number; lastSegmentSha256: string | null; checkpointSha256: string; previousCheckpointSha256: string | null; diagnostics: string[] }
 export interface SustainedRecoveryEntry { sessionId: string; generation: string | null; revision: string | null; phase: string | null; step: number | null; durableStep: number | null; journalCount: number | null; diagnostic: string | null }

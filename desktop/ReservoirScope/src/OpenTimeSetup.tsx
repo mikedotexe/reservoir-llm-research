@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
 import { errorText } from './api';
 import { readBeneathWriterStatus, startBeneathWriter } from './myReservoirApi';
-import { isContinuousNote, isOpeningOnlyNote, OPENING_NOTES, OPEN_TIME_ENDPOINT, OPEN_TIME_LOSSES, OPEN_TIME_NOTE_OPTIONS, OPEN_TIME_PRESETS, OPEN_TIME_SYSTEM_OPTIONS, openTimeConditions, openTimeConfig, openTimeError, openTimeInvitationFor, openTimePreview, openTimeSystemOf, openTimeTurnNoteOf, type OpenTimeChoices, type OpenTimePreset, type OpenTimePresetId } from './openTime';
+import { isContinuousNote, isOpeningOnlyNote, OPENING_NOTES, OPEN_TIME_ENDPOINT, OPEN_TIME_LOSSES, OPEN_TIME_NOTE_OPTIONS, OPEN_TIME_PRESETS, OPEN_TIME_SYSTEM_OPTIONS, RESERVOIR_LED_NOTE, openTimeConditions, openTimeConfig, openTimeError, openTimeInvitationFor, openTimePreview, openTimeSystemOf, openTimeTurnNoteOf, type OpenTimeChoices, type OpenTimePreset, type OpenTimePresetId } from './openTime';
 import { isLikelyEmbeddingModel, listInstalledModels, modelLabel, type InstalledModel, type InstalledModelsApi } from './openTimeModels';
 import { DEFAULT_SUSTAINED_CONFIG, ONE_INVITATION_LIMIT, type BeneathWriterStatus, type SustainedConfig } from './myReservoirTypes';
 import { formatSessionDuration } from './sessionDuration';
@@ -14,6 +14,7 @@ const paths: Record<OpenTimePresetId, [string, string]> = {
   'one-invitation': ['One invitation', 'This time is yours.'],
   'open-page': ['Open page', 'No audience needed'],
   'learned-memory': ['Learned memory', 'Open page + learning'],
+  prime: ['Reservoir-led', 'Activity opens a turn'],
   'open-room': ['Open room', 'Older entry · 30% loss'],
   'stepping-away': ['Fragments', 'Prose only · 68% loss'],
   'coupled-reservoir': ['Coupled reservoir', 'Two entries + readings'],
@@ -28,7 +29,8 @@ function ReturnDiagram({ preset }: { preset: OpenTimePreset }) {
   const continuous = isContinuousNote(choices.invitation);
   return <svg viewBox="0 0 116 34" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4">
     <path d="M6 26 H110" strokeOpacity=".32"/>
-    {continuous ? <path d="M6 26 C14 26 14 9 23 9 S32 26 40 26 S49 9 58 9 S67 26 76 26 S85 9 94 9 S102 26 110 26"/>
+    {mode === 'prime' ? <path d="M6 26 C16 26 15 8 24 8 S34 26 40 26 S62 22 76 26 C90 30 88 4 97 4 S103 26 110 26"/>
+      : continuous ? <path d="M6 26 C14 26 14 9 23 9 S32 26 40 26 S49 9 58 9 S67 26 76 26 S85 9 94 9 S102 26 110 26"/>
       : <path d="M6 26 Q58 -16 110 26" strokeDasharray={mode === 'stepping-away' ? '3 5' : undefined}/>}
     {mode === 'learned-memory' && <path d="M6 26 Q41 -19 76 26 M40 26 Q75 -19 110 26" strokeDasharray="3 3" strokeOpacity=".8"/>}
     {mode === 'coupled-reservoir' && <path d="M76 26 Q93 2 110 26"/>}
@@ -41,7 +43,8 @@ function Preview({ choices, writer }: { choices: OpenTimeChoices; writer: Beneat
   const [later, setLater] = useState(false);
   const metal = isMetalEndpoint(choices.endpoint);
   const openingOnly = isOpeningOnlyNote(choices.invitation) ? OPENING_NOTES[choices.invitation] : null;
-  const learned = choices.invitation === 'learned';
+  const prime = choices.invitation === 'prime';
+  const learned = choices.invitation === 'learned' || prime;
   const singleShard = choices.loss === 'shards' && choices.returns === 'both';
   const preview = openTimePreview(singleShard ? { ...choices, returns: 'recalled' } : choices);
   const [opening, readings] = preview.first.split('\n\n---\n\n');
@@ -60,6 +63,7 @@ function Preview({ choices, writer }: { choices: OpenTimeChoices; writer: Beneat
       ? <p className="studio-quote">The writer continues from its cached context.</p>
       : <pre tabIndex={0} className="studio-quote" data-template={later && choices.returns !== 'none'}>{later ? preview.later : opening}</pre>}
     {openingOnly && !later && <p>Scope sends this once. Later turns add no user message unless you send a note.</p>}
+    {prime && <p>{RESERVOIR_LED_NOTE}</p>}
     {!later && readings && <div className="studio-readings">{'---\n' + readings}</div>}
     {choices.readings && <p>Example readings are shown here. Each request uses its own measurements.</p>}
     {later && singleShard && <p>After word loss begins, only the first slot returns as fragments.</p>}
@@ -77,7 +81,8 @@ function Preview({ choices, writer }: { choices: OpenTimeChoices; writer: Beneat
       : metal ? continuous ? 'Continuous writer · ' + writer.engine + '. The opening sets the thread. The app adds no past entries or numerical readings.' : 'The app requests no pasted entries or readings. Continuity depends on the connected writer.'
       : 'This is the app’s request template. Open a saved entry to inspect its actual prompt.'}</p>
     {openingOnly && <div className="studio-invitation"><strong>{openingOnly.label} · Experimental</strong>
-      <p>The writer can stop at any time. A single token counts as a turn. Silence counts too, without adding an entry.</p>
+      {prime ? <p>Each opportunity counts toward the run length, including quiet windows. When called, the writer can still stop before the first token.</p>
+        : <p>The writer can stop at any time. A single token counts as a turn. Silence counts too, without adding an entry.</p>}
       <p>At {ONE_INVITATION_LIMIT.toLocaleString('en-US')} tokens, Scope saves the entry and marks the limit. The next turn can pick up mid-reply unless you send a note.</p>
     </div>}
     {!isContinuousNote(choices.invitation) && choices.returns !== 'latest' && <div className="studio-invitation"><strong>What survives rounding?</strong><p>{choices.entries < 9 ? 'Try 20 entries to allow time for multiple older entries to compete.' : 'After older entries compete, try Memory replay. Compare the same choice at five precisions without another model call.'}</p></div>}
@@ -161,6 +166,8 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, startLabel
   };
   const system = openTimeSystemOf(choices.invitation), note = openTimeTurnNoteOf(choices.invitation);
   const continuous = isContinuousNote(note);
+  const prime = note === 'prime';
+  const lengthLabel = prime ? 'Opportunities' : continuous ? 'Scheduled turns' : 'Entries to write';
   const { turnEvery, temperature, maximumSteps, pacedSeconds } = openTimeConditions(choices);
   const runNote = continuous
     ? `First turn at step ${turnEvery}. ${maximumSteps} steps including one final step for feedback. At ${formatSessionDuration(DEFAULT_SUSTAINED_CONFIG.paceMs / 1000)} per step, allow about ${formatSessionDuration(pacedSeconds)} plus writing and saving, up to 24 hours.`
@@ -232,10 +239,10 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, startLabel
           <legend>Starting points</legend>
           <div className="studio-paths">
             {OPEN_TIME_PRESETS.map(p => <button key={p.id} type="button" data-metal={isContinuousNote(p.choices.invitation)} aria-pressed={presetId === p.id}
-              title={p.choices.entries + (isContinuousNote(p.choices.invitation) ? ' turns · Metal' : ' entries · Ollama')}
+              title={p.id === 'prime' ? p.summary : p.choices.entries + (isContinuousNote(p.choices.invitation) ? ' turns · Metal' : ' entries · Ollama')}
               onClick={() => select(p.preferredEndpoint ?? choices.endpoint, p.id)}>
               <ReturnDiagram preset={p}/><strong>{paths[p.id][0]}</strong><small>{paths[p.id][1]}</small>
-              <span className="studio-server">{isContinuousNote(p.choices.invitation) ? 'Metal' : 'Ollama'} · {p.choices.entries} {isContinuousNote(p.choices.invitation) ? 'turns' : 'entries'}</span>
+              <span className="studio-server">{isContinuousNote(p.choices.invitation) ? 'Metal' : 'Ollama'} · {p.choices.entries} {p.id === 'prime' ? 'opportunities' : isContinuousNote(p.choices.invitation) ? 'turns' : 'entries'}</span>
             </button>)}
           </div>
         </fieldset>
@@ -249,7 +256,7 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, startLabel
               {OPEN_TIME_SYSTEM_OPTIONS.map(opt => <option key={opt.id} value={opt.id}>{opt.label}</option>)}
             </select></label>
             {continuous && <>
-              <label>Reservoir steps per turn<input type="number" min={1} max={1800} value={numberValue(turnEvery)} onChange={e => patch({ turnEvery: e.target.valueAsNumber })}/></label>
+              <label>{prime ? 'Steps per opportunity' : 'Reservoir steps per turn'}<input type="number" min={1} max={1800} value={numberValue(turnEvery)} onChange={e => patch({ turnEvery: e.target.valueAsNumber })}/></label>
               <label>Temperature<input type="number" min={0} max={2} step="any" value={numberValue(temperature)} onChange={e => patch({ temperature: e.target.valueAsNumber })}/></label>
             </>}
             {!metal && <>
@@ -272,14 +279,14 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, startLabel
         <fieldset disabled={locked}>
           <legend>Run length</legend>
           <div className="studio-length">
-            <div className="studio-switch" role="group" aria-label={continuous ? 'Scheduled turns' : 'Entry count'}>
-              {[note === 'learned' ? 12 : isOpeningOnlyNote(note) ? 8 : 5, 20, 40, 180].map(n => <button type="button" key={n} aria-pressed={choices.entries === n}
+            <div className="studio-switch" role="group" aria-label={continuous ? lengthLabel : 'Entry count'}>
+              {[note === 'learned' || prime ? 12 : isOpeningOnlyNote(note) ? 8 : 5, 20, 40, 180].map(n => <button type="button" key={n} aria-pressed={choices.entries === n}
                 onClick={() => patch({ entries: n }, true)}>{n}</button>)}
             </div>
-            <label>{continuous ? 'Scheduled turns' : 'Entries to write'}<input type="number" min={2} max={360} value={numberValue(choices.entries)} onChange={e => patch({ entries: e.target.valueAsNumber }, true)}/></label>
+            <label>{lengthLabel}<input type="number" min={2} max={360} value={numberValue(choices.entries)} onChange={e => patch({ entries: e.target.valueAsNumber }, true)}/></label>
             <label>Seed<input inputMode="numeric" value={seed} onChange={e => { edited.current = true; setSeed(e.target.value); }}/></label>
           </div>
-          {note === 'learned' && choices.entries === 2 && <p>Two turns can only warm up the layer. It takes at least a third turn to see it in use.</p>}
+          {(note === 'learned' || prime) && choices.entries === 2 && <p>Two turns can only warm up the layer. It takes at least a third turn to see it in use.</p>}
           {continuous && startNote && !error && <p>{runNote}</p>}
         </fieldset>
         <div className="open-time-start">

@@ -51,6 +51,25 @@ describe('writer memory evidence', () => {
     expect(render([1, 2, 3, 4, 5, 6, 7, 8, 9], 9)).not.toContain('Changed token positions');
     expect(render([1, 2, 3, 4, 5, 6, 7, 8], 21)).not.toContain('Changed token positions');
   });
+  it('labels only measured reservoir triggers and distinguishes direct turns from a quiet window', () => {
+    const measured = { prime_mover: 1, learned_memory: 1, prime_event: 2, prime_ticks: 12, prime_peak: 38, prime_pages: 3 };
+    const html = renderToStaticMarkup(<WriterMemory memory={measured}/>);
+    expect(html).toContain('Open page · Reservoir-led');
+    expect(html).toContain('Turn started by</dt><dd>Reservoir trigger');
+    expect(html).toContain('Peak active units</dt><dd>38 of 96');
+    expect(html).toContain('Pages eligible for weighting</dt><dd>3');
+    for (const partial of [{ prime_mover: 0 }, { learned_memory: 0 }, { prime_event: 0 }, { prime_event: 7 },
+      { prime_ticks: 0 }, { prime_ticks: 33 }, { prime_peak: 97 }, { prime_peak: undefined }]) {
+      const incomplete = renderToStaticMarkup(<WriterMemory memory={{ ...measured, ...partial }}/>);
+      expect(incomplete).not.toMatch(/Turn started by|Ticks to trigger|Peak active units/);
+    }
+    for (const [prime_event, expected] of [[1, 'Opening'], [3, 'Continuation after token limit'], [4, 'Your note']] as const) {
+      const direct = renderToStaticMarkup(<WriterMemory memory={{ ...measured, prime_event, prime_ticks: 0, prime_peak: 0 }}/>);
+      expect(direct).toContain('Turn started by</dt><dd>' + expected);
+      expect(direct).not.toMatch(/Ticks to trigger|Peak active units/);
+    }
+  });
+
   it('keeps old snapshots separate from final measurements and unknown queries', () => {
     const html = renderToStaticMarkup(<WriterMemory memory={{ enabled: true, before: 0, spatial: 21, landmarks: 3 }}/>);
     expect(html).toContain('Identifier writes</dt><dd>0 before');

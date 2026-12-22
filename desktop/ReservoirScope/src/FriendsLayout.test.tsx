@@ -187,7 +187,7 @@ describe('friends build: default invitation, Moments filter, and three-part layo
     expect(openTimeError({ ...DEFAULT_OPEN_TIME, model: 'nomic-embed-text' })).toContain('embedding model');
 
     expect(activeOpenTimePreset(DEFAULT_OPEN_TIME)).toBe('coupled-reservoir');
-    expect(OPEN_TIME_PRESETS.map(p => p.id)).toEqual(['torus-long-run', 'one-invitation', 'open-page', 'learned-memory', 'open-room', 'stepping-away', 'coupled-reservoir']);
+    expect(OPEN_TIME_PRESETS.map(p => p.id)).toEqual(['torus-long-run', 'one-invitation', 'open-page', 'learned-memory', 'prime', 'open-room', 'stepping-away', 'coupled-reservoir']);
 
     const setupHtml = renderToStaticMarkup(<OpenTimeSetup disabled={false} onStart={() => {}} />);
     expect(setupHtml).toContain('Coupled reservoir');
@@ -198,6 +198,7 @@ describe('friends build: default invitation, Moments filter, and three-part layo
     expect(setupHtml).toContain('Open page');
     expect(setupHtml).toContain('Metal · 8 turns');
     expect(setupHtml).toContain('Learned memory');
+    expect(setupHtml).toContain('Reservoir-led');
     expect(setupHtml).toContain('Metal · 12 turns');
     expect(setupHtml).toContain('>180</button>');
     expect(setupHtml).toContain('Empty (off)');
@@ -216,7 +217,7 @@ describe('friends build: default invitation, Moments filter, and three-part layo
     expect(pinnedHtml).toContain('Follow live · 2 new');
   });
 
-  it.each(['one-invitation', 'open-page', 'learned-memory'])('distinguishes a saved token limit from a stop before text for %s, including all-silent runs', id => {
+  it.each(['one-invitation', 'open-page', 'learned-memory', 'prime'])('distinguishes a saved token limit from a stop before text for %s, including all-silent runs', id => {
     const preset = OPEN_TIME_PRESETS.find(item => item.id === id)!;
     const config = openTimeConfig({ ...preset.choices, endpoint: preset.preferredEndpoint!, model: 'local' });
     const later = { promptVersion: config.promptVersion!, prompt: '', memory: null };
@@ -225,7 +226,7 @@ describe('friends build: default invitation, Moments filter, and three-part layo
     const summary = reservoirSummary({ config, emptyStopTurns: [1], turnCount: 3, journalCount: 2 });
     const pane = renderToStaticMarkup(<EntriesStreamPane summary={summary} rows={[progressionRow(capped), progressionRow(brief)]}
       journals={{ [capped.entryId]: capped, [brief.entryId]: brief }} followingLive initialFilter="moments" onFollowLive={() => {}} onPauseFollow={() => {}}/>);
-    expect(pane).toContain('1 turn without text');
+    expect(pane).toContain(id === 'prime' ? '1 silent stop' : '1 turn without text');
     expect(pane).toContain('Token limit');
     expect(pane).toContain(capped.text);
     expect(pane).toContain('Turn 3</strong>');
@@ -237,12 +238,12 @@ describe('friends build: default invitation, Moments filter, and three-part layo
     expect(inspector).toContain('Token limit (scope_turn_limit)');
     const silent = renderToStaticMarkup(<EntriesStreamPane summary={{ ...summary, journalCount: 0, turnCount: 2, emptyStopTurns: [1, 2] }}
       rows={[]} journals={{}} followingLive ended onFollowLive={() => {}} onPauseFollow={() => {}}/>);
-    expect(silent).toContain('2 turns without text');
+    expect(silent).toContain(id === 'prime' ? '2 silent stops' : '2 turns without text');
     expect(silent).toContain('stopped before the first token');
     expect(silent).not.toContain('Press Start');
   });
 
-  it.each(['open-page', 'learned-memory'])('keeps an operator note queued behind the %s invitation', async id => {
+  it.each(['open-page', 'learned-memory', 'prime'])('keeps an operator note queued behind the %s invitation', async id => {
     const preset = OPEN_TIME_PRESETS.find(item => item.id === id)!;
     const config = openTimeConfig({ ...preset.choices, endpoint: preset.preferredEndpoint!, model: 'local' });
     const { controller } = reservoirFixture();
@@ -254,7 +255,8 @@ describe('friends build: default invitation, Moments filter, and three-part layo
     expect(html).toContain('This page is yours, Gemma.');
     expect(html).toContain('Queued after opening');
     expect(html).toContain('Scope adds no further user text unless you send a note.');
-    expect(html.includes('temporary learned layer')).toBe(id === 'learned-memory');
+    expect(html.includes('temporary learned layer')).toBe(id === 'learned-memory' || id === 'prime');
+    expect(html.includes('A quiet window passes without a model call.')).toBe(id === 'prime');
   });
 
   it('provides a Copy button on every entry, renders user-injected notes cleanly, and copies only the entry prose', async () => {

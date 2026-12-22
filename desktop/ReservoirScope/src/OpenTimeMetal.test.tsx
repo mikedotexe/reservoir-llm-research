@@ -116,6 +116,34 @@ describe('Metal setup in the desktop app', () => {
     }
   });
 
+  it('offers Reservoir-led explicitly and verifies its capability in addition to Learned memory', async () => {
+    const next = forServer(choices, METAL_ENDPOINT, 'prime');
+    const config = openTimeConfig(next);
+    expect(config).toMatchObject({ promptVersion: 'reservoir-journal-open-time-prime-v1', maximumSteps: 361 });
+    expect(openTimeChoicesOf(config)).toEqual(next);
+    expect(startingPoint({ ...next, entries: 17 })).toBe('prime');
+    expect(forServer(next, DEFAULT_OPEN_TIME.endpoint).invitation).not.toBe('prime');
+    const html = renderToStaticMarkup(<OpenTimeSetup disabled={false} initial={next} onStart={vi.fn()}/>);
+    expect(html).toContain('Reservoir-led · Experimental');
+    expect(html).toContain('This page is yours, Gemma.');
+    expect(html).toContain('Metal · 12 opportunities');
+    expect(html).toContain('A quiet window passes without a model call.');
+    expect(html).toContain('Your notes and unfinished replies go straight to the writer.');
+    expect(html).toContain('Scope sends no automatic excerpts.');
+    expect(html).toContain('aria-pressed="true">12</button>');
+    const learned = { ...idle, engine: 'chronotope3d' as const, model_only_start: true, model_only_flow: 1,
+      one_invitation: 1, open_page: 1, learned_memory: 1 };
+    expect(metalWriterBlock(learned, choices.model, 'learned')).toBeNull();
+    expect(metalWriterBlock(learned, choices.model, 'prime')?.message).toContain('Reservoir-led');
+    const capable = { ...learned, prime_mover: 1 };
+    expect((await checkMetalAtStart(next, async () => capable)).ready).toBe(true);
+    for (const changed of [{ prime_mover: 2 }, { prime_mover: 0 }, { learned_memory: undefined },
+      { open_page: undefined }, { one_invitation: 0 }, { model_only_flow: 0 }, { model_only_start: false },
+      { writing_turn: 2 }, { engine: 'torus3d' as const }]) {
+      expect((await checkMetalAtStart(next, async () => ({ ...capable, ...changed }))).ready).toBe(false);
+    }
+  });
+
   it('leaves manual Ollama and injected inventories independent of Metal status', () => {
     const local = { ...choices, endpoint: 'http://localhost:11500' };
     for (const setup of [
