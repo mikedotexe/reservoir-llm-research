@@ -23,7 +23,7 @@ describe('0.55.0 tidy: the header', () => {
     expect(before.match(/<button[^>]*>([^<]+)<\/button>/g)?.map(b => b.replace(/<[^>]+>/g, ''))).toEqual(['Reservoir', 'Guided tour', 'Study']);
     expect(before).toContain('<button aria-current="page">Reservoir</button>');
     expect(menu).toContain('<button aria-haspopup="true" aria-expanded="false">More</button><div class="workspace-more-menu" hidden="">');
-    expect(menu.match(/<button[^>]*>([^<]+)<\/button>/g)?.map(b => b.replace(/<[^>]+>/g, ''))).toEqual(['More', 'Research runs', 'Experiments', 'Research cases', 'Geometry bookmarks', 'Observatory']);
+    expect(menu.match(/<button[^>]*>([^<]+)<\/button>/g)?.map(b => b.replace(/<[^>]+>/g, ''))).toEqual(['More', 'Experiments', 'Research cases', 'Geometry bookmarks', 'Observatory']);
   });
 });
 

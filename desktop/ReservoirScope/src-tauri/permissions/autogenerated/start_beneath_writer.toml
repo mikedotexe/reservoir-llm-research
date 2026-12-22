@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-start-beneath-writer"
+description = "Enables the start_beneath_writer command without any pre-configured scope."
+commands.allow = ["start_beneath_writer"]
+
+[[permission]]
+identifier = "deny-start-beneath-writer"
+description = "Denies the start_beneath_writer command without any pre-configured scope."
+commands.deny = ["start_beneath_writer"]

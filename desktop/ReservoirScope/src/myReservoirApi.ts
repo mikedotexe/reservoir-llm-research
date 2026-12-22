@@ -14,9 +14,12 @@ export async function readBeneathWriterStatus(endpoint: string): Promise<Beneath
     return null;
   }
 }
+export async function startBeneathWriter(endpoint = 'http://127.0.0.1:11435'): Promise<{ status: string; alreadyRunning: boolean; beneath?: BeneathWriterStatus | null }> {
+  return command('start_beneath_writer', { endpoint });
+}
 export const myReservoirApi: MyReservoirApi = {
   openJournalFolder: (sessionId, generation) => command('open_sustained_journal_folder', { sessionId, generation }),
-  get: (requestId, onUpdate) => command('get_sustained', { requestId, onUpdate: new Channel<SustainedUpdate>(onUpdate) }),
+  get: (requestId, onUpdate) => command('get_sustained', { requestId, onUpdate: isTauri() ? new Channel<SustainedUpdate>(onUpdate) : undefined }),
   create: (requestId, config) => command('create_sustained', { requestId, config }),
   action: (action, requestId, sessionId, generation, expectedEntryId = null, expectedAttemptId = null) => command(({ start: 'start_sustained', pause: 'pause_sustained', stop: 'stop_sustained', retrySave: 'retry_sustained_save', retryProvider: 'retry_sustained_language', retryEmbedding: 'retry_sustained_embedding', skipFeedback: 'skip_sustained_feedback' })[action], { requestId, sessionId, generation, ...(action === 'skipFeedback' ? { expectedEntryId, expectedAttemptId } : {}) }),
   updateCheckInSettings: (requestId, sessionId, generation, expectedRevision, prompt, includeTelemetry) => command('update_sustained_check_in_settings', { requestId, sessionId, generation, expectedRevision, prompt, includeTelemetry }),

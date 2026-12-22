@@ -22,6 +22,7 @@ fn main() {
             "activation_import",
             "observe_sustained_sonar",
             "beneath_writer_status",
+            "start_beneath_writer",
             "create_sustained",
             "get_sustained",
             "start_sustained",

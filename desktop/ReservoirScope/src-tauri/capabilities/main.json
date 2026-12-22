@@ -84,6 +84,7 @@
     "allow-finish-session-close",
     "allow-observe-sustained-sonar",
     "allow-beneath-writer-status",
+    "allow-start-beneath-writer",
     "allow-create-sustained",
     "allow-get-sustained",
     "allow-start-sustained",

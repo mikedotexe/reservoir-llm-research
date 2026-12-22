@@ -3,6 +3,7 @@ import UiIcon from './UiIcon';
 import type { MarkerKey } from './progressionMarkers';
 import { formatSessionDuration } from './sessionDuration';
 import './myReservoirReading.css';
+import { progressionReturn } from './progressionLoader';
 import ProviderPromptEvidence from './ProviderPromptEvidence';
 import JournalMeasurements from './JournalMeasurements';
 import { actionReceiptStatus } from './MyReservoirActions';
@@ -22,7 +23,7 @@ export function ShownWithWordsMissing({ memory, label }: { memory: SustainedMemo
   if (memory.shownText === undefined) return null;
   return <div className="my-reservoir-shown"><h5>{label} · {memory.shownWordsLeftOut ?? '?'} of {memory.shownWords ?? '?'} words left out</h5>
     <pre tabIndex={0} role="region" aria-label={label}>{memory.shownText}</pre>
-    <p>The prompt carried this text, not the entry above. Nothing in the prompt said that words were missing.{memory.shownTextSha256 && <> <span className="my-reservoir-hash">Shown text SHA-256 {memory.shownTextSha256}</span></>}</p>
+    <p>This is the text in Scope’s saved request.{!!memory.shownWordsLeftOut && ' Nothing in the prompt said that words were missing.'}{memory.shownTextSha256 && <> <span className="my-reservoir-hash">Shown text SHA-256 {memory.shownTextSha256}</span></>}</p>
   </div>;
 }
 export async function copyEntryText(value: string): Promise<boolean> {
@@ -55,6 +56,8 @@ export async function copyEntryText(value: string): Promise<boolean> {
 export interface JournalHighlight { entryId: string; start: number; end: number; marker: MarkerKey | null; nonce?: number }
 export function MyReservoirJournalDetail({ journal, revision, config, session, onRefreshEvidence, refreshing = false, highlight = null }: { journal: SustainedJournal; revision: string | null; config?: SustainedConfig; session?: JournalSession; onRefreshEvidence?: () => void; refreshing?: boolean; highlight?: JournalHighlight | null }) {
   const body = journal.action?.body ?? journal.text;
+  const prior = progressionReturn(journal);
+  const latestIncluded = !!journal.latestShown && [prior.firstEntryId, prior.secondEntryId].includes(journal.latestShown.entryId);
   const isCustomNote = !!journal.checkIn?.operatorId;
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -104,25 +107,25 @@ export function MyReservoirJournalDetail({ journal, revision, config, session, o
     {journal.status !== 'applied' && <p className="my-reservoir-journal-return">
       {journal.status === 'savedPendingApplication' ? 'Saved and checked. This entry is waiting for its first application, so it is not yet eligible to return as memory in a later prompt.' : 'This journal remains readable. Its feedback and automatic prompt-memory exposure were explicitly skipped.'}
     </p>}
-    {journal.checkIn && !isCustomNote && <p>{journal.checkIn.includeTelemetry ? 'Telemetry and session context were supplied with the conversational prompt.' : 'Only the conversational prompt was supplied. Numerical observations below were retained internally, not sent to the model.'} {config?.actionMode && 'No action was requested or executed by this check-in.'}</p>}
+    {journal.checkIn && !isCustomNote && <p>{(journal.observationSupplied ?? journal.checkIn.includeTelemetry) ? 'Telemetry and session context were supplied with the conversational prompt.' : 'Only the conversational prompt was supplied. Numerical observations below were retained internally, not sent to the model.'} {config?.actionMode && 'No action was requested or executed by this check-in.'}</p>}
     <JournalMeasurements value={journal.measurementReference} observedStep={journal.observedStep} promptVersion={journal.checkIn && !isCustomNote ? undefined : journal.promptVersion} readingsShown={journal.readingsShown}/>
     <details className="my-reservoir-journal-evidence">
       <summary>Evidence</summary>
-      <p className="my-reservoir-journal-return">{journal.status === 'applied' && <>{withheld(journal) ? 'Zero text input replaced the previous held input' : 'This entry’s feedback was first applied'} at step {journal.firstAppliedStep}. {journal.action ? 'Its journal body is eligible for later prompts. ' : 'Its full text is eligible for later prompts. '}</>}{journal.action ? 'Only the separate parsed action can change controls; prose is retained as writing.' : 'Describing a control change does not execute it.'}</p>
+      <p className="my-reservoir-journal-return">{journal.status === 'applied' && <>{withheld(journal) ? 'Zero text input replaced the previous held input' : 'This entry’s feedback was first applied'} at step {journal.firstAppliedStep}. {journal.action ? 'Its journal body is eligible for later prompts. ' : isOpenTimePrompt(journal.promptVersion) ? 'Future requests depend on the selected memory settings. ' : 'Its full text is eligible for later prompts. '}</>}{journal.action ? 'Only the separate parsed action can change controls; prose is retained as writing.' : 'Describing a control change does not execute it.'}</p>
       {onRefreshEvidence && <button disabled={refreshing} onClick={onRefreshEvidence}>Refresh save and feedback details</button>}
       {journal.checkIn && (isCustomNote ? <section><h4>Injected note</h4><dl className="my-reservoir-data">
         <dt>Prepared running time</dt><dd>{journal.checkIn.admittedElapsedMillis / 1000} seconds</dd>
-        <dt>Context mode</dt><dd>{journal.checkIn.includeTelemetry ? (isOpenTimePrompt(journal.promptVersion) ? 'Ongoing returning memory' : 'Telemetry + session context') : 'Note only'}</dd>
+        <dt>Context mode</dt><dd>{journal.checkIn.includeTelemetry ? (isOpenTimePrompt(journal.promptVersion) ? (prior.firstEntryId ? 'Prior text in request' : 'No prior text in request') : 'Telemetry + session context') : 'Note only'}</dd>
       </dl><h5>Note sent</h5><pre>{journal.checkIn.prompt}</pre><h5>Exact app-supplied system message</h5>{journal.systemContract ? <pre>{journal.systemContract}</pre> : <p>No app-supplied system message.</p>}</section> : <section><h4>Scheduled conversation</h4><dl className="my-reservoir-data">
         <dt>Check-in</dt><dd>{journal.checkIn.ordinal} · due at {formatSessionDuration(journal.checkIn.scheduledSeconds)}</dd>
         <dt>Prepared running time</dt><dd>{journal.checkIn.admittedElapsedMillis / 1000} seconds</dd>
         <dt>Prompt revision</dt><dd>{journal.checkIn.settingsRevision}</dd>
-        <dt>Context mode</dt><dd>{journal.checkIn.includeTelemetry ? 'Telemetry + session context' : 'Plain prompt only'}</dd>
+        <dt>Context mode</dt><dd>{(journal.observationSupplied ?? journal.checkIn.includeTelemetry) ? 'Telemetry + session context' : 'Plain prompt only'}</dd>
         <dt>Numerical observation supplied</dt><dd>{journal.observationSupplied ? 'Compact readout supplied; full observation retained internally' : 'Not supplied'}</dd>
       </dl><h5>Editable prompt used</h5><pre>{journal.checkIn.prompt}</pre><h5>Exact app-supplied system message</h5>{journal.systemContract ? <pre>{journal.systemContract}</pre> : <p>No app-supplied system message.</p>}</section>)}
       <h4>Journal and request identity</h4>
       <dl className="my-reservoir-data">
-        <dt>{journal.checkIn ? 'Ordinary invitation version' : 'Journal prompt version'}</dt><dd>{journal.promptVersion}{journal.checkIn && ' · this check-in used the scheduled-conversation renderer'}</dd>
+        <dt>{journal.checkIn ? 'Ordinary invitation version' : 'Journal prompt version'}</dt><dd>{journal.promptVersion}{journal.checkIn && !isCustomNote && ' · this check-in used the scheduled-conversation renderer'}</dd>
         {config && <><dt>Retained output ceiling</dt><dd>{effectiveOutputTokens(config)} tokens</dd><dt>Retained request deadline</dt><dd>{effectiveRequestDeadline(config)} seconds</dd></>}
         <dt>Entry identity</dt><dd className="my-reservoir-hash">{journal.entryId}</dd>
         <dt>Turn / attempt</dt><dd>{journal.turnId} / {journal.attemptId}</dd>
@@ -131,7 +134,7 @@ export function MyReservoirJournalDetail({ journal, revision, config, session, o
         <dt>Returned model identity</dt><dd>{journal.providerModel ?? 'Not retained'}</dd>
         <dt>Request recorded started</dt><dd>{String(journal.requestStarted)}</dd>
         <dt>Provider completeness</dt><dd>{String(journal.providerComplete)}</dd>
-        <dt>Stop reason / tokens</dt><dd>{journal.stopReason ?? 'Not retained'} / {journal.tokenCount ?? 'Not retained'}</dd>
+        <dt>Stop reason / tokens</dt><dd>{journal.stopReason === 'scope_turn_limit' ? 'Token limit (scope_turn_limit)' : journal.stopReason ?? 'Not retained'} / {journal.tokenCount ?? 'Not retained'}</dd>
         <dt>Text reduction</dt><dd>{journal.action?.reservoirInput && journal.action.reservoirInput.disposition !== 'send' ? 'Withheld · zero numerical text input; no embedding request' : journal.feedbackProvenance ? `Embedding · ${journal.feedbackProvenance.model} · ${journal.feedbackProvenance.dimensions} dims · sha256 ${journal.feedbackProvenance.embeddingSha256.slice(0, 12)}… · projection seed ${journal.feedbackProvenance.projectionSeed}` : 'Surface statistics'}</dd>
         <dt>Sampling</dt><dd>{journal.temperature == null ? 'Greedy · temperature 0 (historical or unset)' : journal.temperature === 0 ? 'Greedy · temperature 0' : `Temperature ${journal.temperature} · seed ${journal.samplingSeed ?? 'not retained'}`}</dd>
         <dt>Model thinking</dt><dd>{journal.thinking == null ? 'As built (field omitted)' : journal.thinking ? 'On' : 'Off · reply only'}</dd>
@@ -154,24 +157,30 @@ export function MyReservoirJournalDetail({ journal, revision, config, session, o
         {(!journal.checkIn && (journal.promptVersion === 'reservoir-journal-v5' || journal.promptVersion === 'reservoir-journal-v6' || journal.promptVersion === 'reservoir-journal-v7' || journal.promptVersion === 'reservoir-journal-v8')) && <p>The {journal.promptVersion.replace('reservoir-journal-', '')} prompt uses a compact measurement subset. The full retained observation below also includes coordinates, spectra and other values that were not supplied as part of that readout. The exact prompt records what was supplied, including prior prose.</p>}
         {journal.action && <p>{journal.promptVersion === 'reservoir-journal-actions-v3' ? 'The continuing inquiry prompt supplies a compact readout, controls, retained interventions, local inquiry evidence and a bounded prefix of any earlier journal body.' : 'The action prompt supplies a compact current readout, active controls, recent action results and any earlier journal body.'} The full observation below contains additional values retained for inspection.</p>}
         <p>Recurrent coordinates and summaries are separate from sensory measurements. Reading or selecting a coordinate in this app does not edit this retained prompt.</p>
+        {isOpenTimePrompt(journal.promptVersion) && <p>This is Scope’s saved request. Continuous writers keep their own context and skip automatic entry text.</p>}
         <h5>Exact prompt</h5><pre tabIndex={0} role="region" aria-label="Exact journal prompt">{journal.prompt}</pre>
         {journal.readingsShown && <><h5>Reservoir readings sent after the note</h5><pre tabIndex={0} role="region" aria-label="Reservoir readings sent after the note">{journal.readingsShown}</pre><p>These lines close the prompt above, after the note and a line of three hyphens. Nothing asked the model to use them.</p></>}
         <h5>Versioned numerical observation</h5><pre tabIndex={0} role="region" aria-label="Numerical observation">{json(journal.observation)}</pre>
         <p>Retained prompt context alone does not prove provider receipt. Request-start and response evidence remain separately recorded.</p>
       </section>
       <section>
-        <h4>{journal.promptVersion === 'reservoir-journal-actions-v3' ? 'Earlier writing supplied' : 'Retained full-text memory'}</h4>
+        <h4>{prior.selectedOnly ? 'Selection only' : journal.promptVersion === 'reservoir-journal-actions-v3' ? 'Earlier writing supplied' : 'Retained full-text memory'}</h4>
         {journal.memory ? <>
           <p className="my-reservoir-hash">Entry {journal.memory.entryId} · SHA-256 {journal.memory.sha256}</p>
+          {prior.selectedOnly ? <>
+            <p>Scope selected this entry but included none of its text in the prompt.</p>
+            <details><summary>Selected entry</summary><pre tabIndex={0}>{journal.memory.text}</pre></details>
+          </> : <>
           {journal.memory.suppliedTextSha256 && <p className="my-reservoir-hash">{journal.memory.suppliedTextTruncated ? 'Supplied prefix SHA-256' : 'Supplied body SHA-256'}: {journal.memory.suppliedTextSha256}</p>}
           <pre tabIndex={0} role="region" aria-label="Previous journal text">{journal.memory.suppliedText ?? journal.memory.text}</pre>
-          <p>{journal.memory.suppliedTextTruncated ? 'Only the bounded prefix above was supplied in this earlier-writing slot; the remaining body was not included in that slot. The entry identity and original SHA-256 refer to the complete saved response.' : journal.memory.suppliedText !== undefined ? 'The journal body above was supplied as earlier writing. The entry identity and original SHA-256 refer to the complete saved response.' : journal.memory.shownText !== undefined ? 'The entry as written, retained with this opportunity. The prompt carried the text below, with words left out.' : 'Exact memory text retained with this opportunity.'} This is distinct from the reduced vector applied to the numerical system.</p>
+          <p>{journal.memory.suppliedTextTruncated ? 'Only the bounded prefix above was supplied in this earlier-writing slot; the remaining body was not included in that slot. The entry identity and original SHA-256 refer to the complete saved response.' : journal.memory.suppliedText !== undefined ? 'The journal body above was supplied as earlier writing. The entry identity and original SHA-256 refer to the complete saved response.' : journal.memory.shownText !== undefined ? 'The original entry is above. The request version appears below.' : 'Scope included the full entry in its request.'} This is distinct from the reduced vector applied to the numerical system.</p>
           {journal.memory.fullBodySha256 && <p className="my-reservoir-hash">Complete body · {journal.memory.fullBodyBytes} bytes · SHA-256 {journal.memory.fullBodySha256}{journal.memory.suppliedTextTruncated ? ' · supplied prefix limited to 2048 UTF-8 bytes' : ''}</p>}
           {journal.memory.suppliedText !== undefined && <details><summary>Original earlier journal · full response</summary><pre tabIndex={0} role="region" aria-label="Original earlier journal">{journal.memory.text}</pre></details>}
-          <ShownWithWordsMissing memory={journal.memory} label="Earlier entry as shown"/>
+          <ShownWithWordsMissing memory={journal.memory} label="Earlier entry in request"/>
+          </>}
         </> : <p>No prior journal text was retained as memory for this opportunity.</p>}
       </section>
-      {journal.latestShown && <section>
+      {journal.latestShown && latestIncluded && journal.latestShown.entryId !== journal.memory?.entryId && <section>
         <h4>Latest entry also shown</h4>
         <p className="my-reservoir-hash">Entry {journal.latestShown.entryId} · SHA-256 {journal.latestShown.sha256}</p>
         {journal.latestShown.suppliedTextSha256 && <p className="my-reservoir-hash">{journal.latestShown.suppliedTextTruncated ? 'Supplied prefix SHA-256' : 'Supplied body SHA-256'}: {journal.latestShown.suppliedTextSha256}</p>}
@@ -179,7 +188,7 @@ export function MyReservoirJournalDetail({ journal, revision, config, session, o
         {journal.latestShown.fullBodySha256 && <p className="my-reservoir-hash">Complete body · {journal.latestShown.fullBodyBytes} bytes · SHA-256 {journal.latestShown.fullBodySha256}{journal.latestShown.suppliedTextTruncated ? ' · only a prefix of at most 2048 UTF-8 bytes was supplied in this slot' : ''}</p>}
         {journal.latestShown.suppliedText !== undefined && <details><summary>Original latest journal · full response</summary><pre>{journal.latestShown.text}</pre></details>}
         <ShownWithWordsMissing memory={journal.latestShown} label="Latest entry as shown"/>
-        <p>{isOpenTimePrompt(journal.promptVersion) ? 'Under this open-time invitation the latest applied entry was shown after the chosen older entry above, under the heading “More recently you wrote:”. When both are the same entry it stands once, under “Earlier you wrote:”.' : 'Under the two-entry prompt version the latest applied entry was shown after the chosen older entry above, marked only by order.'}</p>
+        <p>Scope included this entry in the saved request.</p>
       </section>}
       <section>
         <h4>Save and feedback provenance</h4>

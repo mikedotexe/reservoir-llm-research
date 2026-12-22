@@ -4,6 +4,7 @@ import App from './App';
 import './styles.css';
 import './journalWorkspace.css';
 import './desktopTheme.css';
+import './studio.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode><App /></React.StrictMode>,

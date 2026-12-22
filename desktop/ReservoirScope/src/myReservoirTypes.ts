@@ -3,7 +3,15 @@ import type { SonarQuestion } from './compactSonar';
 import type { SonarConfig, SonarDirection, SonarSign, SonarScanRef, SonarProbe } from './sonar';
 import type { LanguageConfiguration, SessionFrame } from './freshTypes';
 
-export type SustainedPromptVersion = 'reservoir-journal-v1' | 'reservoir-journal-v2' | 'reservoir-journal-v3' | 'reservoir-journal-v4' | 'reservoir-journal-v5' | 'reservoir-journal-v6' | 'reservoir-journal-v7' | 'reservoir-journal-v8' | 'reservoir-journal-actions-v1' | 'reservoir-journal-actions-v2' | 'reservoir-journal-actions-v3'
+export const EMPTY_OPENING = 'reservoir-journal-open-time-empty-v1';
+export const ONE_INVITATION = 'reservoir-journal-open-time-yours-v1';
+export const OPEN_PAGE = 'reservoir-journal-open-time-page-v1';
+export const LEARNED_MEMORY = 'reservoir-journal-open-time-learned-v1';
+export const ONE_INVITATION_LIMIT = 1024;
+export const isOpeningOnlyPrompt = (version?: string) => version === ONE_INVITATION || version === OPEN_PAGE || version === LEARNED_MEMORY;
+export const isContinuousPrompt = (version?: string) => version === EMPTY_OPENING || isOpeningOnlyPrompt(version);
+export const isMetalEndpoint = (url: string) => /^http:\/\/(localhost|127\.0\.0\.1|\[::1\]):11435\/?$/.test(url);
+export type SustainedPromptVersion = typeof EMPTY_OPENING | typeof ONE_INVITATION | typeof OPEN_PAGE | typeof LEARNED_MEMORY | 'reservoir-journal-v1' | 'reservoir-journal-v2' | 'reservoir-journal-v3' | 'reservoir-journal-v4' | 'reservoir-journal-v5' | 'reservoir-journal-v6' | 'reservoir-journal-v7' | 'reservoir-journal-v8' | 'reservoir-journal-actions-v1' | 'reservoir-journal-actions-v2' | 'reservoir-journal-actions-v3'
   | 'reservoir-journal-inert-v1' | 'reservoir-journal-inert-no-memory-v1' | 'reservoir-journal-inert-plain-contract-v1' | 'reservoir-journal-inert-inviting-contract-v1'
   | 'reservoir-journal-inert-open-contract-v1' | 'reservoir-journal-inert-inviting-varied-contract-v1'
   | 'reservoir-journal-inert-effect-v1' | 'reservoir-journal-inert-plain-contract-effect-v1'
@@ -12,17 +20,22 @@ export type SustainedPromptVersion = 'reservoir-journal-v1' | 'reservoir-journal
   | 'reservoir-journal-open-time-v1' | 'reservoir-journal-open-time-contract-v1' | 'reservoir-journal-open-time-away-v1'
   | 'reservoir-journal-open-time-agenda-v1' | 'reservoir-journal-open-time-away-contract-v1' | 'reservoir-journal-open-time-away-agenda-v1'
   | 'reservoir-journal-open-time-cancelled-v1' | 'reservoir-journal-open-time-cancelled-contract-v1' | 'reservoir-journal-open-time-cancelled-agenda-v1'
+  | 'reservoir-journal-open-time-solo-v1' | 'reservoir-journal-open-time-solo-contract-v1' | 'reservoir-journal-open-time-solo-agenda-v1'
   | 'reservoir-journal-open-time-two-v1' | 'reservoir-journal-open-time-contract-two-v1' | 'reservoir-journal-open-time-away-two-v1'
   | 'reservoir-journal-open-time-agenda-two-v1' | 'reservoir-journal-open-time-away-contract-two-v1' | 'reservoir-journal-open-time-away-agenda-two-v1'
-  | 'reservoir-journal-open-time-cancelled-two-v1' | 'reservoir-journal-open-time-cancelled-contract-two-v1' | 'reservoir-journal-open-time-cancelled-agenda-two-v1';
-/** Open time (0.55.0 / 0.58.0): a short note, what returns under "Earlier you wrote:", and optional system framing (empty, standing contract, or `agenda: cancelled`). The `-two` versions put the reservoir's chosen older entry before the latest one. */
+  | 'reservoir-journal-open-time-cancelled-two-v1' | 'reservoir-journal-open-time-cancelled-contract-two-v1' | 'reservoir-journal-open-time-cancelled-agenda-two-v1'
+  | 'reservoir-journal-open-time-solo-two-v1' | 'reservoir-journal-open-time-solo-contract-two-v1' | 'reservoir-journal-open-time-solo-agenda-two-v1';
+/** Open time (0.55.0 / 0.58.0 / 1.1.0): a short note, what returns under "Earlier you wrote:", and optional system framing (empty, standing contract, or `agenda: cancelled`). The `-two` versions put the reservoir's chosen older entry before the latest one. */
 export const OPEN_TIME_PROMPT_VERSIONS: SustainedPromptVersion[] = [
+  EMPTY_OPENING, ONE_INVITATION, OPEN_PAGE, LEARNED_MEMORY,
   'reservoir-journal-open-time-v1', 'reservoir-journal-open-time-contract-v1', 'reservoir-journal-open-time-away-v1',
   'reservoir-journal-open-time-agenda-v1', 'reservoir-journal-open-time-away-contract-v1', 'reservoir-journal-open-time-away-agenda-v1',
   'reservoir-journal-open-time-cancelled-v1', 'reservoir-journal-open-time-cancelled-contract-v1', 'reservoir-journal-open-time-cancelled-agenda-v1',
+  'reservoir-journal-open-time-solo-v1', 'reservoir-journal-open-time-solo-contract-v1', 'reservoir-journal-open-time-solo-agenda-v1',
   'reservoir-journal-open-time-two-v1', 'reservoir-journal-open-time-contract-two-v1', 'reservoir-journal-open-time-away-two-v1',
   'reservoir-journal-open-time-agenda-two-v1', 'reservoir-journal-open-time-away-contract-two-v1', 'reservoir-journal-open-time-away-agenda-two-v1',
   'reservoir-journal-open-time-cancelled-two-v1', 'reservoir-journal-open-time-cancelled-contract-two-v1', 'reservoir-journal-open-time-cancelled-agenda-two-v1',
+  'reservoir-journal-open-time-solo-two-v1', 'reservoir-journal-open-time-solo-contract-two-v1', 'reservoir-journal-open-time-solo-agenda-two-v1',
 ];
 export const isOpenTimePrompt = (version: unknown): boolean => (OPEN_TIME_PROMPT_VERSIONS as unknown[]).includes(version);
 /** S-010 frame arms: lean per-turn input modeled on the beings' own, with or without the earlier entry or a standing contract. Research sessions; not offered as a fresh default. */
@@ -68,7 +81,7 @@ export const validMemoryRecentExclusion = (config: SustainedConfig): boolean => 
   return Number.isInteger(k) && k >= 0 && k <= 256 && (k === 0 || choosesOlder(config));
 };
 /** How a returned entry is shown (0.55.0): whole (omitted, as built), or with a share of its words left out on every turn after `afterTurns`; `gaps` puts ___ where each stood. Only under the invitations `takesLossyMemory` names. */
-export interface SustainedMemoryForm { kind: 'whole' | 'drop' | 'gaps'; share?: number; afterTurns?: number }
+export interface SustainedMemoryForm { kind: 'whole' | 'drop' | 'gaps' | 'none' | 'shards'; share?: number; afterTurns?: number }
 /**
  * The invitations under which words may be left out of what returns (0.57.0; until then the
  * open-time notes alone): the open-time notes, and the short per-turn inputs that return an
@@ -80,7 +93,7 @@ export const takesLossyMemory = (version: SustainedPromptVersion): boolean => is
 /** Whether an open-time turn also carries the reservoir's readings after its note (0.57.0). */
 export const sendsOpenTimeReadings = (config: SustainedConfig): boolean => config.openTimeReadings === 'after-note-v1';
 export const validOpenTimeReadings = (config: SustainedConfig): boolean => config.openTimeReadings === undefined
-  || (config.openTimeReadings === 'after-note-v1' && isOpenTimePrompt(effectivePromptVersion(config)));
+  || (config.openTimeReadings === 'after-note-v1' && !isContinuousPrompt(effectivePromptVersion(config)) && isOpenTimePrompt(effectivePromptVersion(config)));
 
 /** Six oscillating reservoirs blending older entries beneath the words (0.58.0, B2/B5); omitted when off. */
 export interface BeneathConfig {
@@ -104,17 +117,198 @@ export interface BeneathSetting {
   pushLayer: number;
   readLayer: number;
 }
+export interface BeneathBraggSummary {
+  active: boolean;
+  top_turn: number | null;
+  gap_turns?: number | null;
+  resonance: number;
+  share?: number;
+  crystal_fidelity?: number | null;
+}
+export interface BeneathWorldPlacedCell {
+  coords: [number, number, number] | number[];
+  material: 'glass' | 'baffle' | string;
+  turn?: number;
+}
+export interface BeneathWorldBond {
+  a: number;
+  b: number;
+  strength: number;
+}
+export interface BeneathWorldActionReceipt {
+  turn?: number;
+  kind: string;
+  raw?: string | null;
+  valid?: boolean;
+  summary?: string;
+  body?: number;
+  impulse?: number;
+  regime?: string;
+  matched_turn?: number | null;
+}
+export interface BeneathRestReceipt {
+  rested: boolean;
+  rest_ticks: number;
+  crest_shift_deg?: number;
+  wake_reason?: string;
+  woke_seat?: number | null;
+  woke_memory_turn?: number | null;
+  wake_resonance?: number;
+}
+export interface BeneathReconsolidationReceipt {
+  reconsolidated: boolean;
+  breath: number;
+  weight_before?: number;
+  weight_after?: number;
+  boost_factor?: number;
+  trigger?: string;
+  resonance?: number;
+}
+export interface BeneathGeometrySummary {
+  engine?: 'six' | 'cube3d' | 'torus3d' | 'chronotope3d';
+  crystal_voxels?: number;
+  spin_order?: number | string;
+  crystal_episodes?: number;
+  daemon_50hz?: boolean;
+  wall_ticks?: number;
+  proper_time_sec?: number;
+  metabolic_tau_sec?: number;
+  tempo_multiplier?: number;
+  silence_sec?: number;
+  hyperbolic_wave_energy?: number;
+  hyperbolic_echo_amp?: number;
+  last_novelty_flash?: number;
+  last_kerr_gate?: number;
+  h1_neocortex_norm?: number;
+  h6_hippocampus_norm?: number;
+  kerr_landmarks_count?: number;
+  soc_beta_mean?: number;
+  soc_j_eff?: number;
+  avalanche_count?: number;
+  last_avalanche_size?: number;
+  avalanche_powerlaw_tau?: number;
+  sleep_consolidations?: number;
+  orbital_L_retention?: number;
+  orbital_revolutions?: number[];
+  last_parallax_rad?: number;
+  beacon_positions?: number[][];
+  crystallized_landmark?: string | null;
+  planet_drift_step?: number;
+  planet_weight_shift?: number;
+  planet_weight_shift_total?: number;
+  planet_min_dist?: number;
+  planet_mean_dist?: number;
+  planet_closest_pair?: string;
+  planet_positions?: number[][];
+  planet_velocities?: number[][];
+  placed_cells?: BeneathWorldPlacedCell[];
+  bonds?: BeneathWorldBond[];
+  ambient_room_noise?: number;
+  ambient_field_rms?: number;
+  ambient_gain_level?: number;
+  ambient_gain?: number;
+  last_action?: BeneathWorldActionReceipt | null;
+  kuramoto_r?: number | null;
+  winding_w?: number;
+  j_theta?: number;
+  crest_angle_deg?: number;
+  open_seats?: number;
+  shielded_dark_seats?: number;
+  vessel_diversity?: number;
+  continuous_kv_tokens?: number;
+  custom_note_injected?: string | null;
+  inline_gestures?: string[];
+  last_rest?: BeneathRestReceipt | null;
+  last_reconsolidation?: BeneathReconsolidationReceipt | null;
+}
+export type BeneathIntervention = 'layers' | 'output' | 'none';
+export interface BeneathMemorySummary {
+  gap_ticks?: number;
+  prefix_tokens?: number;
+  context_limit?: number;
+  rolls?: number;
+  kv_requests?: number;
+  kv_misses?: number;
+  kv_restored?: number;
+  transition_writes?: number;
+  read_steps?: number;
+  leader_changes?: number;
+  draw_checks?: number;
+  draw_changes?: number;
+  peak_shift_ppm?: number;
+  model_only_start?: boolean;
+  one_invitation?: number;
+  open_page?: number;
+  learned_memory?: number;
+  /** Older pages and associations available before this segment was sampled. */
+  learned_pages?: number;
+  learned_examples?: number;
+  learned_steps?: number;
+  learned_draw_checks?: number;
+  learned_draw_changes?: number;
+  /** Up to eight one-based sampled token positions in this segment. */
+  learned_changed_positions?: number[];
+  gestures_enabled?: boolean;
+  enabled?: boolean;
+  spatial?: number;
+  landmarks?: number;
+  habit_before?: number;
+  habit_after?: number;
+  habit_restored?: number;
+  before?: number;
+  after?: number;
+  queries?: number;
+  boosts?: number;
+  sampled_matches?: number;
+  attempts?: number;
+  boundary?: string;
+  stop_mask_steps?: number;
+  bracket_mask_steps?: number;
+  stop_penalty_steps?: number;
+}
 export interface BeneathTurnSummary {
+  memory?: BeneathMemorySummary;
+  /** Writer-local turn. Source and Bragg references also use this numbering. */
   turn: number;
+  served_name?: string;
+  reply_sha256?: string;
+  /** Request seed reduced modulo 2^31 by the local writer. */
+  seed?: number;
+  recorded_at_ms?: number;
+  /** Path used during generation. Peak layer coefficients are separate from the legacy strength. */
+  intervention?: BeneathIntervention;
+  layer_strength?: number;
+  read_amplitude?: number;
   applied: boolean;
+  engine?: 'six' | 'cube3d' | 'torus3d' | 'chronotope3d';
+  world_actions?: boolean;
   strength: number;
   amplitude?: number;
   sources?: Record<string, number>;
   fills_at_compose?: number[];
   closeness_to_older?: number | null;
+  closest_older_turn?: number | null;
+  hesitation_mean?: number | null;
+  surprise_mean?: number | null;
+  bragg?: BeneathBraggSummary | null;
+  geometry?: BeneathGeometrySummary | null;
+  action?: BeneathWorldActionReceipt | null;
 }
 export interface BeneathWriterStatus {
+  model_only_flow?: number;
+  model_only_start?: boolean;
+  one_invitation?: number;
+  open_page?: number;
+  learned_memory?: number;
   session: string | null;
+  served_name?: string;
+  /** Configured path. Individual turns may run without any intervention. */
+  intervention?: BeneathIntervention;
+  engine?: 'six' | 'cube3d' | 'torus3d' | 'chronotope3d';
+  world_actions?: boolean;
+  push_layer?: number;
+  read_layer?: number;
+  writing_turn?: number | null;
   turns?: number;
   strengths?: number[];
   fills_last_turn_every_fifth?: number[][] | null;
@@ -122,6 +316,8 @@ export interface BeneathWriterStatus {
   coupling?: 'coupled' | 'isolated';
   max_strength?: number;
   latest_sources?: Record<string, number>;
+  latest_bragg?: BeneathBraggSummary | null;
+  latest_geometry?: BeneathGeometrySummary | null;
   per_turn?: BeneathTurnSummary[];
 }
 export const validBeneath = (config: SustainedConfig): boolean => config.beneath === undefined
@@ -132,8 +328,13 @@ export const effectiveMemoryForm = (config: SustainedConfig): SustainedMemoryFor
 /** Mirrors the engine's rule for immediate form feedback; Rust remains authoritative. */
 export const validMemoryForm = (config: SustainedConfig): boolean => {
   const form = effectiveMemoryForm(config), share = form.share ?? 0, after = form.afterTurns ?? 0;
+  if (isContinuousPrompt(effectivePromptVersion(config))) return form.kind === 'none' && share === 0 && after === 0 && !config.actionMode;
   if (form.kind === 'whole') return share === 0 && after === 0;
-  return (form.kind === 'drop' || form.kind === 'gaps') && Number.isFinite(share) && share >= .01 && share <= .95
+  if (form.kind === 'none') {
+    return share === 0 && Number.isInteger(after) && after >= 0 && after <= 100000
+      && takesLossyMemory(effectivePromptVersion(config)) && !config.actionMode;
+  }
+  return (form.kind === 'drop' || form.kind === 'gaps' || form.kind === 'shards') && Number.isFinite(share) && share >= .01 && share <= .95
     && Number.isInteger(after) && after >= 0 && after <= 100000 && takesLossyMemory(effectivePromptVersion(config)) && !config.actionMode;
 };
 export function validFieldControls(config: SustainedConfig): boolean {
@@ -150,7 +351,9 @@ export const embeddingConfigurationError = (config: SustainedConfig): string | n
 export function validWritingLimits(config: SustainedConfig): boolean {
   const output = effectiveOutputTokens(config), deadline = effectiveRequestDeadline(config);
   const context = config.language?.contextTokens, temperature = config.language?.temperature;
-  return Number.isInteger(output) && output >= 256 && output <= 2048
+  const openingOnly = isOpeningOnlyPrompt(effectivePromptVersion(config));
+  return Number.isInteger(output) && output >= 256 && output <= (openingOnly ? ONE_INVITATION_LIMIT : 2048)
+    && (!openingOnly || (!config.checkInSchedule && !config.language.thinking && config.language.backend === 'ollama' && isMetalEndpoint(config.language.endpoint ?? '')))
     && Number.isInteger(deadline) && deadline >= 60 && deadline <= 600
     && (context == null || Number.isInteger(context) && context >= 512 && context <= 32768 && context > output)
     && (temperature == null || Number.isFinite(temperature) && temperature >= 0 && temperature <= 2);
@@ -292,6 +495,8 @@ export interface SustainedCustomNote {
   entryId?: string | null;
 }
 export interface SustainedSummary {
+  /** Confirmed zero-token stops recorded in this session. A gap alone is insufficient. */
+  emptyStopTurns?: number[];
   originalConfig?: SustainedConfig; configurationRevision?: number;
   configurationHistory?: { revision: number; step: number; config: SustainedConfig }[];
   checkIns?: SustainedCheckIns;
@@ -309,7 +514,7 @@ export interface SustainedSummary {
 }
 export interface SustainedUpdate { requestId: string; snapshotSequence: string; summary: SustainedSummary | null; frame: SessionFrame | null; closeRequested: boolean }
 export type SustainedAction = 'start' | 'pause' | 'stop' | 'retrySave' | 'retryProvider' | 'retryEmbedding' | 'skipFeedback';
-export interface SustainedBundleReport { format: string; sessionId: string; manifestSha256: string; checkpointSha256: string; segmentCount: number; step: number; journalCount: number; sizeBytes: number; verification: string; diagnostics: string[] }
+export interface SustainedBundleReport { emptyStopTurns?: number[]; format: string; sessionId: string; manifestSha256: string; checkpointSha256: string; segmentCount: number; step: number; journalCount: number; sizeBytes: number; verification: string; diagnostics: string[] }
 export interface SustainedExport { requestId: string; sessionId: string; generation: string; revision: string; bundle: SustainedBundleReport | null }
 export interface SustainedManifest { format: string; sessionId: string; generation: string; revision: string; config: SustainedConfig; phase: string; step: number; durableStep: number; elapsedMillis: number; journalCount: number; segmentCount: number; lastSegmentSha256: string | null; checkpointSha256: string; previousCheckpointSha256: string | null; diagnostics: string[] }
 export interface SustainedRecoveryEntry { sessionId: string; generation: string | null; revision: string | null; phase: string | null; step: number | null; durableStep: number | null; journalCount: number | null; diagnostic: string | null }
@@ -353,6 +558,8 @@ export interface SustainedJournal extends Omit<SustainedJournalRow, 'textPreview
   latestShown?: SustainedMemoryEvidence | null;
   /** The memory policy's recorded choice at this turn; null under `latest`. `age` counts the entries applied after the chosen one. */
   memoryChoice?: { policy: SustainedMemoryPolicy; entryId: string; age: number; candidates: number; score?: number; excludedRecent?: number } | null;
+  /** Difference from the same step without feedback, while retained in the application ledger. */
+  appliedEffect?: number[];
   encodedFeatures: number[]; semanticVector: number[]; saveReceipt: { entryId: string; sha256: string; relativePath: string };
   providerModel: string | null; stopReason: string | null; tokenCount: number | null; providerComplete: boolean;
   configuredModel: string | null; requestStarted: boolean; application: unknown | null;

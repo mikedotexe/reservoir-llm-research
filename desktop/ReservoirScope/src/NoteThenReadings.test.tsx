@@ -54,14 +54,14 @@ describe('the note, then three hyphens, then the readings', () => {
     const on = openTimeReservoirNote({ readings: true });
     expect(on).toContain('After the note and a line of three hyphens'); expect(on).toContain('Nothing asks the model to use them.'); expect(on).toContain('as an example');
     const html = text(renderToStaticMarkup(<OpenTimeSetup disabled={false} initial={choices} onStart={() => {}}/>));
-    expect(html).toContain(on); expect(html).not.toContain('No measurement, number or description of the reservoir is sent.');
-    expect(html).toContain(`${OPEN_TIME_NOTE}\n\n---\n\n${OPEN_TIME_READINGS_FIRST_EXAMPLE}</pre>`);
-    expect(html).toMatch(/<input type="checkbox" checked=""\/><span><strong>Then the reservoir’s readings<\/strong>/);
-    // When unticked, the row says what ticking does before it is ticked.
+    expect(html).toContain('Example readings are shown here');
+    expect(html).toContain(`${OPEN_TIME_NOTE}</pre>`);
+    expect(html).toContain(`---\n${OPEN_TIME_READINGS_FIRST_EXAMPLE}</div>`);
+    expect(html).toContain('<input type="checkbox" checked=""/>Include readings');
     const unticked = text(renderToStaticMarkup(<OpenTimeSetup disabled={false} initial={{ ...DEFAULT_OPEN_TIME, readings: false }} onStart={() => {}}/>));
-    expect(unticked).toMatch(/<label class="open-time-option open-time-tick"><input type="checkbox"\/><span><strong>Then the reservoir’s readings<\/strong><small>After the note comes a line of three hyphens/);
+    expect(unticked).toContain('<input type="checkbox"/>Include readings');
+    expect(unticked).toContain('<dt>Readings</dt><dd>Omitted</dd>');
     expect(unticked).not.toContain('Reservoir readings at step');
-    expect(read('./openTime.css')).toContain('.open-time-option.open-time-tick small { display: block; }');
   });
   it('begins another run from a run that sent them, and names them in the Progression', () => {
     const config = openTimeConfig(choices);
@@ -158,16 +158,17 @@ describe('words left out, under every invitation that does not say the entry is 
     expect(withInvitation({ ...ollama, promptVersion: PLAIN, memoryForm: form }, 'reservoir-journal-v8')).toEqual({ promptVersion: 'reservoir-journal-v8', memoryForm: undefined });
     expect(withInvitation(ollama, 'reservoir-journal-v8')).toEqual({ promptVersion: 'reservoir-journal-v8' });
   });
-  it('is a tick on the first screen, which brings back the amount last chosen', () => {
+  it('offers whole and lossy forms together and only shows timing for loss', () => {
     expect(openTimeLossToggle(false, 'most')).toBe('whole');
     expect(openTimeLossToggle(true, 'most')).toBe('most');
     expect(openTimeLossToggle(true, 'whole')).toBe('some');
     const on = text(renderToStaticMarkup(<OpenTimeSetup disabled={false} onStart={() => {}}/>));
-    expect(on).toMatch(/<label class="open-time-option open-time-tick"><input type="checkbox" checked=""\/><span><strong>Words go missing from it<\/strong>/);
-    expect(on).toContain('About 3 words in 10 go missing'); expect(on).toContain('starting after turn');
+    expect(on).toContain('value="some" selected="">Lose 30%');
+    expect(on).toContain('Lose 60%'); expect(on).toContain('Keep whole through turn');
     const off = text(renderToStaticMarkup(<OpenTimeSetup disabled={false} initial={{ ...choices, loss: 'whole' }} onStart={() => {}}/>));
-    expect(off).toMatch(/<input type="checkbox"\/><span><strong>Words go missing from it<\/strong><small>Left clear, every entry comes back exactly as it was written\.<\/small>/);
-    for (const gone of ['About 3 words in 10 go missing', 'About 6 words in 10 go missing', 'starting after turn', 'Leave ___ where each word was', 'It stays whole']) expect(off).not.toContain(gone);
-    expect(off).toContain('Each bracketed entry arrives exactly as it was written.');
+    expect(off).toContain('value="whole" selected="">Whole');
+    expect(off).not.toContain('Keep whole through turn');
+    expect(off).not.toContain('Mark gaps');
+    expect(off).toContain('<dt>Word loss</dt><dd>None</dd>');
   });
 });

@@ -1,4 +1,3 @@
-import ResearchWorkspace from './ResearchWorkspace';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -14,27 +13,29 @@ import MyReservoir, { SustainedClosePanel } from './MyReservoir';
 import DesktopDiagnostics from './DesktopDiagnostics';
 import StudyWalkthrough from './StudyWalkthrough';
 
-const workspaces = ['Study', 'Research runs', 'Reservoir', 'Guided tour', 'Experiments', 'Research cases', 'Geometry bookmarks', 'Observatory'] as const;
+const workspaces = ['Study', 'Reservoir', 'Guided tour', 'Experiments', 'Research cases', 'Geometry bookmarks', 'Observatory'] as const;
 type Workspace = typeof workspaces[number];
 // 0.55.0: three workspaces stand in the header; the others are one step away under More.
 const PRIMARY_WORKSPACES: Workspace[] = ['Reservoir', 'Guided tour', 'Study'];
 const MORE_WORKSPACES: Workspace[] = workspaces.filter(name => !PRIMARY_WORKSPACES.includes(name));
 
 export default function App() {
-  const [researchClosing, setResearchClosing] = useState(false);
   const [researchRoute, setResearchRoute] = useState<string | null>(null);
   const [researchRouteRequest, setResearchRouteRequest] = useState(0);
   useEffect(() => {
     if (!isTauri()) return;
     let disposed = false; const handlers: (() => void)[] = [];
-    const route = (value: string) => { if (!disposed) { setResearchRoute(value); setResearchRouteRequest(n => n + 1); setWorkspace('Research runs'); } };
+    const route = (value: string) => { if (!disposed) { setResearchRoute(value); setResearchRouteRequest(n => n + 1); setWorkspace('Reservoir'); } };
     void listen<string>('research-deep-link', e => route(e.payload)).then(async unlisten => {
       if (disposed) { unlisten(); return; }
       handlers.push(unlisten);
       const value = await invoke<string | null>('research_deep_link');
       if (value) route(value);
     }).catch(error => console.error('Research navigation initialization failed', error));
-    void listen('research-close-requested', () => { setResearchClosing(true); route('/v1/runs'); }).then(unlisten => disposed ? unlisten() : handlers.push(unlisten));
+    void listen<string>('research-primary-changed', e => {
+      if (e.payload) route(`/v1/runs/${e.payload}`);
+    }).then(unlisten => disposed ? unlisten() : handlers.push(unlisten));
+    void listen('research-close-requested', () => { route('/v1/runs'); }).then(unlisten => disposed ? unlisten() : handlers.push(unlisten));
     return () => { disposed = true; handlers.forEach(unlisten => unlisten()); };
   }, []);
   const exampleSequence = useRef(0);
@@ -90,7 +91,6 @@ export default function App() {
     </header>
     <FreshClosePanel /><SustainedClosePanel />
     <main id="workspace-main" ref={main} tabIndex={-1}>
-      <ResearchWorkspace active={workspace === 'Research runs'} route={researchRoute} routeRequest={researchRouteRequest} closing={researchClosing} onKeepOpen={() => { void invoke("cancel_sustained_close").then(() => setResearchClosing(false)); }} />
       <StudyWalkthrough active={workspace === 'Study'} />
       <GuidedTour active={workspace === 'Guided tour'} onOpenExample={openExample} />
       <CasesWorkspace active={workspace === 'Research cases'} />
@@ -98,7 +98,7 @@ export default function App() {
       <ObservatoryWorkspace active={workspace === 'Observatory'} view={observatoryView} onView={showObservatory} onOpenExample={openExample} onMyReservoir={() => navigate('Reservoir', true)} onNewExperiment={() => showExperiments('fresh', true)} />
       {workspace === 'Experiments' && <nav className="experiment-tabs" aria-label="Experiment views"><button aria-current={experimentView==='library'?'page':undefined} onClick={()=>showExperiments('library')}>Library</button><button aria-current={experimentView==='recording'?'page':undefined} onClick={()=>showExperiments('recording')}>Recording</button><button aria-current={experimentView==='fresh'?'page':undefined} onClick={()=>showExperiments('fresh')}>New experiment</button></nav>}
       <LibraryView onPreparationHistory={() => showObservatory('preparation', true)} active={workspace === 'Experiments' && experimentView==='library'} onOpen={result => { if (result.record) openRecording({ id: result.requestId, record: result.record }); }} />
-      <MyReservoir active={workspace === 'Reservoir'} />
+      <MyReservoir active={workspace === 'Reservoir'} deepLinkRoute={researchRoute} deepLinkRequest={researchRouteRequest} />
       <FreshExperiments active={workspace === 'Experiments' && experimentView==='fresh'} onViewLibrary={() => showExperiments('library')} />
       <RecordedExperiments active={workspace === 'Experiments' && experimentView==='recording'} openRequest={openRequest} />
     </main>

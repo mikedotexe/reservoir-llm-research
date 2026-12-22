@@ -83,6 +83,17 @@ impl SustainedSession {
         let spec = &change.specification;
         spec.validate()?;
         let old = &self.state.specification;
+        // This mode acquires an idle writer and starts its history at creation.
+        // Changing the writer or joining midway would bypass those guarantees.
+        if old.prompt_version.uses_one_invitation() || spec.prompt_version.uses_one_invitation() {
+            ensure(
+                old.prompt_version == spec.prompt_version
+                    && old.language.backend == spec.language.backend
+                    && old.language.model == spec.language.model
+                    && old.language.endpoint == spec.language.endpoint,
+                "Changing the invitation or its writer requires a fresh run",
+            )?;
+        }
         ensure(
             spec.seed == old.seed && spec.dt == old.dt,
             "Seed and numerical dimensions require a fresh run",

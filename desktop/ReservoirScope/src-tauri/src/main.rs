@@ -1040,6 +1040,9 @@ fn main() {
                     .join("activation_worker/__main__.py")
             };
             let resource_root = app.path().resource_dir()?;
+            sustained_commands::register_packaged_metal_launcher(
+                resource_root.join("metal_writer/start-hippocampus-31b.sh"),
+            );
             let setup_resources = if resource_root
                 .join("activation_setup_bundle/setup-manifest.json")
                 .exists()
@@ -1119,6 +1122,7 @@ fn main() {
             activation_commands::activation_annotate,
             sustained_commands::observe_sustained_sonar,
             sustained_commands::beneath_writer_status,
+            sustained_commands::start_beneath_writer,
             sustained_commands::create_sustained,
             sustained_commands::get_sustained,
             sustained_commands::start_sustained,
@@ -1208,6 +1212,9 @@ fn main() {
                 if request_session_close(app) {
                     api.prevent_exit();
                 }
+            }
+            tauri::RunEvent::Exit => {
+                sustained_commands::shutdown_beneath_writer();
             }
             #[cfg(target_os = "macos")]
             tauri::RunEvent::Reopen { .. } => {

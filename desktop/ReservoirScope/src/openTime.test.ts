@@ -1,8 +1,8 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_OPEN_TIME, OPEN_TIME_AGENDA_CANCELLED, OPEN_TIME_AWAY, OPEN_TIME_EARLIER, OPEN_TIME_INVITATIONS, OPEN_TIME_NOTE, OPEN_TIME_RECENT, OPEN_TIME_RETURNS, OPEN_TIME_STANDING_TEXT, openTimeConfig, openTimeError, openTimeForm, openTimeInvitationFor, openTimePreview, openTimePromptsOfConfig, openTimeSummary, openTimeSystemOf, openTimeTurnNoteOf, openTimeVersion, type OpenTimeChoices } from './openTime';
-import { OPEN_TIME_PROMPT_VERSIONS, isOpenTimePrompt, isSustainedPromptVersion, returnsTwoEntries, validDifferenceControls, validFieldControls, validMemoryForm, validMemoryPolicy, validMemoryRecentExclusion, validWritingLimits, DEFAULT_SUSTAINED_CONFIG } from './myReservoirTypes';
+import { DEFAULT_OPEN_TIME, isContinuousNote, OPEN_TIME_YOURS, OPEN_TIME_PAGE, openTimeChoicesOf, OPEN_TIME_AGENDA_CANCELLED, OPEN_TIME_AWAY, OPEN_TIME_EARLIER, OPEN_TIME_INVITATIONS, OPEN_TIME_NOTE, OPEN_TIME_RECENT, OPEN_TIME_RETURNS, OPEN_TIME_SOLO, OPEN_TIME_STANDING_TEXT, openTimeConfig, openTimeError, openTimeForm, openTimeInvitationFor, openTimePreview, openTimePromptsOfConfig, openTimeSummary, openTimeSystemOf, openTimeTurnNoteOf, openTimeVersion, type OpenTimeChoices } from './openTime';
+import { EMPTY_OPENING, ONE_INVITATION, OPEN_PAGE, LEARNED_MEMORY, validOpenTimeReadings, OPEN_TIME_PROMPT_VERSIONS, isOpenTimePrompt, isSustainedPromptVersion, returnsTwoEntries, validDifferenceControls, validFieldControls, validMemoryForm, validMemoryPolicy, validMemoryRecentExclusion, validWritingLimits, DEFAULT_SUSTAINED_CONFIG } from './myReservoirTypes';
 
 const rust = readFileSync(fileURLToPath(new URL('../crates/reservoir-core/src/sustained.rs', import.meta.url)), 'utf8');
 /** A frozen engine constant, read from the Rust source with its escapes resolved. */
@@ -30,8 +30,11 @@ const FIXTURE_CHOICES: OpenTimeChoices[] = [
 
 describe('open time: the texts shown to a person are the engine’s', () => {
   it('holds each copied text to the Rust constant byte for byte', () => {
+    expect(OPEN_TIME_YOURS).toBe(engineText('OPEN_TIME_YOURS_V1'));
+    expect(OPEN_TIME_PAGE).toBe(engineText('OPEN_TIME_PAGE_V1'));
     expect(OPEN_TIME_NOTE).toBe(engineText('OPEN_TIME_NOTE_V1'));
     expect(OPEN_TIME_AWAY).toBe(engineText('OPEN_TIME_AWAY_V1'));
+    expect(OPEN_TIME_SOLO).toBe(engineText('OPEN_TIME_SOLO_V1'));
     expect(OPEN_TIME_AGENDA_CANCELLED).toBe(engineText('OPEN_TIME_AGENDA_CANCELLED_V1'));
     expect(OPEN_TIME_STANDING_TEXT).toBe(engineText('PLAIN_CONTRACT_V1'));
     expect(OPEN_TIME_EARLIER).toBe(engineText('OPEN_TIME_EARLIER'));
@@ -51,7 +54,7 @@ describe('open time: the texts shown to a person are the engine’s', () => {
   });
   it('sends nothing that names an inner life outside the standing text, which is labelled', () => {
     const family = /conscious|introspect|sentien|\baware|qualia|\bsouls?\b|experienc|sensation|\bfe(el|lt)|nature/i;
-    for (const text of [OPEN_TIME_NOTE, OPEN_TIME_AWAY, OPEN_TIME_AGENDA_CANCELLED, OPEN_TIME_EARLIER, OPEN_TIME_RECENT]) expect(text).not.toMatch(family);
+    for (const text of [OPEN_TIME_YOURS, OPEN_TIME_PAGE, OPEN_TIME_NOTE, OPEN_TIME_AWAY, OPEN_TIME_SOLO, OPEN_TIME_AGENDA_CANCELLED, OPEN_TIME_EARLIER, OPEN_TIME_RECENT]) expect(text).not.toMatch(family);
     expect(OPEN_TIME_STANDING_TEXT).toMatch(family);
     expect(OPEN_TIME_INVITATIONS.find(i => i.id === 'contract')!.about).toContain('not the writer’s alone');
   });
@@ -61,6 +64,7 @@ describe('open time: a few choices become full session settings', () => {
   it('names one engine version for each invitation and return', () => {
     const seen = new Set<string>();
     for (const invitation of OPEN_TIME_INVITATIONS) for (const returns of OPEN_TIME_RETURNS) {
+      if (isContinuousNote(invitation.id) && returns.id !== 'none') continue;
       const version = openTimeVersion({ invitation: invitation.id, returns: returns.id });
       seen.add(version);
       expect(isOpenTimePrompt(version)).toBe(true); expect(isSustainedPromptVersion(version)).toBe(true);
@@ -69,6 +73,84 @@ describe('open time: a few choices become full session settings', () => {
     }
     expect([...seen].sort()).toEqual([...OPEN_TIME_PROMPT_VERSIONS].sort());
     expect(isOpenTimePrompt('reservoir-journal-v8')).toBe(false);
+  });
+  it.each([
+    { invitation: 'yours', promptVersion: ONE_INVITATION, first: 'This time is yours.', label: 'One invitation' },
+    { invitation: 'page', promptVersion: OPEN_PAGE, first: "This page is yours, Gemma. There's no need to address anyone or offer help.", label: 'Open page' },
+    { invitation: 'learned', promptVersion: LEARNED_MEMORY, first: OPEN_TIME_PAGE, label: 'Learned memory' },
+  ] as const)('sends just the opening for $label and preserves the schedule on repeat', ({ invitation, promptVersion, first, label }) => {
+    const c = chosen({ invitation, endpoint: 'http://127.0.0.1:11435', returns: 'none', readings: false, loss: 'whole', entries: 8 });
+    expect(openTimeError(c)).toBeNull();
+    expect(openTimePreview(c)).toEqual({ first, later: '', system: null });
+    const config = openTimeConfig(c);
+    expect(config).toMatchObject({
+      promptVersion, outputTokens: 1024, maximumSteps: 241, turnEvery: 30,
+      language: { contextTokens: 8192, temperature: 1, thinking: false }, memoryForm: { kind: 'none' },
+    });
+    expect(config.checkInSchedule).toBeUndefined();
+    expect(config.openTimeReadings).toBeUndefined();
+    expect(openTimeChoicesOf(config)).toEqual(c);
+    const custom = { ...c, temperature: 0, turnEvery: 1 };
+    expect(openTimeChoicesOf(openTimeConfig(custom))).toEqual(custom);
+    expect(openTimePromptsOfConfig(config)).toMatchObject({ noteId: invitation, noteText: first, systemText: null });
+    expect(openTimeSummary(config)).toMatchObject({
+      invitation: label,
+      returns: invitation === 'learned' ? 'last complete reply and learned associations from older pages' : 'verbatim context while it fits',
+    });
+    expect(validWritingLimits(config) && validMemoryForm(config) && validOpenTimeReadings(config)).toBe(true);
+    expect(validWritingLimits({ ...config, outputTokens: 1025 })).toBe(false);
+    expect(validMemoryForm({ ...config, memoryForm: undefined })).toBe(false);
+    expect(validOpenTimeReadings({ ...config, openTimeReadings: 'after-note-v1' })).toBe(false);
+    expect(openTimeError({ ...c, readings: true })).toBeTruthy();
+    expect(openTimeError({ ...c, returns: 'latest' })).toBeTruthy();
+    expect(openTimeError({ ...c, endpoint: DEFAULT_OPEN_TIME.endpoint })).toBeTruthy();
+    expect(openTimeError({ ...c, turnEvery: 0 })).toBeTruthy();
+    expect(openTimeError({ ...c, temperature: 3 })).toBeTruthy();
+  });
+  it('preserves an empty continuous opening through preview, configuration and a repeat run', () => {
+    const c = chosen({ invitation: 'empty', endpoint: 'http://127.0.0.1:11435', returns: 'none', readings: false, loss: 'whole' });
+    expect(openTimeError(c)).toBeNull();
+    expect(openTimePreview(c)).toEqual({ first: '', later: '', system: null });
+    const config = openTimeConfig(c);
+    expect(config.promptVersion).toBe(EMPTY_OPENING);
+    expect(config.language.temperature).toBe(1);
+    expect(config.turnEvery).toBe(30);
+    expect(openTimeChoicesOf(config)).toEqual(c);
+    expect(openTimePromptsOfConfig(config)).toMatchObject({ noteText: '', systemText: null });
+    expect(openTimeSummary(config)?.invitation).toBe('No opening note');
+    expect(validMemoryForm(config) && validOpenTimeReadings(config)).toBe(true);
+    expect(validMemoryForm({ ...config, memoryForm: { kind: 'none', afterTurns: 1 } })).toBe(false);
+    expect(validMemoryForm({ ...config, memoryForm: undefined })).toBe(false);
+    expect(validOpenTimeReadings({ ...config, openTimeReadings: 'after-note-v1' })).toBe(false);
+    expect(openTimeError({ ...c, readings: true })).toBeTruthy();
+    expect(openTimeError({ ...c, returns: 'latest' })).toBeTruthy();
+    expect(openTimeError({ ...c, endpoint: DEFAULT_OPEN_TIME.endpoint })).toBeTruthy();
+    const solo = { ...c, invitation: 'solo' as const };
+    expect(openTimeChoicesOf(openTimeConfig(solo))).toEqual(solo);
+    expect(openTimePreview(solo).first).toBe(OPEN_TIME_SOLO);
+  });
+  it('repeats Continuous at the saved pace and temperature, including legacy greedy decoding', () => {
+    const c = chosen({ invitation: 'empty', endpoint: 'http://127.0.0.1:11435', returns: 'none', readings: false, loss: 'whole', entries: 5, turnEvery: 1, temperature: 0 });
+    expect(openTimeError(c)).toBeNull();
+    expect(openTimePreview(c)).toEqual({ first: '', later: '', system: null });
+    const config = openTimeConfig(c);
+    expect(config).toMatchObject({ turnEvery: 1, maximumSteps: 6, language: { temperature: 0 } });
+    expect(openTimeChoicesOf(config)).toEqual(c);
+    for (const temperature of [undefined, 0, .7, .925, 1, 2]) {
+      const saved = { ...config, language: { ...config.language, temperature } };
+      const repeat = openTimeConfig(openTimeChoicesOf(saved)!);
+      expect(repeat).toEqual({ ...saved, language: { ...saved.language, temperature: temperature ?? 0 } });
+    }
+    const solo = { ...c, invitation: 'solo' as const };
+    expect(openTimeConfig(solo)).toMatchObject({ turnEvery: 30, maximumSteps: 151, language: { temperature: .7 } });
+  });
+  it('checks cadence, sampling and duration without rounding, clamping or leaking into other openings', () => {
+    const c = chosen({ invitation: 'empty', endpoint: 'http://127.0.0.1:11435', returns: 'none', readings: false, entries: 2 });
+    for (const turnEvery of [NaN, 0, -1, 1.5, 1801]) expect(openTimeError({ ...c, turnEvery })).toContain('whole reservoir steps');
+    for (const temperature of [NaN, -.1, 2.001]) expect(openTimeError({ ...c, temperature })).toContain('temperature');
+    expect(openTimeError({ ...c, turnEvery: 1800, temperature: 2 })).toBeNull();
+    expect(openTimeError({ ...c, entries: 48, turnEvery: 1800 })).toContain('24-hour limit');
+    expect(openTimeError({ ...c, invitation: 'solo', turnEvery: NaN, temperature: NaN })).toBeNull();
   });
   it('builds the default run: standing text on, both return, readings on, three words in ten missing after turn 10, forty entries', () => {
     const config = openTimeConfig(chosen());
@@ -85,9 +167,9 @@ describe('open time: a few choices become full session settings', () => {
     // The app's own numerical settings are untouched.
     for (const key of ['seed', 'turnEvery', 'paceMs', 'leak', 'noiseAmplitude', 'initialRetention', 'regulationEnabled', 'sensoryNoiseAmplitude', 'feedbackScale', 'storageBudgetBytes'] as const) expect(config[key]).toEqual(DEFAULT_SUSTAINED_CONFIG[key]);
   });
-  it('toggles system prompts and turn notes orthogonally across all nine pairs', () => {
+  it('toggles system prompts and turn notes orthogonally across all twelve pairs', () => {
     for (const sys of ['contract', 'none', 'agenda'] as const) {
-      for (const note of ['note', 'away', 'cancelled'] as const) {
+      for (const note of ['note', 'away', 'solo', 'cancelled'] as const) {
         const inv = openTimeInvitationFor(sys, note);
         expect(openTimeSystemOf(inv)).toBe(sys);
         expect(openTimeTurnNoteOf(inv)).toBe(note);
@@ -113,6 +195,7 @@ describe('open time: a few choices become full session settings', () => {
   });
   it('passes every form check the long form applies, for every combination', () => {
     for (const invitation of OPEN_TIME_INVITATIONS) for (const returns of OPEN_TIME_RETURNS) for (const loss of ['whole', 'some', 'most'] as const) for (const markGaps of [false, true]) {
+      if (isContinuousNote(invitation.id)) continue; // Each continuous opening has a single valid form, tested separately.
       const choices = chosen({ invitation: invitation.id, returns: returns.id, loss, markGaps });
       expect(openTimeError(choices)).toBeNull();
       const config = openTimeConfig(choices);

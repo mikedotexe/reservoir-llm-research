@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import EntriesSidebar from './EntriesSidebar';
 import EntriesStreamPane from './EntriesStreamPane';
-import MyReservoir from './MyReservoir';
+import MyReservoir, { startFromCard } from './MyReservoir';
 import { copyEntryText, MyReservoirJournalDetail } from './MyReservoirJournals';
 import { activeOpenTimePreset, DEFAULT_OPEN_TIME, OPEN_TIME_AGENDA_CANCELLED, OPEN_TIME_PRESETS, openTimeConfig, openTimeError } from './openTime';
 import { isLikelyEmbeddingModel, pickPreferredWriterModel, type InstalledModel } from './openTimeModels';
@@ -11,7 +11,7 @@ import { ProgressionTable } from './Progression';
 import { progressionRow } from './progressionLoader';
 import { hasAnyMarker, progressionMatch } from './progressionMarkers';
 import { DEFAULT_SUSTAINED_CONFIG, type SustainedJournal } from './myReservoirTypes';
-import { journal, reservoirFixture, settle } from './myReservoirTestFixtures';
+import { journal, reservoirFixture, reservoirSummary, settle } from './myReservoirTestFixtures';
 
 const sha = 'b'.repeat(64);
 const sampleJournal = (turn: number, text: string): SustainedJournal => ({
@@ -173,7 +173,7 @@ describe('friends build: default invitation, Moments filter, and three-part layo
     expect(legacyHtml).not.toContain('reservoir-desk--open-time');
   });
 
-  it('skips embedding models during auto-selection, prefers gemma4 writers, and offers the 3-pillar shortlist presets', () => {
+  it('skips embedding models during auto-selection, prefers gemma4 writers, and offers the Metal and Ollama presets', () => {
     const installed: InstalledModel[] = [
       { name: 'nomic-embed-text:latest', digest: null, parameterSize: '137M', quantization: 'F16', sizeBytes: null },
       { name: 'llama3.2:3b', digest: null, parameterSize: '3B', quantization: 'Q4_K_M', sizeBytes: null },
@@ -187,12 +187,19 @@ describe('friends build: default invitation, Moments filter, and three-part layo
     expect(openTimeError({ ...DEFAULT_OPEN_TIME, model: 'nomic-embed-text' })).toContain('embedding model');
 
     expect(activeOpenTimePreset(DEFAULT_OPEN_TIME)).toBe('coupled-reservoir');
-    expect(OPEN_TIME_PRESETS.map(p => p.id)).toEqual(['coupled-reservoir', 'open-room', 'stepping-away']);
+    expect(OPEN_TIME_PRESETS.map(p => p.id)).toEqual(['torus-long-run', 'one-invitation', 'open-page', 'learned-memory', 'open-room', 'stepping-away', 'coupled-reservoir']);
 
     const setupHtml = renderToStaticMarkup(<OpenTimeSetup disabled={false} onStart={() => {}} />);
     expect(setupHtml).toContain('Coupled reservoir');
     expect(setupHtml).toContain('Open room');
     expect(setupHtml).toContain('Stepping away');
+    expect(setupHtml).toContain('Metal · 180 turns');
+    expect(setupHtml).toContain('One invitation');
+    expect(setupHtml).toContain('Open page');
+    expect(setupHtml).toContain('Metal · 8 turns');
+    expect(setupHtml).toContain('Learned memory');
+    expect(setupHtml).toContain('Metal · 12 turns');
+    expect(setupHtml).toContain('>180</button>');
     expect(setupHtml).toContain('Empty (off)');
     expect(setupHtml).toContain('agenda: cancelled');
     expect(setupHtml).not.toContain('Beneath the words');
@@ -207,6 +214,47 @@ describe('friends build: default invitation, Moments filter, and three-part layo
       <EntriesSidebar rows={rows} totalCount={3} followingLive={false} newCount={2} onFollowLive={() => {}} onSelect={() => {}} />,
     );
     expect(pinnedHtml).toContain('Follow live · 2 new');
+  });
+
+  it.each(['one-invitation', 'open-page', 'learned-memory'])('distinguishes a saved token limit from a stop before text for %s, including all-silent runs', id => {
+    const preset = OPEN_TIME_PRESETS.find(item => item.id === id)!;
+    const config = openTimeConfig({ ...preset.choices, endpoint: preset.preferredEndpoint!, model: 'local' });
+    const later = { promptVersion: config.promptVersion!, prompt: '', memory: null };
+    const capped = { ...sampleJournal(2, 'I feel the sentence beginning to'), ...later, stopReason: 'scope_turn_limit' };
+    const brief = { ...sampleJournal(3, '.'), ...later, tokenCount: 1 };
+    const summary = reservoirSummary({ config, emptyStopTurns: [1], turnCount: 3, journalCount: 2 });
+    const pane = renderToStaticMarkup(<EntriesStreamPane summary={summary} rows={[progressionRow(capped), progressionRow(brief)]}
+      journals={{ [capped.entryId]: capped, [brief.entryId]: brief }} followingLive initialFilter="moments" onFollowLive={() => {}} onPauseFollow={() => {}}/>);
+    expect(pane).toContain('1 turn without text');
+    expect(pane).toContain('Token limit');
+    expect(pane).toContain(capped.text);
+    expect(pane).toContain('Turn 3</strong>');
+    expect(pane).toContain('>.</div>');
+    expect(pane).toContain('No new message');
+    expect(pane).not.toContain('Filter entries');
+    expect(pane).not.toContain('journal-moment-highlight');
+    const inspector = renderToStaticMarkup(<MyReservoirJournalDetail journal={capped} revision="4"/>);
+    expect(inspector).toContain('Token limit (scope_turn_limit)');
+    const silent = renderToStaticMarkup(<EntriesStreamPane summary={{ ...summary, journalCount: 0, turnCount: 2, emptyStopTurns: [1, 2] }}
+      rows={[]} journals={{}} followingLive ended onFollowLive={() => {}} onPauseFollow={() => {}}/>);
+    expect(silent).toContain('2 turns without text');
+    expect(silent).toContain('stopped before the first token');
+    expect(silent).not.toContain('Press Start');
+  });
+
+  it.each(['open-page', 'learned-memory'])('keeps an operator note queued behind the %s invitation', async id => {
+    const preset = OPEN_TIME_PRESETS.find(item => item.id === id)!;
+    const config = openTimeConfig({ ...preset.choices, endpoint: preset.preferredEndpoint!, model: 'local' });
+    const { controller } = reservoirFixture();
+    await controller.create(config);
+    await settle();
+    expect(await controller.sendNote('A note', false)).toBe(true);
+    const html = renderToStaticMarkup(<MyReservoir active controller={controller} />);
+    expect(html).toContain('Opening only');
+    expect(html).toContain('This page is yours, Gemma.');
+    expect(html).toContain('Queued after opening');
+    expect(html).toContain('Scope adds no further user text unless you send a note.');
+    expect(html.includes('temporary learned layer')).toBe(id === 'learned-memory');
   });
 
   it('provides a Copy button on every entry, renders user-injected notes cleanly, and copies only the entry prose', async () => {
@@ -318,5 +366,67 @@ describe('friends build: default invitation, Moments filter, and three-part layo
     const answeredHtml = renderToStaticMarkup(<MyReservoir active controller={controller} />);
     expect(answeredHtml).toContain('Answered · Turn 3');
     expect(answeredHtml).toContain('Reply saved in Turn 3 · showing in reader.');
+  });
+
+  it('orders Entries newest-first at the top, surfaces editorial Book serif typography, and exposes the top Run Switcher & + New run bar', async () => {
+    const torusChoices = {
+      ...DEFAULT_OPEN_TIME,
+      endpoint: 'http://127.0.0.1:11435',
+      model: 'gemma4-hippocampus:31b',
+      invitation: 'empty' as const,
+      returns: 'none' as const,
+      loss: 'whole' as const,
+      readings: false,
+      entries: 180,
+    };
+    expect(activeOpenTimePreset(torusChoices)).toBe('torus-long-run');
+
+    const { controller } = reservoirFixture();
+    await controller.connect();
+    await controller.create(openTimeConfig(torusChoices));
+    await controller.action('start');
+    await settle();
+
+    const deskHtml = renderToStaticMarkup(<MyReservoir active controller={controller} />);
+    expect(deskHtml).toContain('reservoir-run-bar');
+    expect(deskHtml).toContain('gemma4-hippocampus:31b · Metal 3-D (:11435)');
+    expect(deskHtml).toContain('Saved runs');
+    expect(deskHtml).toContain('+ New run');
+
+    const j1 = sampleJournal(1, 'First morning note along the harbour.');
+    const j2 = sampleJournal(2, 'Does the tide remember the moon?');
+    const j3 = sampleJournal(3, 'Latest reflection standing right at the top.');
+    const rows = [progressionRow(j1), progressionRow(j2), progressionRow(j3)];
+    const streamHtml = renderToStaticMarkup(
+      <EntriesStreamPane
+        summary={controller.snapshot().summary!}
+        rows={rows}
+        journals={{ [j1.entryId]: j1, [j2.entryId]: j2, [j3.entryId]: j3 }}
+        followingLive={false}
+        selectedEntryId="e2"
+        jumpRequest={{ entryId: 'e2', nonce: 1, highlightMoment: true }}
+        onFollowLive={() => {}}
+        onPauseFollow={() => {}}
+      />,
+    );
+    expect(streamHtml).toContain('data-font="serif"');
+    expect(streamHtml).toContain('Aa · Book');
+    expect(streamHtml).toContain('Newest first');
+    expect(streamHtml).toContain('>Latest</span>');
+    // Descending order: Turn 3 stands above Turn 2, which stands above Turn 1
+    const idx3 = streamHtml.indexOf('entry-card-e3');
+    const idx2 = streamHtml.indexOf('entry-card-e2');
+    const idx1 = streamHtml.indexOf('entry-card-e1');
+    expect(idx3).toBeGreaterThan(0);
+    expect(idx2).toBeGreaterThan(idx3);
+    expect(idx1).toBeGreaterThan(idx2);
+    // Jump chips also descend (#3 -> #2 -> #1)
+    expect(streamHtml.indexOf('entry-chip-e3')).toBeLessThan(streamHtml.indexOf('entry-chip-e2'));
+    expect(streamHtml.indexOf('entry-chip-e2')).toBeLessThan(streamHtml.indexOf('entry-chip-e1'));
+
+    // `startFromCard(..., true)` stops an active run cleanly and launches the new run in 1 step
+    expect(await startFromCard(controller, openTimeConfig({ ...torusChoices, entries: 120 }), true)).toBe(true);
+    expect(controller.snapshot().summary?.sessionId).toBe('personal-2');
+    expect(controller.snapshot().summary?.phase).toBe('running');
   });
 });

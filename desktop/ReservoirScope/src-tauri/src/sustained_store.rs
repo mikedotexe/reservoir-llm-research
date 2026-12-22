@@ -369,6 +369,8 @@ pub struct BundleReport {
     pub segment_count: u64,
     pub step: u64,
     pub journal_count: u64,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub empty_stop_turns: Vec<u64>,
     pub size_bytes: u64,
     pub verification: String,
     pub diagnostics: Vec<String>,
@@ -1267,6 +1269,7 @@ fn verify(path: &Path) -> Result<Verified, AppError> {
     let mut prior_check_in_elapsed = 0;
     let mut schedule_origin = 0;
     let mut journal_count = 0;
+    let mut empty_stop_turns = Vec::new();
     let mut received_response_total = 0;
     let mut received_responses = VecDeque::new();
     for n in 1..=manifest.segment_count {
@@ -1283,6 +1286,12 @@ fn verify(path: &Path) -> Result<Verified, AppError> {
             ));
         }
         let evidence = link.segment.journal_evidence().map_err(ce)?;
+        if let Some(turn) = crate::sustained::recorded_empty_stop(
+            &link.segment.initial_checkpoint,
+            &link.segment.events,
+        ) {
+            empty_stop_turns.push(turn);
+        }
         // The existing verified-chain traversal already owns these typed events.
         // Retain the newest bounded metadata rows and bounded text previews.
         // Full response bytes remain in the immutable event/checkpoint evidence.
@@ -1562,7 +1571,19 @@ fn verify(path: &Path) -> Result<Verified, AppError> {
             "Retained bundle exceeds its declared storage budget",
         ));
     }
-    let report=BundleReport{format:manifest.format.clone(),session_id:manifest.session_id.clone(),manifest_sha256:files::digest(&mb),checkpoint_sha256:manifest.checkpoint_sha256.clone(),segment_count:manifest.segment_count,step:manifest.step,journal_count,size_bytes,verification:"Exact genesis and contiguous event/numerical replay; journal/save/application consistency. This does not authenticate provider execution or physical power-loss durability.".into(),diagnostics};
+    let report = BundleReport {
+        format: manifest.format.clone(),
+        session_id: manifest.session_id.clone(),
+        manifest_sha256: files::digest(&mb),
+        checkpoint_sha256: manifest.checkpoint_sha256.clone(),
+        segment_count: manifest.segment_count,
+        step: manifest.step,
+        journal_count,
+        empty_stop_turns,
+        size_bytes,
+        verification: "Exact genesis and contiguous event/numerical replay; journal/save/application consistency. This does not authenticate provider execution or physical power-loss durability.".into(),
+        diagnostics,
+    };
     Ok(Verified {
         manifest,
         checkpoint,

@@ -26,23 +26,23 @@ const openTime = openTimeConfig(choices);
 const saved = (n: number, patch: Partial<SustainedRecoveryEntry> = {}): SustainedRecoveryEntry => ({ sessionId: `sustained-${1797543906716 + n * 60000}-1`, generation: '1', revision: '7', phase: 'paused', step: 181, durableStep: 181, journalCount: 6, diagnostic: 'Catalog only', ...patch });
 
 describe('fewer folds: the first screen', () => {
-  it('shows exactly what the model is sent beside the choices, not under a fold', () => {
+  it('shows a prompt preview beside setup with an explicit turn switch', () => {
     const html = text(renderToStaticMarkup(<OpenTimeSetup disabled={false} onStart={() => {}}/>));
-    expect(html).not.toContain('<details');
-    expect(html).toMatch(/<aside class="open-time-preview" aria-labelledby="[^"]+"><h3 id="[^"]+">Exactly what the model is sent<\/h3>/);
+    expect(html).toContain('<aside class="open-time-preview" aria-label="Prompt preview">');
     expect(html.indexOf('open-time-choices')).toBeLessThan(html.indexOf('open-time-preview'));
-    // The defaults: coupled reservoir — both return, three words in ten missing after turn 10, readings after ---.
-    expect(html).toContain('From turn 11 on, each bracketed entry arrives with about 3 words in 10 left out. Nothing in the prompt says so.');
-    expect(html).toContain('After the note and a line of three hyphens come the reservoir’s readings');
+    expect(html).toContain('30% target after turn 10');
+    expect(html).toContain('After the note');
+    expect(html).toContain('aria-pressed="true">Opening');
+    expect(html).toContain('aria-pressed="false">Later turns');
   });
-  it('shows on each note what is its own, so the second cannot be read as the first', () => {
-    const html = text(renderToStaticMarkup(<OpenTimeSetup disabled={false} onStart={() => {}}/>));
-    const rows = [...html.matchAll(/<label class="open-time-option">(.*?)<\/label>/g)].map(m => m[1].replace(/<small>.*?<\/small>/g, '').replace(/<[^>]+>/g, '')).slice(0, 3);
-    expect(rows[0]).toBe("The open noteWe have plenty of time to ourselves, with no work needed. Let's use this time however we wish.");
-    expect(rows[1]).toBe('The open note, with a standing textThe same note, sent under a standing text (a system message) that begins: You are a language agent connected to a local recurrent runtime. Write in your own voice. …');
-    expect(rows[2]).toContain("I'm stepping away for a while");
-    // Before this, the first two rows read alike until one was chosen: both showed only the note.
-    expect(rows[1]).not.toContain('We have plenty of time to ourselves');
+  it('shows only the selected note and its own system message', () => {
+    const render = (invitation: 'note' | 'contract' | 'away') => text(renderToStaticMarkup(<OpenTimeSetup disabled={false} initial={{ ...choices, invitation }} onStart={() => {}}/>));
+    expect(render('note')).toContain('We have plenty of time to ourselves');
+    expect(render('note')).not.toContain('You are a language agent');
+    expect(render('contract')).toContain('You are a language agent connected to a local recurrent runtime.');
+    expect(render('contract')).toContain('We have plenty of time to ourselves');
+    expect(render('away')).toContain("I'm stepping away for a while");
+    expect(render('away')).not.toContain('We have plenty of time to ourselves');
   });
   it('says in the preview what happens to a returned entry, for every form', () => {
     expect(openTimeSentNote({ loss: 'whole', markGaps: false, lossAfterTurn: 10 })).toBe('Each bracketed entry arrives exactly as it was written.');
