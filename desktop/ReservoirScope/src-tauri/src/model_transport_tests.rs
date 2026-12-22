@@ -797,10 +797,8 @@ fn writer_status_distinguishes_occupied_ports_from_offline_writers() {
         Ok(BeneathStatus::Unsupported)
     ));
     worker.join().unwrap();
-    assert!(matches!(
-        beneath_status(&url, &cancel),
-        Ok(BeneathStatus::Offline)
-    ));
+    let closed = beneath_status(&url, &cancel);
+    assert!(matches!(closed, Ok(BeneathStatus::Offline)), "{closed:?}");
 
     for (status, body, category) in [
         (503, "busy", "http-status"),
@@ -819,6 +817,15 @@ fn writer_status_distinguishes_occupied_ports_from_offline_writers() {
         );
         worker.join().unwrap();
     }
+}
+
+#[test]
+fn a_connected_writer_that_does_not_answer_is_not_offline() {
+    // Keep the port listening without sending any HTTP headers.
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let result = beneath_status(&url, &AtomicBool::new(false));
+    assert_eq!(result.unwrap_err().category, "timeout");
 }
 
 #[test]

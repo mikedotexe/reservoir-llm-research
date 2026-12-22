@@ -817,7 +817,14 @@ pub enum BeneathStatus {
 pub fn beneath_status(endpoint: &str, cancel: &AtomicBool) -> Result<BeneathStatus> {
     validate_endpoint(endpoint)?;
     let trimmed = endpoint.trim_end_matches('/').to_owned();
-    let timeout = Duration::from_millis(800);
+    // A closed loopback port on Windows can take longer than 800 ms to
+    // report a refusal. Wait for that result. A timeout is still ambiguous
+    // and must never be interpreted as permission to start a writer.
+    let timeout = if cfg!(windows) {
+        Duration::from_secs(4)
+    } else {
+        Duration::from_millis(800)
+    };
     bounded(cancel, timeout, async move {
         let client = reqwest::Client::builder()
             .no_proxy()
