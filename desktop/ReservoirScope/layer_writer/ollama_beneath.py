@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import bisect
+from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -59,6 +60,7 @@ for _p in (str(HERE), str(ROOT / "research" / "arms"), str(ROOT / "lock_solve"),
 
 import beneath_reference as B  # noqa: E402
 from learned_memory import History, Readout, SourceLedger  # noqa: E402
+from prime_mover import PrimeMover  # noqa: E402
 from memory_flow import (  # noqa: E402
     DrawEvidence, witnessed_sample, SubjectWindow, TokenWindow, contextual_read, memory_snapshot, output_counts, redistribute_content,
 )
@@ -566,11 +568,12 @@ def default_grounds_root_for_model(model_id: str) -> Path:
 
 def _valid_opening_versions(body: dict) -> bool:
     """Both the idle reset and each turn must agree on the wire versions."""
-    for key in ("one_invitation", "open_page", "learned_memory"):
+    for key in ("one_invitation", "open_page", "learned_memory", "prime_mover"):
         if key in body and (type(body[key]) is not int or body[key] != 1):
             return False
     return (("open_page" not in body or "one_invitation" in body)
-            and ("learned_memory" not in body or "open_page" in body))
+            and ("learned_memory" not in body or "open_page" in body)
+            and ("prime_mover" not in body or "learned_memory" in body))
 
 
 def _one_invitation_request(session: dict | None, body: dict) -> bool:
@@ -587,6 +590,8 @@ def _one_invitation_request(session: dict | None, body: dict) -> bool:
         raise ValueError("Reset the writer before changing the opening mode")
     if prior is not None and ("learned_memory" in body) != ("learned_history" in session):
         raise ValueError("Reset the writer before changing memory mode")
+    if prior is not None and ("prime_mover" in body) != ("prime_state" in session):
+        raise ValueError("Reset the writer before changing reservoir scheduling")
     if "one_invitation" not in body:
         if prior is not None or "invitation_session" in body or "human_note" in body:
             raise ValueError("Reset the writer before changing the opening mode")
@@ -945,6 +950,7 @@ class Writer:
             "one_invitation": 1 if self.a.engine in CONTINUOUS_STREAM_ENGINES else 0,
             "open_page": 1 if self.a.engine in CONTINUOUS_STREAM_ENGINES else 0,
             "learned_memory": int(self.supports_learned_memory() and output),
+            "prime_mover": int(self.supports_learned_memory() and output),
             "model_only_start": self.a.engine in CONTINUOUS_STREAM_ENGINES,
             "model_only_flow": 1 if self.a.engine in CONTINUOUS_STREAM_ENGINES else 0,
             "intervention": ("none" if self.a.source != "own" or (s and s.get("continuous_flow") and not output)
@@ -971,6 +977,11 @@ class Writer:
                 "per_turn": [],
             })
             return base
+        mover = s.get("prime_state")
+        if mover is not None and mover.last:
+            base.update(prime_last_event=mover.last["prime_event"],
+                        prime_last_ticks=mover.last["prime_ticks"],
+                        prime_quiet_windows=mover.quiet)
         live_bridge = s.get("bridge")
         b_lock = getattr(live_bridge, "lock", None)
         if b_lock is not None:
@@ -1214,7 +1225,7 @@ class Writer:
                     self.writing_turn = None
                     self._snapshot = self._build_status(self.session)
                     raise
-            if "one_invitation" in body or "open_page" in body or "learned_memory" in body:
+            if any(k in body for k in ("one_invitation", "open_page", "learned_memory", "prime_mover")):
                 raise ValueError("One invitation requires a continuous writer")
             return self._chat_locked(body)
 
@@ -1228,6 +1239,7 @@ class Writer:
 
         invited = _one_invitation_request(self.session, body)
         learn = "learned_memory" in body
+        prime = "prime_mover" in body
         if learn and not self.supports_learned_memory():
             raise ValueError("Learned memory requires a working Chronotope output crystal")
         mode_receipt = {"learned_memory": 1} if learn else {}
@@ -1280,6 +1292,8 @@ class Writer:
                 s["open_page"] = "open_page" in body
                 if learn:
                     s["learned_history"] = History()
+                    if prime:
+                        s["prime_state"] = PrimeMover(seed)
         continuous_flow = s["continuous_flow"]
         gestures_enabled = not continuous_flow and bool(getattr(self.a, "torus_gestures", False))
         automatic = not body.get("human_note") if invited else not user.strip()
@@ -1293,6 +1307,27 @@ class Writer:
         self._snapshot = self._build_status(s)
         t0 = time.time()
 
+        # A controller window can finish before prefill. Stage it independently
+        # so a failed attempt cannot consume the burst or age a page twice.
+        mover = None
+        if prime:
+            mover = deepcopy(s["prime_state"])
+            event = mover.request(opening="mlx_cache" not in s, note=not automatic,
+                                  continuation=s["learned_history"].partial is not None)
+            mode_receipt.update(prime_mover=1, prime_event=event["prime_event"])
+            if not event["prime_event"]:
+                s["learned_committing"] = True
+                s["prime_state"] = mover
+                self.writing_turn = None
+                self._snapshot = self._build_status(s)
+                return {
+                    **mode_receipt, "model": self.a.name, "created_at": now(),
+                    "message": {"role": "assistant", "content": ""},
+                    "done": True, "done_reason": "scope_quiet_window",
+                    "eval_count": 0, "prompt_eval_count": 0,
+                    "total_duration": int((time.time() - t0) * 1e9),
+                }
+
         nl_ids = KA.compute_selfturn_bridge_ids(NM, self.env)
         para_ids = list(tok.encode("\n\n", add_special_tokens=False)) or [int(tok.encode("\n", add_special_tokens=False)[0])]
         if continuous_flow:
@@ -1303,6 +1338,7 @@ class Writer:
         custom_note_injected: str | None = None
         memory_flow: dict[str, int] = {}
         learned_head = None
+        ordinary_head = None
         rest_receipt: dict | None = None
         reconsolidations: list[dict] = []
 
@@ -1793,6 +1829,8 @@ class Writer:
                     raise ValueError("The learned session lost its output crystal")
                 history = s["learned_history"]
                 if frame:
+                    if mover is not None and history.partial is not None:
+                        mover.observe(history.partial)
                     history = history.close_partial()
                     trimmed = window.keep_latest_reply()
             prefix, rolled = window.begin(frame, note=custom_note_injected is not None,
@@ -1800,7 +1838,13 @@ class Writer:
             if learn:
                 retained = sum(len(tokens) for _, _, tokens in window.blocks)
                 page_count, examples = history.examples(retained_tokens=retained)
-                learned_head = Readout.fit(mx, examples, self.lmhead_rt.content_mask_np)
+                if mover is not None:
+                    learned_head = mover.fit(mx, history, self.lmhead_rt.content_mask_np, retained)
+                    memory_flow.update(mover.last)
+                    if mover.last["prime_pages"]:
+                        ordinary_head = Readout.fit(mx, examples, self.lmhead_rt.content_mask_np)
+                else:
+                    learned_head = Readout.fit(mx, examples, self.lmhead_rt.content_mask_np)
                 memory_flow.update(learned_pages=page_count, learned_examples=len(examples))
                 # Observation only. No labels or earlier text reach the model.
                 sources = s.get("learned_sources")
@@ -2042,6 +2086,7 @@ class Writer:
                 leader_changes = 0
                 draw_evidence = DrawEvidence()
                 learned_evidence = DrawEvidence()
+                prime_evidence = DrawEvidence()
                 learned_rows = []
                 learned_steps = 0
                 cache = s["mlx_cache"]
@@ -2254,6 +2299,17 @@ class Writer:
                         )
                         learned_changed = mx.any(scores != logits_sample[0])
                         h6_top = mx.argmax(logits_sample[0])
+                        if ordinary_head is not None:
+                            # Keep the same H6 read, examples, prefix and draw.
+                            # Replace only the page-dependent factors with ones.
+                            ordinary = ordinary_head.delta(mx, h_fin_cur)
+                            ordinary_scores, _ = redistribute_content(
+                                mx, logits_pre_crystal[0],
+                                ordinary if h6_delta is None else h6_delta + ordinary,
+                                lm_rt.content_mask_mx, temperature,
+                            )
+                            controls += (ordinary_scores[None, :],)
+                            ordinary_top = mx.argmax(ordinary_scores)
                         logits_sample = scores[None, :]
                     logp = logits_sample - mx.logsumexp(logits_sample, axis=-1, keepdims=True)
                     witness = ()
@@ -2270,6 +2326,8 @@ class Writer:
                     # Single fused Metal GPU evaluation per token (~7.4 tok/sec on Gemma-4 31B 8-bit!)
                     if h_fin_cur is not None:
                         metrics = (learned_changed, h6_top) if learned_head is not None else ()
+                        if ordinary_head is not None:
+                            metrics += (ordinary_top,)
                         mx.eval(tok_id_mx, p_eos_mx, hes_mx, logp_raw, hr_mx, hp_mx, blind_top1_mx, mod_top1_mx, h_fin_cur, *witness, *metrics)
                     else:
                         mx.eval(tok_id_mx, p_eos_mx, hes_mx, logp_raw, hr_mx, hp_mx, blind_top1_mx, mod_top1_mx, *witness)
@@ -2292,8 +2350,12 @@ class Writer:
                                                          int(blind_top1_mx.item()), int(mod_top1_mx.item()))
                         if learned_head is not None:
                             learned_steps += int(learned_changed.item())
-                            pair = (witness[0], witness[2]) if len(witness) == 3 else ()
+                            pair = (witness[0], witness[2]) if len(witness) >= 3 else ()
                             learned_evidence.observe(t_step, tok_id, pair, int(h6_top.item()), int(mod_top1_mx.item()))
+                            if ordinary_head is not None:
+                                pair = (witness[0], witness[3]) if len(witness) == 4 else ()
+                                prime_evidence.observe(t_step, tok_id, pair, int(ordinary_top.item()),
+                                                       int(mod_top1_mx.item()))
                     p_eos = float(p_eos_mx.item())
                     hes_bits = float(hes_mx.item()) / math.log(2)
                     prev_p_eos = p_eos
@@ -2313,6 +2375,10 @@ class Writer:
                                 s["learned_committing"] = True
                                 s["learned_history"] = history.close_partial()
                                 s["learned_sources"] = sources
+                                if mover is not None:
+                                    if history.partial is not None:
+                                        mover.observe(history.partial)
+                                    s["prime_state"] = mover
                             s["token_window"] = window
                             s["window_rolls"] = window.rolls
                             s["kv_pos"] = kv_pos
@@ -2684,6 +2750,10 @@ class Writer:
                     s["learned_committing"] = True
                     s["learned_history"] = history.accept(
                         learned_rows, ended=ended_by_eos, token_count=len(b_tokens))
+                    if mover is not None:
+                        if ended_by_eos:
+                            mover.observe(s["learned_history"].completed[-1])
+                        s["prime_state"] = mover
                     source_receipt = sources.written(body["learned_attempt"], b_tokens,
                                                      self.lmhead_rt.content_mask_np)
                     s["learned_sources"] = sources
@@ -2874,6 +2944,8 @@ class Writer:
                     if learn:
                         memory_flow["learned_steps"] = learned_steps
                         memory_flow.update({"learned_" + k: v for k, v in learned_evidence.summary(len(moves)).items()})
+                        if ordinary_head is not None:
+                            memory_flow.update({"prime_" + k: v for k, v in prime_evidence.summary(len(moves)).items()})
                     if moves:
                         memory_flow["peak_shift_ppm"] = min(1_000_000, round(max(moves) * 1_000_000))
             rep_comp = active_turn_composed if (applied_now and active_turn_composed is not None) else {
@@ -2953,6 +3025,8 @@ class Writer:
                     **({"changed_draws": draw_evidence.examples} if memory_flow.get("draw_checks") else {}),
                     **({"learned_changed_draws": learned_evidence.examples} if memory_flow.get("learned_draw_checks") else {}),
                     **({"learned_sources": source_receipt} if learn else {}),
+                    **({"prime_page_gains": mover.gains} if mover is not None else {}),
+                    **({"prime_changed_draws": prime_evidence.examples} if memory_flow.get("prime_draw_checks") else {}),
                     "lmhead_bragg_hits": lm_bragg_hits if use_lmhead else [],
                 },
             }
@@ -3343,7 +3417,8 @@ def serve(a: argparse.Namespace) -> None:
                 cfg_body = json.loads(self.rfile.read(n))
                 checked = cfg_body.get("only_if_idle") is True
                 if (checked or cfg_body.get("model_only_start") or "one_invitation" in cfg_body
-                        or "open_page" in cfg_body or "learned_memory" in cfg_body):
+                        or "open_page" in cfg_body or "learned_memory" in cfg_body
+                        or "prime_mover" in cfg_body):
                     if not _valid_opening_versions(cfg_body):
                         return self.send(409, {"error": "unsupported opening"})
                     if not (checked and cfg_body.get("reset_session") is True
@@ -3356,7 +3431,8 @@ def serve(a: argparse.Namespace) -> None:
                     cfg_body = {"reset_session": True, "only_if_idle": True,
                                 "one_invitation": cfg_body.get("one_invitation"),
                                 "open_page": cfg_body.get("open_page"),
-                                "learned_memory": cfg_body.get("learned_memory")}
+                                "learned_memory": cfg_body.get("learned_memory"),
+                                "prime_mover": cfg_body.get("prime_mover")}
                 elif cfg_body.get("reset_session"):
                     writer.abort_event.set()
                 cfg_done = threading.Event()
@@ -3424,6 +3500,8 @@ def serve(a: argparse.Namespace) -> None:
                             holder["reply"]["open_page"] = 1
                         if cfg_body.get("learned_memory") == 1:
                             holder["reply"]["learned_memory"] = 1
+                        if cfg_body.get("prime_mover") == 1:
+                            holder["reply"]["prime_mover"] = 1
                 else:
                     writer.abort_event.clear()
                     # Execute MLX Metal generation strictly on the main thread where Stream(gpu) lives

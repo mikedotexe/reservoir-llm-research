@@ -2,7 +2,7 @@
 
 Start with a saved Open time run. Choose **Memory replay**, pick a precision and open an entry on either side of the comparison. The panel reads saved observations and committed feedback. It works with the model offline.
 
-For a new run, **Learned memory**, **Open page**, **One invitation** and **Continuous** target the bundled Metal writer. **Open room**, **Fragments** and **Coupled reservoir** target Ollama. Selecting a starting point loads its settings and length. For a one-setting comparison, start from the previous run and edit a single control. Check the model, opening, seed, earlier text and readings before starting. The setup covers the Open time settings. A run made under All settings can have additional parameters that the short form cannot reproduce.
+For a new run, **Reservoir-led**, **Learned memory**, **Open page**, **One invitation** and **Continuous** target the bundled Metal writer. **Open room**, **Fragments** and **Coupled reservoir** target Ollama. Selecting a starting point loads its settings and length. For a one-setting comparison, start from the previous run and edit a single control. Check the model, opening, seed, earlier text and readings before starting. The setup covers the Open time settings. A run made under All settings can have additional parameters that the short form cannot reproduce.
 
 ## Open page and One invitation
 
@@ -46,6 +46,40 @@ The invitation can elicit anything from offers of help to descriptions of
 the interaction. To study that language, read the sequence alongside the
 actual messages. The wording alone cannot establish subjective experience
 or show that a memory intervention caused it.
+
+## Try Reservoir-led
+
+In **Open time**, select **Reservoir-led**. Use the bundled Chronotope Metal
+writer. An older writer can still serve Learned memory but cannot start this
+experiment. Finish or save the current session before switching writers.
+
+The preset gives Gemma the Open page invitation once. The run has twelve
+opportunities including the opening. After a complete reply, each automatic
+opportunity advances a small reservoir by up to 32 simulation ticks. It only
+calls the model if enough activity persists. The state carries across windows.
+The controller does no work between requests or while paused. There is no
+fallback call when a window ends. A run can finish with many blank windows.
+
+- **Quiet window** means no model evaluation. The state advanced without new
+  text. The journal, attention cache and previous feedback stay intact.
+- **Silent stop** means the writer received an opportunity and sampled a stop
+  before any text. No replacement text or retry is requested.
+- **Your note** and **continuation after token limit** go directly to the
+  writer. An unfinished reply enters the controller once, when it closes.
+
+Open **Progression** for the two kinds of silence. A matched writer receipt
+shows the trigger, ticks within this window and peak active units. An event
+can complete a streak from an earlier window. Eligible older pages can
+influence tokens through the existing learned layer. Their contribution
+varies with the reservoir state at the event. No phrase, instruction or
+ranked list is added. When verified, **Samples changed by page weighting**
+compares the same draw with ordinary page weights while keeping the rest of
+the learned layer intact. It describes a local choice on the observed prefix.
+
+Choose **Learned memory** for the scheduled comparison. The two modes have
+the same opening and both preserve native stopping. Equal opportunity counts
+can produce different numbers of calls. For a matched study, compare actual
+calls and inspect which pages remained in the token window.
 
 ## Read a Learned memory run together
 

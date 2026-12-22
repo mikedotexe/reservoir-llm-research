@@ -58,6 +58,13 @@ describe('writer memory evidence', () => {
     expect(html).toContain('Turn started by</dt><dd>Reservoir trigger');
     expect(html).toContain('Peak active units</dt><dd>38 of 96');
     expect(html).toContain('Pages eligible for weighting</dt><dd>3');
+    const comparison = { ...measured, read_steps: 8, prime_draw_checks: 8, prime_draw_changes: 0 };
+    const measuredZero = renderToStaticMarkup(<WriterMemory memory={comparison}/>);
+    expect(measuredZero).toContain('Samples changed by page weighting</dt><dd>0 of 8');
+    for (const partial of [{ read_steps: 7 }, { prime_pages: 0 }, { prime_draw_changes: 9 }, { prime_event: 0 }]) {
+      const incomplete = renderToStaticMarkup(<WriterMemory memory={{ ...comparison, ...partial }}/>);
+      expect(incomplete).not.toContain('Samples changed by page weighting');
+    }
     for (const partial of [{ prime_mover: 0 }, { learned_memory: 0 }, { prime_event: 0 }, { prime_event: 7 },
       { prime_ticks: 0 }, { prime_ticks: 33 }, { prime_peak: 97 }, { prime_peak: undefined }]) {
       const incomplete = renderToStaticMarkup(<WriterMemory memory={{ ...measured, ...partial }}/>);

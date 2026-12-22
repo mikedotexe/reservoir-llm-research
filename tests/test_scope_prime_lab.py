@@ -4,6 +4,7 @@ import unittest
 import numpy as np
 
 from probes.scope_prime_lab import ASSISTANT, END, chain, complete
+from probes.scope_prime_replay import fresh
 
 HEADER = [11, 12]
 
@@ -101,3 +102,17 @@ class PrimeLabTests(unittest.TestCase):
         self.assertEqual((change["sampled"], change["learned_only"]), (0, 1))
         self.assertEqual(change["u"], np.random.default_rng([51, 1]).random())
         self.assertLess(receipt["max_stop_error"], 1e-10)
+        self.assertGreater(receipt["weighted_tv_sum"], receipt["native_tv_sum"])
+        self.assertGreater(receipt["native_tv_sum"], 0.)
+        self.assertEqual(receipt["native_changes"][0]["native"], 1)
+
+    def test_trace_direction_and_stimulation_controls(self):
+        page = [(None, 12)] * 50
+        result = fresh(page, 5, "intact")
+        self.assertTrue(result["hit"])
+        self.assertEqual(fresh(page, 5, "reverse"), result)
+        self.assertTrue(fresh(page, 5, "cut")["hit"])
+        for arm in ("no_writing", "no_trace", "no_matrix", "cut_and_clear"):
+            self.assertFalse(fresh(page, 5, arm)["hit"])
+        other = fresh(page, 5, "other_page", [(None, 46)] * 50)
+        self.assertGreater(other["elapsed"], result["elapsed"])

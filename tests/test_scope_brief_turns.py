@@ -98,13 +98,26 @@ class BriefTurnTests(unittest.TestCase):
     def test_learned_memory_follows_the_accepted_pages_and_requires_a_reset(self):
         self.check_transition(True, learned=True)
 
-    def check_transition(self, opened, learned=False):
+    def test_reservoir_led_quiet_retry_note_and_failed_prefill(self):
+        self.check_transition(True, learned=True, prime="quiet")
+
+    def test_reservoir_led_cap_keeps_a_single_page_and_unconditional_continuation(self):
+        self.check_transition(True, learned=True, prime="cap")
+
+    def test_reservoir_led_first_draw_silence_does_not_start_a_timer(self):
+        self.check_transition(True, learned=True, prime="silent")
+
+    def check_transition(self, opened, learned=False, prime=None):
         import json
         from types import SimpleNamespace
         import numpy as np
         def sequence(w, bridge, fed, sampler):
             w.a.source = "own"
             w.gamma_room = 1.15
+            if prime:
+                w.world_mode, w.world_actions = "off", False
+                w.writing_turn = None
+                del w._build_status
             w.use_lmhead_crystal = True
             mx = w.env.mx
             mx.linalg, mx.maximum, mx.abs = np.linalg, np.maximum, np.abs
@@ -142,7 +155,77 @@ class BriefTurnTests(unittest.TestCase):
                 request["options"]["temperature"] = 0.
                 if learned:
                     request.update(learned_memory=1, learned_attempt=1)
+                if prime:
+                    request["prime_mover"] = 1
+                    if prime == "cap":
+                        request["options"]["num_predict"] = 1
             first = w.chat(request)
+            if prime:
+                self.assertEqual((first["prime_mover"], first["prime_event"]), (1, 1))
+                self.assertEqual(w.chat(request), first)
+                request["messages"][0]["content"] = ""
+                request["learned_attempt"] = 2
+                window = w.session["token_window"]
+                if prime == "cap":
+                    self.assertEqual(first["done_reason"], "scope_turn_limit")
+                    self.assertFalse(w.session["prime_state"].pages)
+                    result = w.chat(request)
+                    self.assertEqual((result["prime_event"], result["done_reason"]),
+                                     (3, "scope_empty_stop"))
+                    self.assertEqual(len(w.session["prime_state"].pages), 1)
+                    self.assertEqual(w.session["prime_state"].last["prime_ticks"], 0)
+                    return
+                if prime == "silent":
+                    self.assertEqual(first["done_reason"], "scope_empty_stop")
+                    self.assertFalse(w.session["prime_state"].pages)
+                else:
+                    self.assertEqual(first["message"]["content"], "Line.")
+                    self.assertEqual(w.session["per_turn"][-1]["memory"]["prime_event"], 1)
+                before = (len(fed), len(events), len(w.session["dirs"]), w.session["kv_pos"])
+                quiet = w.chat(request)
+                self.assertEqual(quiet["done_reason"], "scope_quiet_window")
+                self.assertEqual((quiet["prime_event"], quiet["eval_count"], quiet["prompt_eval_count"]), (0, 0, 0))
+                self.assertEqual(w.chat(request), quiet)
+                self.assertIs(w.session["token_window"], window)
+                self.assertEqual(w.session["prime_state"].quiet, 1)
+                self.assertEqual(w._snapshot["prime_quiet_windows"], 1)
+                self.assertEqual(before, (len(fed), len(events), len(w.session["dirs"]), w.session["kv_pos"]))
+                old = w.session["prime_state"]
+                request["learned_attempt"] = 3
+                with self.assertRaisesRegex(ValueError, "reservoir scheduling"):
+                    w.chat({k: v for k, v in request.items() if k != "prime_mover"})
+                if prime == "silent":
+                    self.assertEqual(w.chat(request)["done_reason"], "scope_quiet_window")
+                    self.assertEqual(w.session["empty_stops"], 1)
+                    return
+                request["human_note"] = True
+                request["messages"][0]["content"] = "a note"
+                w.NM.locate.return_value = ([2, 1], 0, 1, 0, 0)
+                request["options"]["num_ctx"] = 2
+                with self.assertRaises(ValueError):
+                    w.chat(request)
+                self.assertIs(w.session["prime_state"], old)
+                del request["options"]["num_ctx"]
+                self.assertEqual(w.chat(request)["prime_event"], 4)
+                self.assertEqual(w.session["per_turn"][-1]["memory"]["prime_ticks"], 0)
+                # A real sustained crossing can span requests. Force no
+                # scheduler event here, just supply a completed content field.
+                state = w.session["prime_state"]
+                state.observe([(np.ones(2), 3)] * 80)
+                w.session["learned_history"] = w.session["learned_history"].accept(
+                    [(np.ones(2), 3)] * 80, ended=True)
+                request["messages"][0]["content"] = ""
+                del request["human_note"]
+                request["learned_attempt"] = 4
+                next_reply = w.chat(request)
+                self.assertEqual(next_reply["prime_event"], 2)
+                m = w.session["per_turn"][-1]["memory"]
+                self.assertGreaterEqual(m["prime_peak"], 24)
+                self.assertEqual(m["prime_pages"], 2)
+                self.assertEqual(m["prime_draw_checks"], m["read_steps"])
+                self.assertEqual(m["learned_draw_checks"], m["read_steps"])
+                self.assertEqual(m["prime_draw_changes"], 0)
+                return
             self.assertEqual(first["message"]["content"], "Line.")
             if learned:
                 self.assertEqual(w.chat(request), first)
@@ -203,7 +286,7 @@ class BriefTurnTests(unittest.TestCase):
                         w.chat(dict(request, learned_memory=1, learned_attempt=3))
             else:
                 self.assertNotIn("draw_checks", m)
-        self.run_loop("Line.", commands=False, prompt="", sequence=sequence)
+        self.run_loop("Line.", commands=False, prompt="", sequence=sequence, silent_first=prime == "silent")
 
     def test_learned_memory_cannot_silently_degrade(self):
         for value in (None, True, 0, 1., "1", 2):

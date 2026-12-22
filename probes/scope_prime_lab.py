@@ -1,6 +1,6 @@
-"""Isolated Qwen3 pilot of reservoir-led and scheduled Learned memory.
+"""Isolated Qwen3 or Gemma pilot of reservoir-led and scheduled Learned memory.
 
-Use a local MLX snapshot. H6 is absent in both arms. Each starts from the
+Use local MLX or an isolated GGUF. H6 is absent in both arms. Each starts from the
 same invitation. Match uniforms by model call and token offset, independent
 of skipped windows. A changed draw compares two reads on the actual prefix.
 After a cap the pilot halts instead of starting a new, unrelated reply.
@@ -58,6 +58,36 @@ class Qwen:
         return np.array(h[0, -1].astype(mx.float32)), np.array(z[0, -1].astype(mx.float32))
 
 
+class Gemma:
+    """GGUF lab adapter. A fixed sketch of native logits stands in for hidden states.
+
+    Only the pre-draw distribution is visible to this adapter. The same sketch
+    and exact underlying model scores are used for both reads at a given prefix.
+    """
+    def __init__(self, reader, header):
+        from desktop.ReservoirScope.layer_writer.fullrank_crystal_3d import FUNCTION_STOPWORDS
+        self.reader = reader
+        self.stops = frame("Gemma")[-1]
+        self.bridge = frame("Gemma")[2] + frame("Gemma")[3]
+        self.decode = reader.decode
+        expected = ("<bos><|turn>user\n" + OPENING.format("Gemma") +
+                    "<turn|>\n<|turn>model\n<|channel>thought\n<channel|>")
+        if reader.decode(header) != expected:
+            raise ValueError("Unexpected Gemma framing")
+        self.eligible = np.zeros(reader.size, dtype=bool)
+        for tid in range(reader.size):
+            word = reader.piece(tid).strip()
+            if (tid not in self.stops and re.fullmatch("[A-Za-z]{4,}", word)
+                    and word.lower() not in FUNCTION_STOPWORDS):
+                self.eligible[tid] = True
+        self.axes = np.random.default_rng(921).choice(np.flatnonzero(self.eligible), 1024, replace=False)
+
+    def next(self, ids, *, first):
+        z = self.reader.begin(ids) if first else self.reader.step(ids[0])
+        sketch = z[self.axes]
+        return sketch - sketch.mean(), z
+
+
 def distribution(z, hidden, head, eligible):
     if head is not None:
         delta = np.asarray(head.delta(np, hidden), np.float64)
@@ -76,6 +106,8 @@ def draw(p, u):
 
 def complete(driver, prefix, cap, stream, active, ordinary, guard):
     tokens, rows, changes = [], [], []
+    native_changes = []
+    weighted_tv = native_tv = 0.
     stop, largest = None, 0.
     checked = 0
     for offset, u in enumerate(np.random.default_rng(stream).random(cap)):
@@ -86,13 +118,21 @@ def complete(driver, prefix, cap, stream, active, ordinary, guard):
         t = draw(p, u)
         if active is not ordinary:
             q = distribution(z, h, ordinary, driver.eligible)
-            largest = max(largest, float(np.abs(p[list(driver.stops)]-q[list(driver.stops)]).max()))
+            base = distribution(z, h, None, driver.eligible)
+            weighted_tv += float(np.abs(p - q).sum()) / 2
+            native_tv += float(np.abs(p - base).sum()) / 2
+            stops = list(driver.stops)
+            largest = max(largest, *(float(np.abs(p[stops]-control[stops]).max())
+                                     for control in (q, base)))
             if largest > 1e-10:
                 raise AssertionError("Stop mass changed on a fixed prefix")
             alt = draw(q, u)
             checked += 1
             if t != alt:
                 changes.append(dict(offset=offset, u=float(u), sampled=t, learned_only=alt))
+            native = draw(base, u)
+            if t != native:
+                native_changes.append(dict(offset=offset, u=float(u), sampled=t, native=native))
         if t in driver.stops:
             stop = t
             break
@@ -101,7 +141,8 @@ def complete(driver, prefix, cap, stream, active, ordinary, guard):
             rows.append((h, t))
     return dict(prefix=prefix, tokens=tokens, text=driver.decode(tokens), stop=stop,
                 capped=stop is None, silent=not tokens, stream=stream, checks=checked,
-                changes=changes, max_stop_error=largest), rows
+                changes=changes, max_stop_error=largest, native_changes=native_changes,
+                weighted_tv_sum=weighted_tv, native_tv_sum=native_tv), rows
 
 
 def chain(driver, header, mover, *, seed, windows, calls, cap, guard, save):
@@ -119,7 +160,7 @@ def chain(driver, header, mover, *, seed, windows, calls, cap, guard, save):
             save(arm, dict(item, call=None))
             continue
         window.keep_latest_reply()
-        prefix, rolled = window.begin(END + ASSISTANT if called else [],
+        prefix, rolled = window.begin(getattr(driver, "bridge", END + ASSISTANT) if called else [],
                                       note=False, limit=8192, reserve=cap)
         if rolled:
             raise ValueError("Cannot retain the latest page in full")
@@ -128,6 +169,8 @@ def chain(driver, header, mover, *, seed, windows, calls, cap, guard, save):
         ordinary = Readout.fit(np, rows, driver.eligible)
         active = (mover.fit(np, history, driver.eligible, retained_tokens=retained)
                   if mover is not None else ordinary)
+        if mover is not None:
+            item.update(event, page_gains=getattr(mover, "gains", ()))
         called += 1
         receipt, new = complete(driver, prefix, cap, [seed, called], active, ordinary, guard)
         save(arm, dict(item, call=called, pages=pages, examples=len(rows), **receipt))
@@ -151,6 +194,7 @@ def main():
     ap.add_argument("--calls", type=int, default=6)
     ap.add_argument("--cap", type=int, default=768)
     ap.add_argument("--prime-only", action="store_true")
+    ap.add_argument("--library", type=Path, help="Gemma GGUF lab bridge. Uses a 1024-logit sketch.")
     args = ap.parse_args()
     if not (args.seed >= 0 and args.windows >= 1 and args.calls >= 1 and 1 <= args.cap <= 1024):
         ap.error("Use a nonnegative seed, positive windows and calls, and cap 1 through 1024")
@@ -159,9 +203,12 @@ def main():
     if args.output.exists() or args.output.with_suffix(".partial").exists():
         raise FileExistsError(args.output)
     guard = Guard(args.output.parent)
-    guard(9)
+    guard(32 if args.library else 9)
+    name = "Gemma" if args.library else "Qwen"
+    start, user, end, assistant, stops = frame(name)
     settings = dict(seed=args.seed, windows=args.windows, cap=args.cap)
-    result = dict(model=identity(args.model), opening=OPEN, **settings, h6=False,
+    result = dict(model=identity(args.model), opening=OPENING.format(name), **settings, h6=False,
+                  representation="logit_sketch" if args.library else "hidden",
                   temperature=1., call_limit=args.calls, prime_only=args.prime_only,
                   complete=False, prime=[], learned=[])
 
@@ -171,10 +218,16 @@ def main():
         print(arm, row["window"], row["call"], len(row.get("tokens", ())),
               row.get("stop"), len(row.get("changes", ())), flush=True)
 
-    reader = Small(args.model)
+    if args.library:
+        from probes.scope_notebook_gguf import GGUFWriter
+        reader = GGUFWriter(args.library, args.model, 8192)
+    else:
+        reader = Small(args.model)
     try:
-        header = START + USER + reader.encode(OPEN) + END + ASSISTANT
-        driver = Qwen(reader, header)
+        if args.library and set(reader.info(args.model)["stops"]) != set(stops):
+            raise ValueError("Unexpected GGUF native stops")
+        header = start + user + reader.encode(result["opening"]) + end + assistant
+        driver = (Gemma if args.library else Qwen)(reader, header)
         called = chain(driver, header, PrimeMover(args.seed), **settings, calls=args.calls,
                        guard=guard, save=save)
         if not args.prime_only:

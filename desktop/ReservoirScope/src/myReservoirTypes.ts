@@ -248,6 +248,8 @@ export interface BeneathMemorySummary {
   prime_ticks?: number;
   prime_peak?: number;
   prime_pages?: number;
+  prime_draw_checks?: number;
+  prime_draw_changes?: number;
   /** Older pages and associations available before this segment was sampled. */
   learned_pages?: number;
   learned_examples?: number;

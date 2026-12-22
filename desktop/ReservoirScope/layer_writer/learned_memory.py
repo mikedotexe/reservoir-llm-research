@@ -61,7 +61,7 @@ def unit(rows):
     return rows / np.maximum(1e-8, np.linalg.norm(rows, axis=-1, keepdims=True))
 
 
-def ridge(rows, labels, *, shuffle_seed=None):
+def ridge(rows, labels, *, shuffle_seed=None, weights=None):
     """Fit normalized predecessor states to content columns with unit ridge.
 
     The optional second block is a control used only by the offline study.
@@ -73,6 +73,12 @@ def ridge(rows, labels, *, shuffle_seed=None):
     x = unit(rows - center)
     cols, index = np.unique(labels, return_inverse=True)
     targets = np.eye(len(cols))[index]
+    if weights is not None:
+        weights = np.asarray(weights)
+        if (weights.shape != labels.shape or not np.isfinite(weights).all()
+                or weights.min() < 0.25 or weights.max() > 1.75):
+            raise ValueError("Invalid page contributions")
+        targets *= weights[:, None]
     gram = x @ x.T + np.eye(len(rows))
     if shuffle_seed is not None:
         order = np.random.default_rng(shuffle_seed).permutation(len(rows))
@@ -132,14 +138,14 @@ class Readout:
     lookup: Any
 
     @classmethod
-    def fit(cls, mx, examples, eligible):
+    def fit(cls, mx, examples, eligible, *, weights=None):
         if len(examples) < 2:
             return None
         rows = np.stack([row for row, _ in examples])
         labels = np.array([t for _, t in examples], dtype=np.int32)
         if labels.min() < 0 or labels.max() >= len(eligible) or not eligible[labels].all():
             raise ValueError("Ineligible learned target")
-        center, left, right, columns = ridge(rows, labels)
+        center, left, right, columns = ridge(rows, labels, weights=weights)
         # Column zero gives every unseen word a zero direct adjustment.
         # Store only the small factors, never a hidden x vocabulary matrix.
         lookup = np.zeros(len(eligible), dtype=np.int32)
