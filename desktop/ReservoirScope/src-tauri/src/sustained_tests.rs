@@ -1089,16 +1089,26 @@ fn worker_completion_publishes_settled_capabilities_after_an_earlier_snapshot() 
         })),
     )
     .unwrap();
+    // Notifications can coalesce. Creation and Stop also request a
+    // snapshot, so the delivery count cannot identify worker completion.
+    let observed = |phase: &str, active: bool| {
+        wait_for(|| {
+            updates.lock().unwrap().last().is_some_and(|u| {
+                u.summary
+                    .as_ref()
+                    .is_some_and(|s| s.phase == phase && s.can_pause == active)
+            })
+        });
+        updates.lock().unwrap().last().unwrap().clone()
+    };
     s.emit();
-    wait_for(|| updates.lock().unwrap().len() == 1);
-    let before = updates.lock().unwrap()[0].clone();
+    let before = observed("paused", true);
     assert!(before.summary.as_ref().unwrap().can_pause);
     assert!(!before.summary.as_ref().unwrap().can_start);
     // Deterministically finish after the last periodic snapshot was delivered;
     // no watchdog exists in this test to accidentally provide the final update.
     s.finish_worker(epoch);
-    wait_for(|| updates.lock().unwrap().len() == 2);
-    let paused = updates.lock().unwrap()[1].clone();
+    let paused = observed("paused", false);
     assert!(!paused.summary.as_ref().unwrap().can_pause);
     assert!(paused.summary.as_ref().unwrap().can_start);
     assert_eq!(
@@ -1116,16 +1126,24 @@ fn worker_completion_publishes_settled_capabilities_after_an_earlier_snapshot() 
     s.lock().unwrap().active.as_mut().unwrap().worker_active = true;
     let stopped = s.stop("stop".into(), &id, &generation).unwrap();
     assert!(stopped.summary.as_ref().unwrap().can_pause);
+    // Observe Stop while the provider is still in flight. Cleanup must
+    // publish its own newer snapshot even if there is no further tick.
+    let stopping = observed("stopped", true);
+    assert!(!stopping.summary.as_ref().unwrap().can_start);
+    assert!(
+        stopping.snapshot_sequence.parse::<u64>().unwrap()
+            > stopped.snapshot_sequence.parse::<u64>().unwrap()
+    );
     s.finish_worker(epoch);
-    wait_for(|| updates.lock().unwrap().len() == 3);
-    let final_update = updates.lock().unwrap()[2].clone();
+    let final_update = observed("stopped", false);
     let summary = final_update.summary.unwrap();
     assert!(!summary.can_pause);
     assert!(!summary.can_start);
     assert_eq!(summary.revision, stopped.summary.unwrap().revision);
+    assert_eq!(summary.revision, stopping.summary.unwrap().revision);
     assert!(
         final_update.snapshot_sequence.parse::<u64>().unwrap()
-            > stopped.snapshot_sequence.parse::<u64>().unwrap()
+            > stopping.snapshot_sequence.parse::<u64>().unwrap()
     );
     assert_eq!(
         s.shared.store.verify(&id).unwrap().manifest.revision,
