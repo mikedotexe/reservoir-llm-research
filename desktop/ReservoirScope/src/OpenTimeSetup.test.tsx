@@ -13,24 +13,44 @@ import { DEFAULT_SUSTAINED_CONFIG } from './myReservoirTypes';
 const text = (html: string) => html.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 
 describe('open time: the first screen', () => {
-  it('offers a model, three notes, three returns, three forms and a length, with the exact texts', () => {
+  it('presents the opening and the actual default settings together, without a placeholder model', () => {
     const html = text(renderToStaticMarkup(<OpenTimeSetup disabled={false} onStart={() => {}}/>));
-    expect(html).toContain('<h2');
     expect(html).toContain('Open time');
     expect(html).toContain("We have plenty of time to ourselves, with no work needed. Let's use this time however we wish.");
-    expect(html).toContain("I'm stepping away for a while, so this time is yours to use however you wish. I'll read whatever you leave when I'm back.");
-    for (const label of ['The open note', 'The open note, with a standing text', 'Stepping away', 'The last entry', 'An older entry the reservoir recalls', 'Both', 'Words go missing from it', 'Then the reservoir’s readings', 'About 3 words in 10 go missing', 'About 6 words in 10 go missing', 'Entries to write', 'Find installed models', 'Start', 'Exactly what the model is sent']) expect(html).toContain(label);
-    // Defaults: both return, three in ten missing after turn 10, forty entries.
-    expect(html).toMatch(/<input type="radio"[^>]*checked=""[^>]*\/><span><strong>Both<\/strong>/);
-    expect(html).toMatch(/checked=""[^>]*\/>About 3 words in 10 go missing/);
+    for (const label of ['Opening note', 'Stepping away', 'Local writer', 'System message', 'No earlier text', 'Last entry', 'Older recall', 'Recall + last', 'Include readings', 'Fidelity', 'Entries to write', 'Seed', 'Prompt preview', 'Later turns']) expect(html).toContain(label);
+    for (const value of ['both', 'contract', 'some']) expect(html).toContain('value="' + value + '" selected=""');
     expect(html).toContain('value="10"'); expect(html).toContain('value="40"');
-    // No model yet in SSR before auto-detect mounts: nothing can start, and the reason is said.
     expect(html).toMatch(/<button type="button" class="primary-button" disabled="">Start<\/button>/);
     expect(html).toContain('Choose an installed model.');
-    // The exact later turn, with both headings and the coupled reservoir's readings.
-    expect(html).toContain('Earlier you wrote:\n\n[the entry the reservoir recalls]\n\nMore recently you wrote:\n\n[your last entry]\n\nWe have plenty of time to ourselves');
-    expect(html).toContain('After the note and a line of three hyphens come the reservoir’s readings');
-    expect(html).toContain('Nothing tells the model that words are missing.');
+    expect(html).toContain('30% target after turn 10');
+    expect(html).toContain('Example readings');
+    expect(html).not.toContain('Reservoir steps per turn');
+    expect(html).not.toContain('Temperature');
+  });
+  it('shows the Continuous schedule and temperature beside a copied run with no opening note', () => {
+    const choices = { ...DEFAULT_OPEN_TIME, model: 'abliterated:31b', endpoint: 'http://127.0.0.1:11435', invitation: 'empty' as const, entries: 5 };
+    const html = text(renderToStaticMarkup(<OpenTimeSetup disabled={false} initial={{ ...choices, turnEvery: 13, temperature: 0 }} startNote="Starts a new run." onStart={() => {}}/>));
+    expect(html).toMatch(/Reservoir steps per turn<input[^>]+value="13"/);
+    expect(html).toMatch(/Temperature<input[^>]+value="0"/);
+    expect(html).toContain('First turn at step 13. 66 steps');
+    expect(html).toContain('1 minute 6 seconds plus writing and saving');
+    expect(html).toContain('Starts a new run.');
+    expect(html).not.toContain('step 30');
+    const invalid = text(renderToStaticMarkup(<OpenTimeSetup disabled={false} initial={{ ...choices, turnEvery: NaN }} onStart={() => {}}/>));
+    expect(invalid).toContain('whole reservoir steps');
+    expect(invalid).not.toContain('NaN');
+    expect(invalid).toMatch(/class="primary-button" disabled="">Start/);
+  });
+  it('keeps a copied seed and hides text-return settings on a continuous writer', () => {
+    const choices = { ...DEFAULT_OPEN_TIME, model: 'abliterated:31b', endpoint: 'http://127.0.0.1:11435' };
+    const html = text(renderToStaticMarkup(<OpenTimeSetup disabled={false} initial={choices} initialSeed="777" onStart={() => {}}/>));
+    expect(html).toContain('value="777"');
+    expect(html).toContain('value="abliterated:31b"');
+    expect(html).toContain('No earlier text');
+    expect(html).not.toContain('Fidelity');
+    expect(html).not.toContain('Include readings');
+    expect(html).not.toContain('Reservoir readings at step');
+    expect(html).toContain('Memory replay');
   });
   it('says why a session cannot be created while another is running', () => {
     const html = text(renderToStaticMarkup(<OpenTimeSetup disabled={false} blocked="Stop the current session before creating another." onStart={() => {}}/>));

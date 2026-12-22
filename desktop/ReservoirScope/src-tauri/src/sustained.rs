@@ -36,7 +36,8 @@ use std::{
 };
 
 use reservoir_core::sustained::{
-    is_zero_u64, SustainedMemoryForm, SustainedMemoryPolicy, SustainedOpenTimeReadings,
+    is_zero_u64, ContinuousInvitation, SustainedMemoryForm, SustainedMemoryPolicy,
+    SustainedOpenTimeReadings,
 };
 #[path = "sustained_check_ins.rs"]
 mod check_ins;
@@ -252,7 +253,9 @@ impl SustainedConfig {
                 return Err(err("configuration", format!("This schedule needs at least {steps} steps and {turns} writing attempts; increase the run limits before creating it.")));
             }
         }
-        if self.language.backend == LanguageKind::Ollama {
+        if self.prompt_version.uses_one_invitation() {
+            crate::model_transport::validate_continuous_writer(&self.language).map_err(ce)?;
+        } else if self.language.backend == LanguageKind::Ollama {
             crate::model_transport::validate_configuration(&self.language).map_err(ce)?;
         }
         Ok(())
@@ -465,6 +468,8 @@ pub struct SustainedSummary {
     pub used_bytes: u64,
     pub journal_count: u64,
     pub turn_count: u64,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub empty_stop_turns: Vec<u64>,
     pub can_start: bool,
     pub can_pause: bool,
     pub can_stop: bool,
@@ -527,6 +532,7 @@ struct Active {
     committed: SustainedCheckpoint,
     used_bytes: u64,
     catalog: Vec<JournalIndex>,
+    empty_stop_turns: Vec<u64>,
     epoch: u64,
     worker_active: bool,
     run_requested: bool,
@@ -540,6 +546,15 @@ struct Inner {
     active: Option<Active>,
     listener: Option<Listener>,
     generation: u64,
+    awaiting_idle_reset: bool,
+}
+impl Inner {
+    fn check_writer_ready(&self) -> Result<(), AppError> {
+        if self.awaiting_idle_reset {
+            return Err(err("busy", "Waiting for a fresh Metal writer session."));
+        }
+        Ok(())
+    }
 }
 struct Shared {
     inner: Mutex<Inner>,
@@ -570,6 +585,9 @@ impl SustainedState {
         Self::with_provider(
             root,
             Arc::new(|c, p, x, tokens, deadline, sampling| {
+                #[cfg(not(test))]
+                crate::sustained_commands::ensure_beneath_writer_for_language(c, x)
+                    .map_err(|e| e.message)?;
                 crate::model_transport::generate_sustained(c, p, x, tokens, deadline, sampling)
                     .map_err(|e| e.to_string())
             }),
@@ -589,6 +607,7 @@ impl SustainedState {
                     active: None,
                     listener: None,
                     generation: 0,
+                    awaiting_idle_reset: false,
                 }),
                 store: SustainedStore::new(root),
                 provider,
@@ -693,7 +712,8 @@ impl SustainedState {
         let Ok(g) = self.shared.inner.try_lock() else {
             return false;
         };
-        let clean = self.shared.exports.load(Ordering::SeqCst) == 0
+        let clean = !g.awaiting_idle_reset
+            && self.shared.exports.load(Ordering::SeqCst) == 0
             && g.active.as_ref().is_none_or(|a| {
                 !a.worker_active
                     && !a.run_requested
@@ -710,7 +730,7 @@ impl SustainedState {
     }
     pub fn finish_close(&self, allow_discard: bool) -> Result<bool, AppError> {
         let mut g = self.lock()?;
-        if self.shared.exports.load(Ordering::SeqCst) > 0 {
+        if g.awaiting_idle_reset || self.shared.exports.load(Ordering::SeqCst) > 0 {
             return Ok(false);
         }
         if let Some(a) = g.active.as_mut() {
@@ -768,6 +788,7 @@ impl SustainedState {
         a.run_requested = false;
         a.dispatch_once = false;
         a.catalog = catalog;
+        a.empty_stop_turns = retained.report.empty_stop_turns;
         a.used_bytes = retained.report.size_bytes;
         diagnostic(a, &format!("Explicit discard released unsaved progress after durable step {} (live step was {}). The verified Ready prefix and all committed files are unchanged; this stopped decision is process-local, not a saved terminal manifest.", a.engine.step(), live_step));
         Ok(())
@@ -785,6 +806,23 @@ impl SustainedState {
         config: SustainedConfig,
         selected_id: Option<String>,
     ) -> Result<SustainedUpdate, AppError> {
+        self.create_with_reset(
+            request_id,
+            config,
+            selected_id,
+            crate::model_transport::reset_continuous_writer,
+        )
+    }
+    fn create_with_reset(
+        &self,
+        request_id: String,
+        config: SustainedConfig,
+        selected_id: Option<String>,
+        reset_writer: impl FnOnce(
+            &LanguageConfiguration,
+            Option<ContinuousInvitation>,
+        ) -> Result<(), crate::model_transport::TransportError>,
+    ) -> Result<SustainedUpdate, AppError> {
         config.validate()?;
         if config.embedding_model.is_some() && config.language.backend != LanguageKind::Ollama {
             return Err(err(
@@ -794,15 +832,33 @@ impl SustainedState {
         }
         let engine = SustainedSession::new(config.specification()?).map_err(ce)?;
         let mut g = self.lock()?;
+        g.check_writer_ready()?;
         if g.active.as_ref().is_some_and(|a| {
             a.worker_active
-                || !matches!(a.manifest.phase.as_str(), "stopped" | "budgetReached")
+                || !matches!(
+                    a.manifest.phase.as_str(),
+                    "stopped" | "budgetReached" | "scheduleComplete"
+                )
                 || !a.engine.events().is_empty()
         }) {
             return Err(err(
                 "active",
                 "Stop and durably retain the existing sustained session first",
             ));
+        }
+        let continuous = config.prompt_version.uses_continuous_writer();
+        if continuous {
+            // Reserve creation without holding the state mutex across HTTP. A
+            // failed reset leaves no new session, files or generation behind.
+            g.awaiting_idle_reset = true;
+            drop(g);
+            let reset = reset_writer(
+                &config.language,
+                config.prompt_version.continuous_invitation(),
+            );
+            g = self.lock()?;
+            g.awaiting_idle_reset = false;
+            reset.map_err(|e| err(e.category, e.message))?;
         }
         g.generation += 1;
         let id = format!(
@@ -812,6 +868,10 @@ impl SustainedState {
         );
         let id = selected_id.unwrap_or(id);
         let committed = engine.checkpoint();
+        #[cfg(not(test))]
+        let reset_endpoint = (!continuous && config.language.backend == LanguageKind::Ollama)
+            .then(|| config.language.endpoint.clone())
+            .flatten();
         let mut manifest = Manifest {
             configuration_changes: vec![],
             format: "reservoir-sustained-bundle-v1".into(),
@@ -840,6 +900,7 @@ impl SustainedState {
             committed,
             used_bytes,
             catalog: vec![],
+            empty_stop_turns: vec![],
             epoch: 0,
             worker_active: false,
             run_requested: false,
@@ -852,7 +913,14 @@ impl SustainedState {
         self.shared.busy.store(true, Ordering::SeqCst);
         self.shared.pause.store(false, Ordering::SeqCst);
         self.shared.interrupted.store(false, Ordering::SeqCst);
-        Ok(self.update(&g, request_id))
+        let _ = self.shared.updates.try_send(());
+        let out = self.update(&g, request_id);
+        drop(g);
+        #[cfg(not(test))]
+        if let Some(ep) = reset_endpoint {
+            std::thread::spawn(move || crate::model_transport::beneath_reset(&ep));
+        }
+        Ok(out)
     }
     pub fn get(
         &self,
@@ -960,6 +1028,12 @@ impl SustainedState {
         {
             return Err(err("budget", "A configured run limit is exhausted."));
         }
+        let include_context = include_context
+            && !a
+                .engine
+                .specification()
+                .prompt_version
+                .uses_one_invitation();
         a.note_seq = a.note_seq.saturating_add(1);
         let operation_id = format!("note-{}-{}", a.manifest.generation, a.note_seq);
         a.queued_note = Some(QueuedCustomNote {
@@ -1176,6 +1250,7 @@ impl SustainedState {
         if !a.worker_active {
             self.shared.busy.store(false, Ordering::SeqCst);
         }
+        let _ = self.shared.updates.try_send(());
         Ok(self.update(&g, request_id))
     }
     pub fn retry_save(
@@ -1394,6 +1469,9 @@ impl SustainedState {
             .persist(&mut a.manifest, &a.committed, &mut a.engine, admission)
         {
             Ok(cp) => {
+                if let Some(turn) = recorded_empty_stop(&a.committed, &events) {
+                    a.empty_stop_turns.push(turn);
+                }
                 a.committed = cp;
                 if a.manifest.phase == "budgetReached" {
                     a.run_requested = false;
@@ -1508,7 +1586,7 @@ impl SustainedState {
                 let now = SystemTime::now();
                 if now
                     .duration_since(last)
-                    .is_ok_and(|d| d > Duration::from_secs(5))
+                    .is_ok_and(|d| d > Duration::from_secs(45))
                 {
                     watch.interrupt("Wall-clock interruption requires explicit resume");
                 }
@@ -1704,6 +1782,7 @@ impl SustainedState {
             return Ok(Work::Done);
         }
         let can_admit_queued = a.queued_note.is_some()
+            && !a.engine.waiting_for_note_boundary()
             && !self.shared.pause.load(Ordering::SeqCst)
             && !self.duration_reached(a)
             && !a.engine.check_in_complete()
@@ -1839,6 +1918,16 @@ impl SustainedState {
                 }),
                 system: a.engine.pending_system_contract(),
                 thinking: p.configuration.thinking,
+                invitation: a
+                    .engine
+                    .specification()
+                    .prompt_version
+                    .continuous_invitation()
+                    .map(|kind| crate::model_transport::InvitationTurn {
+                        kind,
+                        session: a.manifest.session_id.clone(),
+                        human_note: p.check_in.is_some(),
+                    }),
             };
             return Ok(Work::Provider(Box::new(p), sampling, permit));
         }
@@ -1997,11 +2086,10 @@ impl SustainedState {
         let Some(a) = g.active.as_mut() else {
             return Ok(());
         };
-        if a.epoch != epoch
-            || a.engine
-                .pending_language()
-                .is_none_or(|p| p.attempt_id != attempt)
-        {
+        let Some(p) = a.engine.pending_language() else {
+            return Ok(());
+        };
+        if a.epoch != epoch || p.attempt_id != attempt {
             return Ok(());
         }
         if let Some(t) = a.manifest.attempt_timing.as_mut() {
@@ -2014,6 +2102,31 @@ impl SustainedState {
             a.manifest.phase = "interrupted".into();
         } else {
             match response {
+                Ok(r) if r.stop_reason.as_deref() == Some(crate::model_transport::EMPTY_STOP) => {
+                    if p.request_started
+                        && allows_empty_stop(a.engine.specification().prompt_version, p)
+                        && r.provider_model == p.configuration.model
+                        && r.complete
+                        && r.token_count == Some(0)
+                        && r.text.is_empty()
+                        && external.is_none()
+                    {
+                        let reason = empty_stop_reason(p.turn_id);
+                        // Advance on the existing cadence with the last applied
+                        // feedback intact. The skipped opportunity is replayable.
+                        a.engine.skip_pending(&reason).map_err(ce)?;
+                        diagnostic(a, &reason);
+                        a.manifest.phase =
+                            if a.run_requested { "running" } else { "paused" }.into();
+                    } else {
+                        a.engine
+                            .fail_language(
+                                attempt,
+                                "The writer reported an invalid empty stop for this request.",
+                            )
+                            .map_err(ce)?;
+                    }
+                }
                 Ok(r) => {
                     if external.is_none() && a.engine.response_needs_feedback(&r).unwrap_or(false) {
                         a.engine
@@ -2167,6 +2280,7 @@ impl SustainedState {
             used_bytes: a.used_bytes,
             journal_count: a.catalog.len() as u64,
             turn_count: cp.attempt_cursor,
+            empty_stop_turns: a.empty_stop_turns.clone(),
             can_start: !a.worker_active
                 && !a.engine.check_in_complete()
                 && !a.run_requested
@@ -2315,7 +2429,15 @@ impl SustainedState {
                 "Journal object changed since its committed chain anchor",
             ));
         }
-        Self::project_journal(request_id, &a.manifest, index, j, &object_hash)
+        let mut detail = Self::project_journal(request_id, &a.manifest, index, j, &object_hash)?;
+        // Both catalog and effect must come from the same durable prefix.
+        // This projection never modifies the bundle or the multi-run API.
+        if let Some(entry) = a.committed.state.applied_entries.iter().find(|entry| {
+            entry.id == entry_id && Some(entry.applied_step) == index.first_applied_step
+        }) {
+            detail.journal["appliedEffect"] = serde_json::json!(entry.effect);
+        }
+        Ok(detail)
     }
     /// Shared, verified evidence projection for the primary reader and multi-run API.
     pub fn project_journal(
@@ -2370,7 +2492,9 @@ impl SustainedState {
                     && spec.prompt_version.is_open_time()
                     && !spec.open_time_readings.is_none() =>
             {
-                Some(reservoir_core::sustained::open_time_readings_v1(&p.observation))
+                Some(reservoir_core::sustained::open_time_readings_v1(
+                    &p.observation,
+                ))
             }
             _ => None,
         };
@@ -2426,7 +2550,9 @@ impl SustainedState {
         }
         if let Some(check_in) = &p.check_in {
             detail.journal["checkIn"] = serde_json::to_value(check_in).map_err(ce)?;
-            detail.journal["observationSupplied"] = check_in.include_telemetry.into();
+            detail.journal["observationSupplied"] = (check_in.include_telemetry
+                && !config.prompt_version.uses_continuous_writer())
+            .into();
             detail.journal["systemContract"] = if check_in.include_telemetry {
                 config
                     .prompt_version
@@ -2473,6 +2599,7 @@ impl SustainedState {
         expected_revision: &str,
     ) -> Result<SustainedUpdate, AppError> {
         let mut g = self.lock()?;
+        g.check_writer_ready()?;
         if g.active.as_ref().is_some_and(|a| {
             a.worker_active
                 || a.run_requested
@@ -2515,6 +2642,7 @@ impl SustainedState {
             committed,
             used_bytes: v.report.size_bytes,
             catalog,
+            empty_stop_turns: v.report.empty_stop_turns,
             epoch: 0,
             worker_active: false,
             run_requested: false,
@@ -2556,7 +2684,56 @@ impl SustainedState {
         Ok((v.manifest.revision, report))
     }
 }
+fn allows_empty_stop(
+    version: SustainedPromptVersion,
+    pending: &reservoir_core::sustained::SustainedPendingLanguage,
+) -> bool {
+    version.uses_continuous_writer()
+        && pending.check_in.is_none()
+        && pending.prompt
+            == if pending.turn_id == 1 {
+                version.open_time_invitation().unwrap_or_default()
+            } else {
+                ""
+            }
+        && crate::model_transport::validate_continuous_writer(&pending.configuration).is_ok()
+}
+fn empty_stop_reason(turn: u64) -> String {
+    format!("Turn {turn} ended before the first token. No journal entry was added.")
+}
+/// Derive the UI's turn IDs from committed transitions, never a gap in the
+/// journal or diagnostic text. Each stop consumes one bounded attempt.
+pub(crate) fn recorded_empty_stop(
+    previous: &SustainedCheckpoint,
+    events: &[reservoir_core::sustained::SustainedEvent],
+) -> Option<u64> {
+    let SustainedPhase::Language(p) = &previous.state.phase else {
+        return None;
+    };
+    // Dispatch is normally committed in the same segment as settlement.
+    // A pause can commit the dispatched attempt in a separate segment.
+    let event = match events {
+        [stop] if p.request_started => stop,
+        [start, stop]
+            if !p.request_started
+                && matches!(
+                    start.kind, SustainedEventKind::LanguageStarted { attempt_id } if attempt_id == p.attempt_id
+                ) =>
+        {
+            stop
+        }
+        _ => return None,
+    };
+    let SustainedEventKind::Skipped { reason } = &event.kind else {
+        return None;
+    };
+    (allows_empty_stop(previous.state.specification.prompt_version, p)
+        && *reason == empty_stop_reason(p.turn_id))
+    .then_some(p.turn_id)
+}
+
 fn active<'a>(g: &'a mut Inner, id: &str, generation: &str) -> Result<&'a mut Active, AppError> {
+    g.check_writer_ready()?;
     let a = g
         .active
         .as_mut()

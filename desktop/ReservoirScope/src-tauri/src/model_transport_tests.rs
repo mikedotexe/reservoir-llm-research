@@ -523,6 +523,238 @@ fn redirects_are_not_followed_and_status_failures_are_retained() {
     worker.join().unwrap();
 }
 #[test]
+fn writer_status_accepts_long_runs_without_raising_the_model_reply_budget() {
+    let mut body = br#"{"engine":"chronotope3d","turns":240,"per_turn":[]}"#.to_vec();
+    body.resize(MAXIMUM_BYTES + 1, b' ');
+    let (url, worker) = server(move |stream, request| {
+        assert!(request.starts_with("GET /beneath/status HTTP/1.1\r\n"));
+        respond(stream, 200, &body);
+    });
+    let result = beneath_status(&url, &AtomicBool::new(false)).unwrap();
+    worker.join().unwrap();
+    assert!(matches!(result, BeneathStatus::Ready(s) if s["turns"] == 240));
+}
+
+#[test]
+fn empty_opening_rejects_other_ports_and_unverified_writers_before_reset() {
+    let cfg = configuration("http://127.0.0.1:11434".into());
+    assert_eq!(
+        reset_continuous_writer(&cfg, None).unwrap_err().category,
+        "configuration"
+    );
+
+    let ready = json!({
+        "engine": "chronotope3d", "turns": 3, "served_name": "owned-fixture:exact",
+        "model_only_start": true, "model_only_flow": 1, "writing_turn": null
+    });
+    for (name, value) in [
+        ("engine", Some(json!("cube3d"))),
+        ("model_only_start", None),
+        ("model_only_flow", None),
+        ("model_only_flow", Some(json!("1"))),
+        ("model_only_start", Some(json!("true"))),
+        ("writing_turn", None),
+        ("writing_turn", Some(json!(4))),
+        ("served_name", Some(json!("other"))),
+    ] {
+        let mut status = ready.clone();
+        if let Some(value) = value {
+            status[name] = value;
+        } else {
+            status.as_object_mut().unwrap().remove(name);
+        }
+        let (url, worker) = server(move |stream, request| {
+            assert!(request.starts_with("GET /beneath/status HTTP/1.1\r\n"));
+            respond(stream, 200, status.to_string().as_bytes());
+        });
+        let err = checked_idle_reset(&configuration(url), None).unwrap_err();
+        worker.join().unwrap();
+        assert_eq!(err.category, "writer-status", "{name}");
+    }
+}
+
+#[test]
+fn empty_opening_requires_an_explicit_idle_reset_receipt_after_preflight() {
+    for (code, reply, expected) in [
+        (200, r#"{"idle_reset":true,"model_only_flow":1}"#, None),
+        (200, r#"{"idle_reset":true}"#, Some("writer-reset")),
+        (200, r#"{"ok":true}"#, Some("writer-reset")),
+        (200, r#"{"idle_reset":false}"#, Some("writer-reset")),
+        (200, r#"{"idle_reset":"true"}"#, Some("writer-reset")),
+        (409, r#"{"error":"busy"}"#, Some("http-status")),
+    ] {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let config = configuration(format!("http://{}", listener.local_addr().unwrap()));
+        let worker = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            assert!(accept_request(&mut stream).starts_with("GET /beneath/status HTTP/1.1\r\n"));
+            respond(&mut stream, 200, br#"{"engine":"chronotope3d","turns":3,"served_name":"owned-fixture:exact","model_only_start":true,"model_only_flow":1,"writing_turn":null}"#);
+            drop(stream);
+            let (mut stream, _) = listener.accept().unwrap();
+            let request = accept_request(&mut stream);
+            assert!(request.starts_with("POST /beneath/config HTTP/1.1\r\n"));
+            let body: serde_json::Value =
+                serde_json::from_str(request.split_once("\r\n\r\n").unwrap().1).unwrap();
+            assert_eq!(
+                body,
+                json!({
+                    "reset_session": true, "only_if_idle": true, "model_only_start": true, "model_only_flow": 1,
+                    "served_name": "owned-fixture:exact"
+                })
+            );
+            respond(&mut stream, code, reply.as_bytes());
+        });
+        let result = checked_idle_reset(&config, None);
+        assert_eq!(result.err().map(|e| e.category), expected);
+        worker.join().unwrap();
+    }
+}
+
+#[test]
+fn one_invitation_requires_status_capability_and_matching_reset_receipt() {
+    let ready = json!({
+        "engine": "torus3d", "turns": 3, "served_name": "owned-fixture:exact",
+        "model_only_start": true, "model_only_flow": 1, "writing_turn": null
+    });
+    use ContinuousInvitation::{OpenPage, Yours};
+    for (kind, one, page) in [
+        (Yours, None, None),
+        (OpenPage, None, Some(json!(1))),
+        (OpenPage, Some(1), None),
+        (OpenPage, Some(1), Some(json!("1"))),
+        (OpenPage, Some(1), Some(json!(2))),
+    ] {
+        let mut status = ready.clone();
+        if let Some(value) = one {
+            status["one_invitation"] = json!(value);
+        }
+        if let Some(value) = page {
+            status["open_page"] = value;
+        }
+        let (url, worker) = server(move |stream, request| {
+            assert!(request.starts_with("GET /beneath/status HTTP/1.1"));
+            respond(stream, 200, status.to_string().as_bytes());
+        });
+        assert_eq!(
+            checked_idle_reset(&configuration(url), Some(kind))
+                .unwrap_err()
+                .category,
+            "writer-status"
+        );
+        worker.join().unwrap();
+    }
+    for (kind, one, page, confirmed) in [
+        (Yours, None, None, false),
+        (Yours, Some(1), None, true),
+        (OpenPage, None, Some(1), false),
+        (OpenPage, Some(1), None, false),
+        (OpenPage, Some(1), Some(2), false),
+        (OpenPage, Some(1), Some(1), true),
+    ] {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let config = configuration(format!("http://{}", listener.local_addr().unwrap()));
+        let mut status = ready.clone();
+        status["one_invitation"] = json!(1);
+        if kind == OpenPage {
+            status["open_page"] = json!(1);
+        }
+        let worker = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            assert!(accept_request(&mut stream).starts_with("GET /beneath/status HTTP/1.1"));
+            respond(&mut stream, 200, status.to_string().as_bytes());
+            drop(stream);
+            let (mut stream, _) = listener.accept().unwrap();
+            let request = accept_request(&mut stream);
+            assert!(request.starts_with("POST /beneath/config HTTP/1.1"));
+            let body: serde_json::Value =
+                serde_json::from_str(request.split_once("\r\n\r\n").unwrap().1).unwrap();
+            let mut expected = json!({
+                "reset_session": true, "only_if_idle": true, "model_only_start": true,
+                "model_only_flow": 1, "one_invitation": 1, "served_name": "owned-fixture:exact"
+            });
+            if kind == OpenPage {
+                expected["open_page"] = json!(1);
+            }
+            assert_eq!(body, expected);
+            let mut receipt = json!({"idle_reset": true, "model_only_flow": 1});
+            if let Some(value) = one {
+                receipt["one_invitation"] = json!(value);
+            }
+            if let Some(value) = page {
+                receipt["open_page"] = json!(value);
+            }
+            respond(&mut stream, 200, receipt.to_string().as_bytes());
+        });
+        let result = checked_idle_reset(&config, Some(kind));
+        assert_eq!(
+            result.err().map(|e| e.category),
+            (!confirmed).then_some("writer-reset")
+        );
+        worker.join().unwrap();
+    }
+}
+
+#[test]
+fn writer_status_distinguishes_occupied_ports_from_offline_writers() {
+    let cancel = AtomicBool::new(false);
+    let (url, worker) = server(|stream, _| respond(stream, 404, b""));
+    assert!(matches!(
+        beneath_status(&url, &cancel),
+        Ok(BeneathStatus::Unsupported)
+    ));
+    worker.join().unwrap();
+    assert!(matches!(
+        beneath_status(&url, &cancel),
+        Ok(BeneathStatus::Offline)
+    ));
+
+    for (status, body, category) in [
+        (503, "busy", "http-status"),
+        (200, "plain text", "writer-status"),
+        (200, "null", "writer-status"),
+        (
+            200,
+            r#"{"engine":"chronotope3d","turns":-1}"#,
+            "writer-status",
+        ),
+    ] {
+        let (url, worker) = server(move |stream, _| respond(stream, status, body.as_bytes()));
+        assert_eq!(
+            beneath_status(&url, &cancel).unwrap_err().category,
+            category
+        );
+        worker.join().unwrap();
+    }
+}
+
+#[test]
+fn oversized_writer_status_reports_an_error_instead_of_triggering_startup() {
+    for chunked in [false, true] {
+        let (url, worker) = server(move |stream, _| {
+            let size = MAXIMUM_BENEATH_STATUS_BYTES + 1;
+            if chunked {
+                write!(
+                    stream,
+                    "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n{size:x}\r\n"
+                )
+                .unwrap();
+                let _ = stream.write_all(&vec![b' '; size]);
+                let _ = stream.write_all(b"\r\n0\r\n\r\n");
+            } else {
+                write!(stream, "HTTP/1.1 200 OK\r\nContent-Length: {size}\r\n\r\n").unwrap();
+            }
+        });
+        assert_eq!(
+            beneath_status(&url, &AtomicBool::new(false))
+                .unwrap_err()
+                .category,
+            "response-size"
+        );
+        worker.join().unwrap();
+    }
+}
+
+#[test]
 fn declared_and_chunked_response_sizes_are_bounded() {
     let (url, worker) = server(|stream, _| {
         stream
@@ -895,12 +1127,122 @@ fn sampled_requests_carry_temperature_and_seed_while_greedy_bodies_are_unchanged
             seed: Some(42),
             system: None,
             thinking: None,
+            invitation: None,
         },
     );
     assert_eq!(sampled["options"]["temperature"], json!(0.7));
     assert_eq!(sampled["options"]["seed"], json!(42));
     assert_eq!(sampled["options"]["num_predict"], json!(1024));
     assert_eq!(sampled["messages"], greedy["messages"]);
+}
+
+#[test]
+fn empty_stop_preserves_exact_content_for_host_validation() {
+    // The second response is invalid. Even a symbol the ordinary journal
+    // codec would replace has to arrive intact for rejection by the host.
+    for content in ["", "🚲"] {
+        let (url, worker) =
+            server(move |stream, request| {
+                assert!(request.starts_with("POST /api/chat HTTP/1.1\r\n"));
+                respond(stream, 200, &serde_json::to_vec(&json!({
+                "model": "owned-fixture:exact", "done": true, "done_reason": "scope_empty_stop",
+                "eval_count": 0, "message": {"role":"assistant", "content": content}
+            })).unwrap());
+            });
+        let r = generate_sustained(
+            &configuration(url),
+            "",
+            &AtomicBool::new(false),
+            256,
+            60,
+            Sampling::GREEDY,
+        )
+        .unwrap();
+        worker.join().unwrap();
+        assert_eq!(r.text, content);
+        assert!(r.complete);
+        assert_eq!(r.stop_reason.as_deref(), Some(EMPTY_STOP));
+        assert_eq!(r.provider_model.as_deref(), Some("owned-fixture:exact"));
+        assert_eq!(r.token_count, Some(0));
+    }
+}
+
+#[test]
+fn empty_open_time_transports_only_an_empty_user_field_to_the_continuous_writer() {
+    use reservoir_core::sustained::{
+        SustainedMemoryForm, SustainedMemoryFormKind, SustainedPromptVersion, SustainedSession,
+        SustainedSpecification,
+    };
+    let mut language = configuration("http://127.0.0.1:11435".into());
+    language.response_format = None;
+    let mut session = SustainedSession::new(SustainedSpecification {
+        language,
+        prompt_version: SustainedPromptVersion::OpenTimeEmptyV1,
+        memory_form: SustainedMemoryForm {
+            kind: SustainedMemoryFormKind::None,
+            ..Default::default()
+        },
+        turn_every: 1,
+        ..Default::default()
+    })
+    .unwrap();
+    session.advance().unwrap();
+    let pending = session.pending_language().unwrap();
+    let body = generation_body(
+        &pending.configuration,
+        &pending.prompt,
+        pending.output_tokens,
+        Sampling {
+            system: session.pending_system_contract(),
+            ..Sampling::GREEDY
+        },
+    );
+    assert_eq!(body["messages"], json!([{"role":"user","content":""}]));
+}
+
+#[test]
+fn one_invitation_marks_the_session_and_human_notes_outside_the_messages() {
+    let mut config = configuration("http://127.0.0.1:11435".into());
+    config.response_format = None;
+    use reservoir_core::sustained::{OPEN_TIME_PAGE_V1, OPEN_TIME_YOURS_V1};
+    use ContinuousInvitation::{OpenPage, Yours};
+    for (kind, prompt, human_note) in [
+        (Yours, OPEN_TIME_YOURS_V1, false),
+        (Yours, "", false),
+        (Yours, OPEN_TIME_YOURS_V1, true),
+        (OpenPage, OPEN_TIME_PAGE_V1, false),
+        (OpenPage, "", false),
+        (OpenPage, OPEN_TIME_YOURS_V1, true),
+    ] {
+        let sampling = Sampling {
+            invitation: Some(InvitationTurn {
+                kind,
+                session: "scope-123".into(),
+                human_note,
+            }),
+            ..Sampling::GREEDY
+        };
+        let body = generation_body(&config, prompt, 1024, sampling);
+        assert_eq!(body["messages"], json!([{"role":"user","content":prompt}]));
+        let mut plain = generation_body(&config, prompt, 1024, Sampling::GREEDY);
+        for key in [
+            "one_invitation",
+            "open_page",
+            "invitation_session",
+            "human_note",
+        ] {
+            assert!(plain.get(key).is_none());
+        }
+        plain["one_invitation"] = json!(1);
+        if kind == OpenPage {
+            plain["open_page"] = json!(1);
+        }
+        plain["invitation_session"] = json!("scope-123");
+        if human_note {
+            plain["human_note"] = json!(true);
+        }
+        assert_eq!(body, plain);
+    }
 }
 
 #[test]
@@ -918,6 +1260,7 @@ fn a_standing_contract_is_sent_as_the_system_message_only_when_present() {
             seed: Some(1),
             system: Some("You are a language agent."),
             thinking: None,
+            invitation: None,
         },
     );
     let messages = contract["messages"].as_array().unwrap();
@@ -943,6 +1286,7 @@ fn a_thinking_flag_is_sent_only_when_configured() {
                 seed: Some(1),
                 system: None,
                 thinking: Some(flag),
+                invitation: None,
             },
         );
         assert_eq!(body["think"], json!(flag));
@@ -975,4 +1319,21 @@ fn embedding_requests_and_replies_are_bounded_and_exact() {
         embed(&config, "nomic-embed-text", "x", &AtomicBool::new(false), 1).is_err(),
         "no service listens; bounded failure"
     );
+}
+
+#[test]
+fn sustained_text_sanitizer_qualifies_math_and_supplemental_symbols() {
+    let raw = "**∅****(Null)** ≈ ∞ ≠ 0 • room 🌌";
+    assert!(
+        reservoir_core::codec::encode(raw).is_err(),
+        "raw U+2205 EMPTY SET and supplemental emoji fail frozen Swift Unicode qualification"
+    );
+    let cleaned = sanitize_for_retained_codec(raw.to_string());
+    assert!(
+        reservoir_core::codec::encode(&cleaned).is_ok(),
+        "sanitized prose always passes retained Swift Unicode qualification: {cleaned}"
+    );
+    assert!(cleaned.contains("Ø"));
+    assert!(cleaned.contains("~="));
+    assert!(cleaned.contains("infinity"));
 }

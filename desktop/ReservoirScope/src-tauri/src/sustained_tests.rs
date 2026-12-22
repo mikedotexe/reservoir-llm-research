@@ -2053,6 +2053,7 @@ fn provider_receives_per_attempt_sampling_only_for_temperature_sessions() {
                         seed: Some(reservoir_core::sustained::sampling_seed(seed, attempt)),
                         system: None,
                         thinking: None,
+                        invitation: None,
                     }
                 ),
             }

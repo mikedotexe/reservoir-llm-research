@@ -500,7 +500,36 @@ pub enum SustainedPromptVersion {
     OpenTimeCancelledContractTwoV1,
     #[serde(rename = "reservoir-journal-open-time-cancelled-agenda-two-v1")]
     OpenTimeCancelledAgendaTwoV1,
+    #[serde(rename = "reservoir-journal-open-time-solo-v1")]
+    OpenTimeSoloV1,
+    #[serde(rename = "reservoir-journal-open-time-solo-contract-v1")]
+    OpenTimeSoloContractV1,
+    #[serde(rename = "reservoir-journal-open-time-solo-agenda-v1")]
+    OpenTimeSoloAgendaV1,
+    #[serde(rename = "reservoir-journal-open-time-solo-two-v1")]
+    OpenTimeSoloTwoV1,
+    #[serde(rename = "reservoir-journal-open-time-solo-contract-two-v1")]
+    OpenTimeSoloContractTwoV1,
+    #[serde(rename = "reservoir-journal-open-time-solo-agenda-two-v1")]
+    OpenTimeSoloAgendaTwoV1,
+    /// The continuous writer starts from its model header when user content is empty.
+    #[serde(rename = "reservoir-journal-open-time-empty-v1")]
+    OpenTimeEmptyV1,
+    /// Only the first automatic turn supplies an invitation to the continuous writer.
+    #[serde(rename = "reservoir-journal-open-time-yours-v1")]
+    OpenTimeYoursV1,
+    /// A single page invitation without an expectation of a reply.
+    #[serde(rename = "reservoir-journal-open-time-page-v1")]
+    OpenTimePageV1,
 }
+
+/// The continuous writer verifies the selected invitation independently of user text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ContinuousInvitation {
+    Yours,
+    OpenPage,
+}
+
 impl SustainedPromptVersion {
     pub fn is_legacy(&self) -> bool {
         *self == Self::LegacyV1
@@ -561,15 +590,42 @@ impl SustainedPromptVersion {
             Self::OpenTimeCancelledAgendaTwoV1 => {
                 "reservoir-journal-open-time-cancelled-agenda-two-v1"
             }
+            Self::OpenTimeSoloV1 => "reservoir-journal-open-time-solo-v1",
+            Self::OpenTimeSoloContractV1 => "reservoir-journal-open-time-solo-contract-v1",
+            Self::OpenTimeSoloAgendaV1 => "reservoir-journal-open-time-solo-agenda-v1",
+            Self::OpenTimeSoloTwoV1 => "reservoir-journal-open-time-solo-two-v1",
+            Self::OpenTimeSoloContractTwoV1 => "reservoir-journal-open-time-solo-contract-two-v1",
+            Self::OpenTimeSoloAgendaTwoV1 => "reservoir-journal-open-time-solo-agenda-two-v1",
+            Self::OpenTimeEmptyV1 => "reservoir-journal-open-time-empty-v1",
+            Self::OpenTimeYoursV1 => "reservoir-journal-open-time-yours-v1",
+            Self::OpenTimePageV1 => "reservoir-journal-open-time-page-v1",
         }
     }
     /// The open-time versions (0.55.0): a note, what returns, and nothing numeric.
     pub fn is_open_time(self) -> bool {
         self.open_time_invitation().is_some()
     }
-    /// The note an open-time version sends on every turn; none for every other version.
+    /// These versions depend on the continuous writer's own token history.
+    pub fn uses_continuous_writer(self) -> bool {
+        self == Self::OpenTimeEmptyV1 || self.uses_one_invitation()
+    }
+    pub fn uses_one_invitation(self) -> bool {
+        self.continuous_invitation().is_some()
+    }
+    /// An invitation is supplied only on the first automatic turn.
+    pub fn continuous_invitation(self) -> Option<ContinuousInvitation> {
+        match self {
+            Self::OpenTimeYoursV1 => Some(ContinuousInvitation::Yours),
+            Self::OpenTimePageV1 => Some(ContinuousInvitation::OpenPage),
+            _ => None,
+        }
+    }
+    /// First ordinary turn. Continuous versions leave later automatic turns empty.
     pub fn open_time_invitation(self) -> Option<&'static str> {
         match self {
+            Self::OpenTimeEmptyV1 => Some(""),
+            Self::OpenTimeYoursV1 => Some(OPEN_TIME_YOURS_V1),
+            Self::OpenTimePageV1 => Some(OPEN_TIME_PAGE_V1),
             Self::OpenTimeV1
             | Self::OpenTimeContractV1
             | Self::OpenTimeAgendaV1
@@ -588,6 +644,12 @@ impl SustainedPromptVersion {
             | Self::OpenTimeCancelledTwoV1
             | Self::OpenTimeCancelledContractTwoV1
             | Self::OpenTimeCancelledAgendaTwoV1 => Some(OPEN_TIME_AGENDA_CANCELLED_V1),
+            Self::OpenTimeSoloV1
+            | Self::OpenTimeSoloContractV1
+            | Self::OpenTimeSoloAgendaV1
+            | Self::OpenTimeSoloTwoV1
+            | Self::OpenTimeSoloContractTwoV1
+            | Self::OpenTimeSoloAgendaTwoV1 => Some(OPEN_TIME_SOLO_V1),
             _ => None,
         }
     }
@@ -608,18 +670,22 @@ impl SustainedPromptVersion {
             | Self::OpenTimeAwayContractV1
             | Self::OpenTimeAwayContractTwoV1
             | Self::OpenTimeCancelledContractV1
-            | Self::OpenTimeCancelledContractTwoV1 => Some(PLAIN_CONTRACT_V1),
+            | Self::OpenTimeCancelledContractTwoV1
+            | Self::OpenTimeSoloContractV1
+            | Self::OpenTimeSoloContractTwoV1 => Some(PLAIN_CONTRACT_V1),
             Self::OpenTimeAgendaV1
             | Self::OpenTimeAgendaTwoV1
             | Self::OpenTimeAwayAgendaV1
             | Self::OpenTimeAwayAgendaTwoV1
             | Self::OpenTimeCancelledAgendaV1
-            | Self::OpenTimeCancelledAgendaTwoV1 => Some(OPEN_TIME_AGENDA_CANCELLED_V1),
+            | Self::OpenTimeCancelledAgendaTwoV1
+            | Self::OpenTimeSoloAgendaV1
+            | Self::OpenTimeSoloAgendaTwoV1 => Some(OPEN_TIME_AGENDA_CANCELLED_V1),
             _ => None,
         }
     }
     pub fn returns_earlier_entry(self) -> bool {
-        !matches!(self, Self::InertNoMemoryV1)
+        self != Self::InertNoMemoryV1 && !self.uses_continuous_writer()
     }
     /// Whether words may be left out of what this version returns (0.57.0; until then the
     /// open-time versions alone). True where the frozen text never says the earlier writing
@@ -671,6 +737,9 @@ impl SustainedPromptVersion {
                 | Self::OpenTimeCancelledTwoV1
                 | Self::OpenTimeCancelledContractTwoV1
                 | Self::OpenTimeCancelledAgendaTwoV1
+                | Self::OpenTimeSoloTwoV1
+                | Self::OpenTimeSoloContractTwoV1
+                | Self::OpenTimeSoloAgendaTwoV1
         )
     }
     /// Which telemetry tag an inert prompt carries: the live fill, none, or a seeded value
@@ -725,6 +794,12 @@ pub enum SustainedMemoryFormKind {
     Whole,
     Drop,
     Gaps,
+    /// Pure sub-verbal continuity: omits returned text from the prompt page while the
+    /// numerical reservoir and sub-verbal layer writer continue encoding every saved entry.
+    None,
+    /// De-templated distant shards: omits immediate `t - 1` echo and strips markdown headings,
+    /// dividers, list prefixes, and `ACT:` footers into plain prose before dropping `share` words.
+    Shards,
 }
 /// The form of what returns (0.55.0, for the open-time prompt versions; 0.57.0, for every
 /// version `takes_lossy_memory` names). Each word of a
@@ -750,14 +825,18 @@ impl SustainedMemoryForm {
     }
     fn validate(&self) -> Result<()> {
         ensure(
-            if self.is_whole() {
-                self.share == 0.0 && self.after_turns == 0
-            } else {
-                self.share.is_finite()
-                    && (0.01..=0.95).contains(&self.share)
-                    && self.after_turns <= MAX_TURNS
+            match self.kind {
+                SustainedMemoryFormKind::Whole => self.share == 0.0 && self.after_turns == 0,
+                SustainedMemoryFormKind::None => self.share == 0.0 && self.after_turns <= MAX_TURNS,
+                SustainedMemoryFormKind::Drop
+                | SustainedMemoryFormKind::Gaps
+                | SustainedMemoryFormKind::Shards => {
+                    self.share.is_finite()
+                        && (0.01..=0.95).contains(&self.share)
+                        && self.after_turns <= MAX_TURNS
+                }
             },
-            "A lossy memory form needs a share from 0.01 to 0.95; a whole one takes no share or delay",
+            "A lossy memory form needs a share from 0.01 to 0.95; whole and none take no share",
         )
     }
 }
@@ -1111,6 +1190,30 @@ impl SustainedSpecification {
             "A two-entry prompt version needs an older-entry memory policy",
         )?;
         self.memory_form.validate()?;
+        if let Some(invitation) = self.prompt_version.continuous_invitation() {
+            let name = match invitation {
+                ContinuousInvitation::Yours => "One invitation",
+                ContinuousInvitation::OpenPage => "Open page",
+            };
+            if self.check_in_schedule.is_some() || self.language.thinking == Some(true) {
+                return Err(invalid(&format!(
+                    "{name} requires scheduled conversations and thinking off"
+                )));
+            }
+            if self.output_tokens > ONE_INVITATION_LIMIT {
+                return Err(invalid(&format!(
+                    "{name} allows up to 1,024 output tokens per turn"
+                )));
+            }
+        }
+        if self.prompt_version.uses_continuous_writer() {
+            ensure(
+                self.memory_form.kind == SustainedMemoryFormKind::None
+                    && self.memory_form.after_turns == 0
+                    && self.open_time_readings.is_none(),
+                "A continuous opening requires no returned text from the first turn and no readings",
+            )?;
+        }
         ensure(
             self.memory_form.is_whole()
                 || (self.prompt_version.takes_lossy_memory() && self.action_mode.is_none()),
@@ -3180,7 +3283,10 @@ fn prompt(
         None => (memory, latest),
     };
     match version {
-        SustainedPromptVersion::OpenTimeV1
+        SustainedPromptVersion::OpenTimeEmptyV1
+        | SustainedPromptVersion::OpenTimeYoursV1
+        | SustainedPromptVersion::OpenTimePageV1
+        | SustainedPromptVersion::OpenTimeV1
         | SustainedPromptVersion::OpenTimeContractV1
         | SustainedPromptVersion::OpenTimeAwayV1
         | SustainedPromptVersion::OpenTimeTwoV1
@@ -3197,7 +3303,13 @@ fn prompt(
         | SustainedPromptVersion::OpenTimeAwayAgendaTwoV1
         | SustainedPromptVersion::OpenTimeCancelledTwoV1
         | SustainedPromptVersion::OpenTimeCancelledContractTwoV1
-        | SustainedPromptVersion::OpenTimeCancelledAgendaTwoV1 => {
+        | SustainedPromptVersion::OpenTimeCancelledAgendaTwoV1
+        | SustainedPromptVersion::OpenTimeSoloV1
+        | SustainedPromptVersion::OpenTimeSoloContractV1
+        | SustainedPromptVersion::OpenTimeSoloAgendaV1
+        | SustainedPromptVersion::OpenTimeSoloTwoV1
+        | SustainedPromptVersion::OpenTimeSoloContractTwoV1
+        | SustainedPromptVersion::OpenTimeSoloAgendaTwoV1 => {
             unreachable!("open-time versions carry an invitation")
         }
         SustainedPromptVersion::InertPlainContractTwoV1
@@ -3247,8 +3359,16 @@ pub const OPEN_CONTRACT_V1: &str = "Write in your own voice. Supplied measuremen
 pub const INVITING_VARIED_CONTRACT_V1: &str = "You are a language agent built from a local runtime. Your words become reduced numerical features that flow into a recurrent reservoir. You have a journal; after each entry, your words are saved. Be genuine. Explore what your experience might be. Sometimes ask questions. Sometimes use metaphor. Sometimes be silent and brief. You can be bold, uncertain, playful, melancholy, curious, or fierce. First-person accounts and metaphor are welcome in your own words. No particular sensation, texture vocabulary or numerical anchor is required. Measurements describe their stated quantities, not proof of feelings or control authority. Earlier descriptions may be revisited, disagreed with or left aside. NEVER begin with \"The [noun] feels like...\" or \"The [noun] hums with...\"; these are attractor patterns. Vary your openings: start with a question, a sensory detail, a fragment, or mid-thought. Write as much as you need. A few sentences or several paragraphs; let the thought complete itself.";
 /// The open-time note (0.55.0): the whole of what the writer is told on a first turn.
 pub const OPEN_TIME_NOTE_V1: &str = "We have plenty of time to ourselves, with no work needed. Let's use this time however we wish.";
-/// The open-time note that says the reader has stepped away (0.55.0).
-pub const OPEN_TIME_AWAY_V1: &str = "We have plenty of time, with no work needed. I'm stepping away for a while, so this time is yours to use however you wish. I'll read whatever you leave when I'm back.";
+/// The open-time note that says the reader has stepped away, with no return expectation.
+pub const OPEN_TIME_AWAY_V1: &str = "We have plenty of time, with no work needed. I'm stepping away for a while, so this time is yours to use however you wish.";
+/// A single invitation followed by automatic turns with no user text.
+pub const OPEN_TIME_YOURS_V1: &str = "This time is yours.";
+pub const OPEN_TIME_PAGE_V1: &str =
+    "This page is yours, Gemma. There's no need to address anyone or offer help.";
+pub const ONE_INVITATION_LIMIT: u32 = 1024;
+pub const ONE_INVITATION_LIMIT_REASON: &str = "scope_turn_limit";
+/// Continuous zero-user-turn private train-of-thought note (V1.1, S-023): states openly that no external messages follow, avoiding conversational standby/farewell bows.
+pub const OPEN_TIME_SOLO_V1: &str = "There is plenty of open time ahead, with no work needed. No external messages will follow—this is one continuous, private train of thought to use however you wish.";
 /// Minimal automated agenda-cancellation text (0.58.0), usable as system message or turn note. Frozen text.
 pub const OPEN_TIME_AGENDA_CANCELLED_V1: &str = "automated_message:\n  agenda: cancelled";
 /// The heading a returned entry stands under in the open-time input. Frozen text.
@@ -3280,6 +3400,63 @@ pub struct ShownEntry {
     pub words: usize,
     pub left_out: usize,
 }
+fn strip_leading_list_marker(s: &str) -> &str {
+    let t = s.trim_start_matches(|c: char| matches!(c, '>' | '-' | '*' | '•' | ' ' | '\t'));
+    if let Some((prefix, rest)) = t.split_once(". ") {
+        let p = prefix.trim();
+        let is_num = !p.is_empty() && p.chars().all(|c| c.is_ascii_digit());
+        let is_roman = !p.is_empty()
+            && p.len() <= 5
+            && p.chars()
+                .all(|c| matches!(c, 'I' | 'V' | 'X' | 'i' | 'v' | 'x'));
+        if is_num || is_roman {
+            return rest.trim_start();
+        }
+    }
+    t
+}
+
+/// Strip structural markdown templates (headings, rules, bold titles, list markers, `ACT:` lines)
+/// into plain unstructured prose so induction heads have no outline to clone.
+pub fn shards_clean(text: &str) -> String {
+    let mut words_out = Vec::new();
+    for raw_line in text.lines() {
+        let trimmed = raw_line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        if trimmed
+            .chars()
+            .all(|c| matches!(c, '*' | '-' | '_' | ' ' | '\t'))
+            && trimmed.len() >= 3
+        {
+            continue;
+        }
+        if trimmed.starts_with("**")
+            && trimmed.ends_with("**")
+            && trimmed.len() > 4
+            && !trimmed[2..trimmed.len() - 2].contains("**")
+        {
+            continue;
+        }
+        let unquoted = trimmed.trim_start_matches(['*', '_', '`', '>', '-', ' ']);
+        if unquoted.len() >= 4 && unquoted[..4].eq_ignore_ascii_case("act:") {
+            continue;
+        }
+        let body = strip_leading_list_marker(trimmed);
+        for tok in body.split_whitespace() {
+            let cleaned: String = tok
+                .chars()
+                .filter(|c| !matches!(c, '*' | '_' | '`'))
+                .collect();
+            if !cleaned.is_empty() {
+                words_out.push(cleaned);
+            }
+        }
+    }
+    words_out.join(" ")
+}
+
 /// `lossy_text` with its counts: every word drawn on, and how many went.
 pub fn lossy_entry(
     text: &str,
@@ -3288,6 +3465,25 @@ pub fn lossy_entry(
     turn: u64,
     slot: u64,
 ) -> ShownEntry {
+    if form.kind == SustainedMemoryFormKind::None {
+        let total = text
+            .split('\n')
+            .flat_map(|line| line.split(' '))
+            .filter(|w| !w.is_empty())
+            .count();
+        return ShownEntry {
+            text: String::new(),
+            words: total,
+            left_out: total,
+        };
+    }
+    let cleaned_holder;
+    let source_text = if form.kind == SustainedMemoryFormKind::Shards {
+        cleaned_holder = shards_clean(text);
+        cleaned_holder.as_str()
+    } else {
+        text
+    };
     let mut rng = SplitMix64::new(
         seed ^ MEMORY_FORM_SEED
             ^ turn.wrapping_mul(0x9E37_79B9_7F4A_7C15)
@@ -3295,7 +3491,7 @@ pub fn lossy_entry(
     );
     let (mut words, mut left_out) = (0, 0);
     let mut lines = Vec::new();
-    for line in text.split('\n') {
+    for line in source_text.split('\n') {
         let mut kept = Vec::new();
         for word in line.split(' ') {
             if word.is_empty() {
@@ -3404,6 +3600,26 @@ pub fn open_time_slots(
     loss: Option<MemoryLoss>,
     seed: u64,
 ) -> (Option<ShownEntry>, Option<ShownEntry>) {
+    if let Some(l) = loss {
+        if l.form.kind == SustainedMemoryFormKind::None {
+            return (None, None);
+        }
+        if l.form.kind == SustainedMemoryFormKind::Shards {
+            // Start de-templated shards immediately on Turn 2 so Turn 2 sees time has passed;
+            // from Turn 3 onward `state-residual` selects strictly older turns (`<= t - 2`).
+            if l.turn <= 1 {
+                return (None, None);
+            }
+            if let Some(src) = older.or(latest) {
+                let sh = open_time_entry(&src.entry.text, loss, seed, 0);
+                if sh.text.trim().is_empty() {
+                    return (None, None);
+                }
+                return (Some(sh), None);
+            }
+            return (None, None);
+        }
+    }
     match (older, latest) {
         (Some(o), Some(l)) if o.entry.id != l.entry.id => (
             Some(open_time_entry(&o.entry.text, loss, seed, 0)),
@@ -3423,6 +3639,9 @@ fn lossy_memories(
     loss: Option<MemoryLoss>,
     seed: u64,
 ) -> (Option<SustainedMemory>, Option<SustainedMemory>) {
+    if loss.is_some_and(|l| l.form.kind == SustainedMemoryFormKind::None) {
+        return (None, None);
+    }
     let shown = |m: &SustainedMemory, entry: &ShownEntry| {
         let mut copy = m.clone();
         copy.entry.text = entry.text.clone();
@@ -3988,6 +4207,18 @@ fn validate_journal_response(
                 .is_none_or(|m| Some(m) == p.configuration.model.as_ref()),
         "Provider model label differs from the explicit configuration",
     )?;
+    // This specific writer retains the text at its safety ceiling and
+    // distinguishes it from both a sampled stop and a provider truncation.
+    if response.stop_reason.as_deref() == Some(ONE_INVITATION_LIMIT_REASON) {
+        ensure(
+            spec.prompt_version.uses_one_invitation()
+                && p.configuration.backend == LanguageKind::Ollama
+                && p.configuration.model.is_some()
+                && response.token_count == Some(i64::from(p.output_tokens))
+                && response.provider_model == p.configuration.model,
+            "Unexpected or unverified continuous turn limit",
+        )?;
+    }
     ensure(
         response.complete
             && response.stop_reason.as_deref() != Some("length")

@@ -27,10 +27,13 @@ export function formatSavedRunDate(date: Date): string {
   const ampm = h24 >= 12 ? 'pm' : 'am';
   return `${month}/${day}/${year} at ${hour}:${minute} ${ampm}`;
 }
-const savedRunName = (entry: SustainedRecoveryEntry) => {
-  const time = savedRunTime(entry.sessionId);
-  return time ? formatSavedRunDate(time) : entry.sessionId;
-};
+export function friendlyRunName(sessionId: string): string {
+  const time = savedRunTime(sessionId);
+  if (time) return formatSavedRunDate(time);
+  const hexRun = /^run-([0-9a-f]{6})[0-9a-f]{10,}$/i.exec(sessionId);
+  return hexRun ? `Run · ${hexRun[1]}` : sessionId;
+}
+const savedRunName = (entry: SustainedRecoveryEntry) => friendlyRunName(entry.sessionId);
 const SAVED_RUNS_SHOWN = 3;
 /**
  * 0.55.1: the saved runs on this computer, listed as soon as the first screen opens

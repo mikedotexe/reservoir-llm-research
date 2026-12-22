@@ -10,7 +10,8 @@ use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 
 const NOTE: &str = "We have plenty of time to ourselves, with no work needed. Let's use this time however we wish.";
-const AWAY: &str = "We have plenty of time, with no work needed. I'm stepping away for a while, so this time is yours to use however you wish. I'll read whatever you leave when I'm back.";
+const AWAY: &str = "We have plenty of time, with no work needed. I'm stepping away for a while, so this time is yours to use however you wish.";
+const SOLO: &str = "There is plenty of open time ahead, with no work needed. No external messages will follow—this is one continuous, private train of thought to use however you wish.";
 const AGENDA: &str = "automated_message:\n  agenda: cancelled";
 const SEED: u64 = 7;
 
@@ -139,6 +140,194 @@ fn without_gaps(text: &str) -> String {
         })
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+#[test]
+fn one_invitation_is_frozen_and_never_replayed_as_a_turn_prompt() {
+    assert_single_invitation(
+        SustainedPromptVersion::OpenTimeYoursV1,
+        "reservoir-journal-open-time-yours-v1",
+        "This time is yours.",
+    );
+    assert_single_invitation(
+        SustainedPromptVersion::OpenTimePageV1,
+        "reservoir-journal-open-time-page-v1",
+        "This page is yours, Gemma. There's no need to address anyone or offer help.",
+    );
+}
+
+fn assert_single_invitation(version: SustainedPromptVersion, id: &str, opening: &str) {
+    assert_eq!(version.as_str(), id);
+    assert_eq!(
+        serde_json::from_value::<SustainedPromptVersion>(json!(id)).unwrap(),
+        version
+    );
+    assert_eq!(
+        serde_json::to_value(version).unwrap(),
+        json!(version.as_str())
+    );
+    assert_eq!(version.open_time_invitation(), Some(opening));
+    assert_eq!(version.system_contract(), None);
+    assert!(!version.returns_earlier_entry());
+    let spec = SustainedSpecification {
+        memory_form: form(SustainedMemoryFormKind::None, 0.0, 0),
+        ..open(version, SustainedMemoryPolicy::StateResidual)
+    };
+    let mut s = SustainedSession::new(spec).unwrap();
+    let base = checkpoint(&s);
+    let mut store = Store::default();
+    assert!(s
+        .admit_custom_prompt("early".into(), "Note".into(), false, 0)
+        .is_err());
+    for _ in 0..7 {
+        store.step(&mut s);
+    }
+    assert!(!s.waiting_for_note_boundary());
+    s.admit_custom_prompt("note".into(), "A human note.".into(), true, 12_500)
+        .unwrap();
+    assert_eq!(s.pending_system_contract(), None);
+    for _ in 0..6 {
+        store.step(&mut s);
+    }
+    assert_eq!(store.prompts, [opening, "", "A human note.", "", ""]);
+    checkpoint(&s).validate().unwrap();
+    segment(&base, &s).verify().unwrap();
+}
+
+#[test]
+fn one_invitation_rejects_additional_prompts_and_midrun_switches() {
+    for version in [
+        SustainedPromptVersion::OpenTimeYoursV1,
+        SustainedPromptVersion::OpenTimePageV1,
+    ] {
+        assert_invitation_rules(version);
+    }
+}
+
+fn assert_invitation_rules(version: SustainedPromptVersion) {
+    let mut spec = open(version, SustainedMemoryPolicy::Latest);
+    assert!(spec.validate().is_err());
+    spec.memory_form = form(SustainedMemoryFormKind::None, 0.0, 0);
+    spec.validate().unwrap();
+    for bad in [
+        SustainedSpecification {
+            open_time_readings: SustainedOpenTimeReadings::AfterNoteV1,
+            ..spec.clone()
+        },
+        SustainedSpecification {
+            output_tokens: 1025,
+            ..spec.clone()
+        },
+        SustainedSpecification {
+            check_in_schedule: Some(SustainedCheckInSchedule {
+                interval_seconds: 30,
+                end_after_seconds: 90,
+                prompt: "Scheduled".into(),
+                include_telemetry: false,
+            }),
+            ..spec.clone()
+        },
+    ] {
+        assert!(bad.validate().is_err());
+    }
+    let other = SustainedSpecification {
+        prompt_version: SustainedPromptVersion::OpenTimeEmptyV1,
+        ..spec.clone()
+    };
+    let alternate = SustainedSpecification {
+        prompt_version: if version == SustainedPromptVersion::OpenTimeYoursV1 {
+            SustainedPromptVersion::OpenTimePageV1
+        } else {
+            SustainedPromptVersion::OpenTimeYoursV1
+        },
+        ..spec.clone()
+    };
+    for (initial, changed) in [
+        (spec.clone(), other.clone()),
+        (other, spec.clone()),
+        (spec, alternate),
+    ] {
+        let mut s = SustainedSession::new(initial).unwrap();
+        assert!(s
+            .reconfigure(ConfigurationChange {
+                version: 1,
+                expected_revision: 0,
+                predecessor_sha256: s.checkpoint().sha256,
+                operation_id: "change-opening".into(),
+                specification: changed,
+                host_configuration: json!({}),
+                elapsed_millis: 0,
+            })
+            .is_err());
+    }
+}
+
+#[test]
+fn empty_opening_requires_no_prompt_memory_or_readings_from_turn_one() {
+    let version = SustainedPromptVersion::OpenTimeEmptyV1;
+    let id = "reservoir-journal-open-time-empty-v1";
+    assert_eq!(version.as_str(), id);
+    assert_eq!(serde_json::to_value(version).unwrap(), json!(id));
+    assert_eq!(
+        serde_json::from_value::<SustainedPromptVersion>(json!(id)).unwrap(),
+        version
+    );
+    assert!(version.is_open_time());
+    assert!(!version.returns_earlier_entry());
+    assert_eq!(version.system_contract(), None);
+    assert_eq!(version.open_time_invitation(), Some(""));
+    let mut spec = open(version, SustainedMemoryPolicy::Latest);
+    for invalid in [
+        SustainedMemoryForm::default(),
+        form(SustainedMemoryFormKind::Drop, 0.4, 0),
+        form(SustainedMemoryFormKind::None, 0.0, 2),
+    ] {
+        spec.memory_form = invalid;
+        assert!(spec.validate().is_err());
+    }
+    spec.memory_form = form(SustainedMemoryFormKind::None, 0.0, 0);
+    spec.validate().unwrap();
+    spec.open_time_readings = SustainedOpenTimeReadings::AfterNoteV1;
+    assert!(spec.validate().is_err());
+}
+
+#[test]
+fn empty_opening_stays_empty_across_replies_and_keeps_only_intentional_check_in_text() {
+    let spec = SustainedSpecification {
+        memory_form: form(SustainedMemoryFormKind::None, 0.0, 0),
+        check_in_schedule: Some(SustainedCheckInSchedule {
+            interval_seconds: 30,
+            end_after_seconds: 90,
+            prompt: "Scheduled note".into(),
+            include_telemetry: true,
+        }),
+        ..open(
+            SustainedPromptVersion::OpenTimeEmptyV1,
+            SustainedMemoryPolicy::StateResidual,
+        )
+    };
+    let mut s = SustainedSession::new(spec).unwrap();
+    let mut store = Store::default();
+    let base = checkpoint(&s);
+    for _ in 0..7 {
+        store.step(&mut s);
+    }
+    assert_eq!(store.prompts, ["", ""]);
+    assert_eq!(s.checkpoint().state.applied_entries.len(), 2);
+    s.admit_custom_prompt("note-1".into(), "Manual note".into(), true, 12_500)
+        .unwrap();
+    store.step(&mut s);
+    assert!(s.admit_due_check_in(30_000).unwrap());
+    for _ in 0..7 {
+        store.step(&mut s);
+    }
+    assert_eq!(
+        store.prompts,
+        ["", "", "Manual note", "Scheduled note", "", ""]
+    );
+    assert_eq!(s.pending_system_contract(), None);
+    checkpoint(&s).validate().unwrap();
+    segment(&base, &s).verify().unwrap();
 }
 
 #[test]
@@ -276,6 +465,48 @@ fn open_time_versions_identity_texts_and_gates() {
             Some(OPEN_TIME_AGENDA_CANCELLED_V1),
             true,
             AGENDA,
+        ),
+        (
+            OpenTimeSoloV1,
+            "reservoir-journal-open-time-solo-v1",
+            None,
+            false,
+            SOLO,
+        ),
+        (
+            OpenTimeSoloContractV1,
+            "reservoir-journal-open-time-solo-contract-v1",
+            Some(PLAIN_CONTRACT_V1),
+            false,
+            SOLO,
+        ),
+        (
+            OpenTimeSoloAgendaV1,
+            "reservoir-journal-open-time-solo-agenda-v1",
+            Some(OPEN_TIME_AGENDA_CANCELLED_V1),
+            false,
+            SOLO,
+        ),
+        (
+            OpenTimeSoloTwoV1,
+            "reservoir-journal-open-time-solo-two-v1",
+            None,
+            true,
+            SOLO,
+        ),
+        (
+            OpenTimeSoloContractTwoV1,
+            "reservoir-journal-open-time-solo-contract-two-v1",
+            Some(PLAIN_CONTRACT_V1),
+            true,
+            SOLO,
+        ),
+        (
+            OpenTimeSoloAgendaTwoV1,
+            "reservoir-journal-open-time-solo-agenda-two-v1",
+            Some(OPEN_TIME_AGENDA_CANCELLED_V1),
+            true,
+            SOLO,
         ),
     ];
     for (v, id, contract, two, note) in versions {

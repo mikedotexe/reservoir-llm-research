@@ -1,0 +1,27 @@
+{
+  "productName": "Reservoir Scope Studio",
+  "identifier": "research.reservoir.scope.studio",
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "reservoirscope-studio"
+        ]
+      }
+    }
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Reservoir Scope Studio",
+        "width": 1280,
+        "height": 860,
+        "minWidth": 720,
+        "minHeight": 600,
+        "backgroundColor": "#0b111b",
+        "dragDropEnabled": false
+      }
+    ]
+  }
+}

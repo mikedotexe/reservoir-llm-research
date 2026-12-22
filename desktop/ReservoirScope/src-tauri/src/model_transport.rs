@@ -5,6 +5,7 @@
 use reservoir_core::{
     session::{LanguageResponse, ProviderPromptEvaluation, ProviderPromptEvaluationIssue},
     stage::{LanguageConfiguration, LanguageKind},
+    sustained::ContinuousInvitation,
 };
 use serde::Deserialize;
 use serde_json::json;
@@ -19,8 +20,13 @@ use std::{
 };
 
 pub const MAXIMUM_BYTES: usize = 1_048_576;
+// Older Metal writers return a history of turns. Only telemetry gets this larger budget.
+const MAXIMUM_BENEATH_STATUS_BYTES: usize = 4 * 1_048_576;
 pub const INVENTORY_TIMEOUT: Duration = Duration::from_secs(5);
 pub const GENERATION_TIMEOUT: Duration = Duration::from_secs(60);
+/// The continuous Metal writer sampled a stop before any output. Only the
+/// continuous host paths can accept this as a turn without a journal.
+pub const EMPTY_STOP: &str = "scope_empty_stop";
 
 #[derive(Clone, Debug)]
 pub struct TransportError {
@@ -352,9 +358,25 @@ fn inventory_with_timeout(
         decode_inventory(&bytes, configuration.model.as_deref().unwrap())
     })
 }
+/// Sent outside the messages, never tokenized. The writer can reject a
+/// continuation if its currently loaded history belongs to a different run.
+#[derive(Clone, Debug, PartialEq)]
+pub struct InvitationTurn {
+    pub kind: ContinuousInvitation,
+    pub session: String,
+    pub human_note: bool,
+}
+
+fn mark_invitation(body: &mut serde_json::Value, kind: ContinuousInvitation) {
+    body["one_invitation"] = json!(1);
+    if kind == ContinuousInvitation::OpenPage {
+        body["open_page"] = json!(1);
+    }
+}
+
 /// Per-request sampling. Temperature zero is greedy and sends no seed, which matches
 /// every historical request body; above zero the caller supplies a reproducible seed.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Sampling {
     pub temperature: f64,
     pub seed: Option<u64>,
@@ -363,6 +385,7 @@ pub struct Sampling {
     pub system: Option<&'static str>,
     /// `think` on the request when configured; omitted for every historical body.
     pub thinking: Option<bool>,
+    pub invitation: Option<InvitationTurn>,
 }
 impl Sampling {
     pub const GREEDY: Sampling = Sampling {
@@ -370,6 +393,7 @@ impl Sampling {
         seed: None,
         system: None,
         thinking: None,
+        invitation: None,
     };
 }
 fn generation_body(
@@ -397,6 +421,13 @@ fn generation_body(
     messages.push(json!({"role":"user","content":prompt}));
     let mut body = json!({ "model":configuration.model, "stream":false,
         "messages":messages, "options":options });
+    if let Some(invitation) = sampling.invitation {
+        mark_invitation(&mut body, invitation.kind);
+        body["invitation_session"] = json!(invitation.session);
+        if invitation.human_note {
+            body["human_note"] = json!(true);
+        }
+    }
     if let Some(format) = &configuration.response_format {
         body["format"] = json!(format);
     }
@@ -521,6 +552,67 @@ pub fn generate(
 ) -> Result<LanguageResponse> {
     generate_with_timeout(configuration, prompt, cancel, GENERATION_TIMEOUT)
 }
+/// Ensure live model text passes `reservoir_core::codec::encode` (whose frozen Swift Unicode
+/// oracle omits `U+2200..U+25FF` Mathematical Operators such as `∅` `U+2205` and supplemental
+/// symbols). Common math symbols map to visually faithful qualified text (`∅` -> `Ø`, `∞` ->
+/// `infinity`, etc.); if unqualified scalars or multi-scalar clusters remain, only qualified
+/// graphemes are retained so a single math glyph or emoji can never block a multi-hour run.
+pub fn sanitize_for_retained_codec(text: String) -> String {
+    if reservoir_core::codec::encode(&text).is_ok() {
+        return text;
+    }
+    let mut mapped = String::with_capacity(text.len());
+    for ch in text.chars() {
+        match ch {
+            '∅' => mapped.push('Ø'),
+            '∞' => mapped.push_str("infinity"),
+            '≈' => mapped.push_str("~="),
+            '≠' => mapped.push_str("!="),
+            '≤' => mapped.push_str("<="),
+            '≥' => mapped.push_str(">="),
+            '±' => mapped.push_str("+/-"),
+            '×' => mapped.push('x'),
+            '÷' => mapped.push('/'),
+            '∑' => mapped.push_str("sum"),
+            '∫' => mapped.push_str("integral"),
+            '∂' => mapped.push('d'),
+            '∇' => mapped.push_str("grad"),
+            '√' => mapped.push_str("sqrt"),
+            '∈' => mapped.push_str("in"),
+            '∉' => mapped.push_str("not in"),
+            '∝' => mapped.push('~'),
+            '•' | '∙' | '⋅' => mapped.push_str("·"),
+            '─' | '━' | '—' => mapped.push_str("—"),
+            _ => {
+                let mut buf = [0u8; 4];
+                let slice = ch.encode_utf8(&mut buf);
+                if reservoir_core::codec::encode(slice).is_ok() {
+                    mapped.push(ch);
+                }
+            }
+        }
+    }
+    if reservoir_core::codec::encode(&mapped).is_ok() {
+        return if mapped.trim().is_empty() {
+            "...".to_owned()
+        } else {
+            mapped
+        };
+    }
+    // Fallback if a multi-codepoint combining cluster was still outside `CLUSTERS`
+    let ascii_safe: String = mapped
+        .chars()
+        .filter(|c| {
+            c.is_ascii() || matches!(*c, '’' | '‘' | '“' | '”' | '—' | '–' | '…' | '·' | 'Ø')
+        })
+        .collect();
+    if ascii_safe.trim().is_empty() {
+        "...".to_owned()
+    } else {
+        ascii_safe
+    }
+}
+
 /// Sustained-only explicit budgets. Finite stage/action callers keep generate().
 pub fn generate_sustained(
     configuration: &LanguageConfiguration,
@@ -536,14 +628,20 @@ pub fn generate_sustained(
         configuration.context_tokens,
     )
     .map_err(|e| error("configuration", e.to_string()))?;
-    generate_with_limits(
+    let mut resp = generate_with_limits(
         configuration,
         prompt,
         cancel,
         Duration::from_secs(request_deadline_seconds),
         output_tokens,
         sampling,
-    )
+    )?;
+    // Preserve the original body for exact validation at settlement. In
+    // particular a malformed reserved response must not become normal prose.
+    if resp.stop_reason.as_deref() != Some(EMPTY_STOP) {
+        resp.text = sanitize_for_retained_codec(resp.text);
+    }
+    Ok(resp)
 }
 fn generate_with_timeout(
     configuration: &LanguageConfiguration,
@@ -674,10 +772,15 @@ pub fn embed(
     })
 }
 
-/// Read `/beneath/status` from a loopback `ollama_beneath.py` writer if it exposes one.
-/// Enforces the strict loopback endpoint rule (`validate_endpoint`). When the endpoint is a
-/// plain Ollama server (returning 404) or temporarily unreachable, returns `Ok(None)`.
-pub fn beneath_status(endpoint: &str, cancel: &AtomicBool) -> Result<Option<serde_json::Value>> {
+#[derive(Debug)]
+pub enum BeneathStatus {
+    Offline,
+    Unsupported,
+    Ready(serde_json::Value),
+}
+
+/// An occupied port, a slow response or an invalid status must never prompt a second launch.
+pub fn beneath_status(endpoint: &str, cancel: &AtomicBool) -> Result<BeneathStatus> {
     validate_endpoint(endpoint)?;
     let trimmed = endpoint.trim_end_matches('/').to_owned();
     let timeout = Duration::from_millis(800);
@@ -699,30 +802,186 @@ pub fn beneath_status(endpoint: &str, cancel: &AtomicBool) -> Result<Option<serd
             )
             .build()
             .map_err(network)?;
-        let Ok(mut response) = client
+        let mut response = match client
             .get(format!("{trimmed}/beneath/status"))
             .header("Accept", "application/json")
             .send()
             .await
-        else {
-            return Ok(None);
+        {
+            Ok(response) => response,
+            Err(e) if e.is_connect() && !e.is_timeout() => return Ok(BeneathStatus::Offline),
+            Err(e) => return Err(network(e)),
         };
-        if response.status().as_u16() != 200 {
-            return Ok(None);
+        match response.status().as_u16() {
+            200 => {}
+            404 => return Ok(BeneathStatus::Unsupported),
+            status => {
+                return Err(error(
+                    "http-status",
+                    format!("The writer status request returned HTTP {status}."),
+                ))
+            }
         }
+        let too_large = || {
+            error(
+                "response-size",
+                "The Metal writer status exceeded four MiB.",
+            )
+        };
         if response
             .content_length()
-            .is_some_and(|n| n > MAXIMUM_BYTES as u64)
+            .is_some_and(|n| n > MAXIMUM_BENEATH_STATUS_BYTES as u64)
         {
-            return Ok(None);
+            return Err(too_large());
         }
         let mut bytes = Vec::new();
         while let Some(chunk) = response.chunk().await.map_err(network)? {
-            if chunk.len() > MAXIMUM_BYTES - bytes.len() {
-                return Ok(None);
+            if chunk.len() > MAXIMUM_BENEATH_STATUS_BYTES - bytes.len() {
+                return Err(too_large());
             }
             bytes.extend_from_slice(&chunk);
         }
-        Ok(serde_json::from_slice(&bytes).ok())
+        let invalid = || {
+            error(
+                "writer-status",
+                "The service returned an invalid Metal writer status.",
+            )
+        };
+        let status: serde_json::Value = serde_json::from_slice(&bytes).map_err(|_| invalid())?;
+        if status["engine"]
+            .as_str()
+            .is_none_or(|s| s.trim().is_empty())
+            || !status["turns"].is_u64()
+        {
+            return Err(invalid());
+        }
+        Ok(BeneathStatus::Ready(status))
     })
+}
+
+pub fn validate_continuous_writer(configuration: &LanguageConfiguration) -> Result<()> {
+    validate_configuration(configuration)?;
+    let endpoint = configuration.endpoint.as_deref().unwrap_or_default();
+    if !endpoint.trim_end_matches('/').ends_with(":11435") {
+        return Err(error(
+            "configuration",
+            "Continuous writing requires the local Metal writer on port 11435.",
+        ));
+    }
+    Ok(())
+}
+
+/// A fresh run must never continue a previous writer's KV cache. Refuse to send
+/// a reset to a legacy writer, which would interrupt a generation even if busy.
+pub fn reset_continuous_writer(
+    configuration: &LanguageConfiguration,
+    invitation: Option<ContinuousInvitation>,
+) -> Result<()> {
+    validate_continuous_writer(configuration)?;
+    checked_idle_reset(configuration, invitation)
+}
+
+fn checked_idle_reset(
+    configuration: &LanguageConfiguration,
+    invitation: Option<ContinuousInvitation>,
+) -> Result<()> {
+    let page = invitation == Some(ContinuousInvitation::OpenPage);
+    let endpoint = configuration.endpoint.as_deref().unwrap_or_default();
+    let cancel = AtomicBool::new(false);
+    let status = beneath_status(endpoint, &cancel)?;
+    let capable = matches!(status, BeneathStatus::Ready(ref s)
+        if s["model_only_start"] == true
+            && s["model_only_flow"].as_u64() == Some(1)
+            && (invitation.is_none() || s["one_invitation"].as_u64() == Some(1))
+            && (!page || s["open_page"].as_u64() == Some(1))
+            && matches!(s["engine"].as_str(), Some("chronotope3d" | "torus3d"))
+            && s["served_name"].as_str() == configuration.model.as_deref()
+            && s.get("writing_turn").is_some_and(serde_json::Value::is_null));
+    if !capable {
+        return Err(error(
+            "writer-status",
+            "The selected Metal writer must be idle and support the chosen opening. Refresh its status.",
+        ));
+    }
+
+    // The worker rechecks identity and idleness at the reset itself. An HTTP
+    // success, a queue acknowledgement, or a generic "ok" cannot certify this.
+    let mut body = json!({
+        "reset_session": true,
+        "only_if_idle": true,
+        "model_only_start": true,
+        "model_only_flow": 1,
+        "served_name": configuration.model,
+    });
+    if let Some(kind) = invitation {
+        mark_invitation(&mut body, kind);
+    }
+    let timeout = Duration::from_secs(4);
+    let bytes = bounded(
+        &cancel,
+        timeout,
+        request_path(configuration, Some(("beneath/config", body)), timeout),
+    )?;
+    #[derive(Deserialize)]
+    struct Receipt {
+        idle_reset: bool,
+        model_only_flow: u8,
+        one_invitation: Option<u8>,
+        open_page: Option<u8>,
+    }
+    if !matches!(
+        serde_json::from_slice(&bytes),
+        Ok(Receipt {
+            idle_reset: true,
+            model_only_flow: 1,
+            one_invitation: claimed,
+            open_page
+        }) if (invitation.is_none() || claimed == Some(1)) && (!page || open_page == Some(1))
+    ) {
+        return Err(error(
+            "writer-reset",
+            "The Metal writer did not confirm a fresh session. Refresh before starting again.",
+        ));
+    }
+    Ok(())
+}
+
+/// Best-effort session reset on a loopback `ollama_beneath.py` writer when a brand-new run is
+/// created in Reservoir Scope (`POST /beneath/config {"reset_session": true}`). Plain Ollama
+/// endpoints (`:11434`) return 404 and are silently ignored.
+pub fn beneath_reset(endpoint: &str) {
+    if validate_endpoint(endpoint).is_err() {
+        return;
+    }
+    let trimmed = endpoint.trim_end_matches('/').to_owned();
+    let timeout = Duration::from_millis(750);
+    let cancel = AtomicBool::new(false);
+    let _ = bounded(&cancel, timeout, async move {
+        let Ok(client) = reqwest::Client::builder()
+            .no_proxy()
+            .redirect(reqwest::redirect::Policy::none())
+            .retry(reqwest::retry::never())
+            .timeout(timeout)
+            .connect_timeout(timeout)
+            .http1_only()
+            .pool_max_idle_per_host(0)
+            .resolve_to_addrs(
+                "localhost",
+                &[
+                    SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0),
+                    SocketAddr::new(IpAddr::V6(Ipv6Addr::LOCALHOST), 0),
+                ],
+            )
+            .build()
+        else {
+            return Ok(());
+        };
+        let _ = client
+            .post(format!("{trimmed}/beneath/config"))
+            .header("Content-Type", "application/json")
+            .body(r#"{"reset_session":true}"#)
+            .send()
+            .await;
+        Ok(())
+    });
 }

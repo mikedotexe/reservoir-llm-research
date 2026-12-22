@@ -333,7 +333,11 @@ pub(super) fn render_prompt(
     check_in: Option<&SustainedCheckInContext>,
 ) -> String {
     let Some(context) = check_in else {
-        // An ordinary turn: everything about its form comes from the specification.
+        // Turn identity survives retries and a first-token stop. Journal
+        // count would repeat the invitation after a silent first turn.
+        if spec.prompt_version.uses_one_invitation() && turn > 1 {
+            return String::new();
+        }
         return prompt(
             spec.prompt_version,
             observation,
@@ -344,7 +348,9 @@ pub(super) fn render_prompt(
             spec.open_time_readings,
         );
     };
-    if !context.include_telemetry {
+    // An explicit note can interrupt a continuous run. The scheduled renderer
+    // below would otherwise add its own readout and earlier journal text.
+    if !context.include_telemetry || spec.prompt_version.uses_continuous_writer() {
         return context.prompt.clone();
     }
     if context.operator_id.is_some() && spec.prompt_version.is_open_time() {
@@ -396,7 +402,9 @@ pub(super) fn validate_context(
                 && c.scheduled_seconds == 0
                 && c.settings_revision == 0
                 && !c.final_check_in
-                && state.custom_prompt_count > 0,
+                && state.custom_prompt_count > 0
+                && (!state.specification.prompt_version.uses_one_invitation()
+                    || (state.turn_cursor > 1 && !c.include_telemetry)),
             "Invalid operator conversation context",
         );
     }
@@ -548,6 +556,21 @@ pub(super) fn validate_schedule_state(state: &SustainedContinuation) -> Result<(
 }
 
 impl SustainedSession {
+    /// Leave turn one for the invitation. A first-token stop also leaves
+    /// the just-observed frame in Ready, so advance before taking another
+    /// observation. A prepared automatic turn can reuse its own observation.
+    pub fn waiting_for_note_boundary(&self) -> bool {
+        self.specification().prompt_version.uses_one_invitation()
+            && (self.state.turn_cursor == 0
+                || self.pending_language().is_some_and(|p| p.turn_id == 1)
+                || (matches!(self.phase(), SustainedPhase::Ready)
+                    && self
+                        .state
+                        .last_observation
+                        .as_ref()
+                        .is_some_and(|o| o.step == self.step())))
+    }
+
     pub fn admit_custom_prompt(
         &mut self,
         operation_id: String,
@@ -557,6 +580,10 @@ impl SustainedSession {
     ) -> Result<()> {
         self.room()?;
         validate_settings(&prompt)?;
+        ensure(
+            !self.waiting_for_note_boundary(),
+            "A note needs a fresh observation after the initial invitation",
+        )?;
         ensure(
             !operation_id.is_empty()
                 && operation_id.len() <= 128
@@ -581,6 +608,8 @@ impl SustainedSession {
                 ))
             }
         };
+        let include_telemetry =
+            include_telemetry && !self.specification().prompt_version.uses_one_invitation();
         let context = SustainedCheckInContext {
             operator_id: Some(operation_id.clone()),
             ordinal: 0,

@@ -244,6 +244,13 @@ impl ResearchService {
     pub fn set_app(&self, app: tauri::AppHandle) {
         *self.0.app.lock().unwrap() = Some(app);
     }
+    fn notify_primary_changed(&self, run: &str) {
+        if let Ok(guard) = self.0.app.lock() {
+            if let Some(app) = guard.as_ref() {
+                let _ = tauri::Emitter::emit(app, "research-primary-changed", run);
+            }
+        }
+    }
     fn admit<T>(&self, action: impl FnOnce() -> Result<T, AppError>) -> Result<T, AppError> {
         let app = self.0.app.lock().map_err(internal)?.clone();
         if let Some(app) = app {
@@ -292,10 +299,24 @@ impl ResearchService {
             return Err(error("not-loaded", "Run is retained on disk"));
         }
         let m = self.0.store.manifest(run)?;
-        let s = SustainedState::new(self.0.store.root.clone());
-        s.set_scheduler(self.0.scheduler.clone());
-        s.resume("api-restore".into(), run, &m.generation, &m.revision)?;
+        let (s, bound_primary) = if self
+            .0
+            .primary
+            .resume("api-restore".into(), run, &m.generation, &m.revision)
+            .is_ok()
+        {
+            (self.0.primary.clone(), true)
+        } else {
+            let s = SustainedState::new(self.0.store.root.clone());
+            s.set_scheduler(self.0.scheduler.clone());
+            s.resume("api-restore".into(), run, &m.generation, &m.revision)?;
+            (s, false)
+        };
         owners.insert(run.into(), s.clone());
+        drop(owners);
+        if bound_primary {
+            self.notify_primary_changed(run);
+        }
         Ok(s)
     }
     pub fn list_runs(&self) -> Result<Value, AppError> {
@@ -720,15 +741,29 @@ impl ResearchService {
         config: SustainedConfig,
         metadata: Value,
     ) -> Result<Value, AppError> {
-        let s = SustainedState::new(self.0.store.root.clone());
-        s.set_scheduler(self.0.scheduler.clone());
-        s.create_named("api-create".into(), config, Some(run.into()))?;
-        self.0
-            .owners
-            .lock()
-            .map_err(internal)?
-            .insert(run.into(), s);
+        // Bind single active CLI/API runs directly onto `primary` whenever `primary` is idle/stopped
+        // so the V1 3-column `Reservoir` UI streams the run live in real time.
+        let (s, bound_primary) = if self
+            .0
+            .primary
+            .create_named("api-create".into(), config.clone(), Some(run.into()))
+            .is_ok()
+        {
+            (self.0.primary.clone(), true)
+        } else {
+            let s = SustainedState::new(self.0.store.root.clone());
+            s.set_scheduler(self.0.scheduler.clone());
+            s.create_named("api-create".into(), config, Some(run.into()))?;
+            (s, false)
+        };
+        let mut owners = self.0.owners.lock().map_err(internal)?;
+        owners.retain(|id, owner| owner.stored_manifest().is_ok_and(|m| m.session_id == *id));
+        owners.insert(run.into(), s);
+        drop(owners);
         self.save_document("runs", run, &metadata)?;
+        if bound_primary {
+            self.notify_primary_changed(run);
+        }
         self.run(run)
     }
     fn mutate(&self, op: &Operation) -> Result<Value, AppError> {
@@ -737,10 +772,13 @@ impl ResearchService {
         match (op.method.as_str(), path.as_slice()) {
             ("POST", ["v1", "operations", target, "cancel"]) => self.cancel_operation(target),
             ("POST", ["v1", "runs"]) => {
+                static API_RUN_SEQ: AtomicU64 = AtomicU64::new(1);
                 let mut cfg = value(SustainedConfig::default())?;
                 merge(&mut cfg, b.get("config").unwrap_or(b));
+                let seq = API_RUN_SEQ.fetch_add(1, Ordering::SeqCst);
+                let named_id = format!("sustained-{}-{}", crate::session_store::now_ms(), seq);
                 self.create_run(
-                    &format!("run-{}", op.id.trim_start_matches("op-")),
+                    &named_id,
                     configuration(&cfg)?,
                     b.get("metadata").cloned().unwrap_or(json!({})),
                 )
@@ -803,6 +841,12 @@ impl ResearchService {
                         .map_err(|e| error("configuration", e.to_string()))?;
                 crate::model_transport::validate_configuration(&config)
                     .map_err(|e| error(e.category, e.message))?;
+                #[cfg(not(test))]
+                crate::sustained_commands::ensure_beneath_writer_for_language(
+                    &config,
+                    &AtomicBool::new(false),
+                )
+                .map_err(|e| error(&e.category, e.message))?;
                 let found = crate::model_transport::inventory(&config, &AtomicBool::new(false))
                     .map_err(|e| error(e.category, e.message))?;
                 Ok(json!({"status":"found","model":found.name,"digest":found.digest}))
@@ -864,7 +908,7 @@ impl ResearchService {
                 return Err(error("stale", "Run generation changed"));
             }
         }
-        match action {
+        let out = match action {
             "start" | "resume" => {
                 if self.0.pending.lock().map_err(internal)?.contains_key(run) {
                     return Err(error("conflict", "A configuration transition is pending"));
@@ -885,7 +929,16 @@ impl ResearchService {
                 s.request_boundary_pause();
                 drop(gate);
                 if !s.get("pause".into(), None)?.summary.unwrap().can_pause {
-                    return value(s.pause(op.id.clone(), run, &m.generation)?);
+                    let paused = value(s.pause(op.id.clone(), run, &m.generation)?)?;
+                    if self
+                        .0
+                        .primary
+                        .stored_manifest()
+                        .is_ok_and(|pm| pm.session_id == run)
+                    {
+                        self.notify_primary_changed(run);
+                    }
+                    return Ok(paused);
                 }
                 self.wait_boundary(&s, op)?;
                 self.run(run)
@@ -917,7 +970,16 @@ impl ResearchService {
                 op.request["attemptId"].as_u64(),
             )?),
             _ => Err(error("not-found", "Unknown run action")),
+        }?;
+        if self
+            .0
+            .primary
+            .stored_manifest()
+            .is_ok_and(|pm| pm.session_id == run)
+        {
+            self.notify_primary_changed(run);
         }
+        Ok(out)
     }
     fn wait_boundary(&self, s: &SustainedState, op: &Operation) -> Result<(), AppError> {
         loop {
