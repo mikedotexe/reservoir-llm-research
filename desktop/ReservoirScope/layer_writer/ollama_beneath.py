@@ -58,7 +58,7 @@ for _p in (str(HERE), str(ROOT / "research" / "arms"), str(ROOT / "lock_solve"),
         sys.path.insert(0, _p)
 
 import beneath_reference as B  # noqa: E402
-from learned_memory import History, Readout  # noqa: E402
+from learned_memory import History, Readout, SourceLedger  # noqa: E402
 from memory_flow import (  # noqa: E402
     DrawEvidence, witnessed_sample, SubjectWindow, TokenWindow, contextual_read, memory_snapshot, output_counts, redistribute_content,
 )
@@ -1802,6 +1802,14 @@ class Writer:
                 page_count, examples = history.examples(retained_tokens=retained)
                 learned_head = Readout.fit(mx, examples, self.lmhead_rt.content_mask_np)
                 memory_flow.update(learned_pages=page_count, learned_examples=len(examples))
+                # Observation only. No labels or earlier text reach the model.
+                sources = s.get("learned_sources")
+                if sources is None:
+                    sources = SourceLedger().stage("opening", body["learned_attempt"], window.header,
+                                                   tok.encode(user, add_special_tokens=False))
+                elif custom_note_injected is not None:
+                    sources = sources.stage("note", body["learned_attempt"], frame,
+                                            tok.encode(custom_note_injected, add_special_tokens=False))
             rebuild = s.pop("rebuild_window", False)
             _prefill_window(prefix, rebuild or trimmed or rolled or "mlx_cache" not in s)
             memory_flow.update(context_limit=limit, prefix_tokens=len(prefix), rolls=window.rolls)
@@ -2304,6 +2312,7 @@ class Writer:
                             if learn:
                                 s["learned_committing"] = True
                                 s["learned_history"] = history.close_partial()
+                                s["learned_sources"] = sources
                             s["token_window"] = window
                             s["window_rolls"] = window.rolls
                             s["kv_pos"] = kv_pos
@@ -2675,6 +2684,9 @@ class Writer:
                     s["learned_committing"] = True
                     s["learned_history"] = history.accept(
                         learned_rows, ended=ended_by_eos, token_count=len(b_tokens))
+                    source_receipt = sources.written(body["learned_attempt"], b_tokens,
+                                                     self.lmhead_rt.content_mask_np)
+                    s["learned_sources"] = sources
                 s["token_window"] = window
                 s["window_rolls"] = window.rolls
                 s["kv_pos"] = kv_pos
@@ -2940,6 +2952,7 @@ class Writer:
                     "lmhead_pivots": lm_pivots if use_lmhead else [],
                     **({"changed_draws": draw_evidence.examples} if memory_flow.get("draw_checks") else {}),
                     **({"learned_changed_draws": learned_evidence.examples} if memory_flow.get("learned_draw_checks") else {}),
+                    **({"learned_sources": source_receipt} if learn else {}),
                     "lmhead_bragg_hits": lm_bragg_hits if use_lmhead else [],
                 },
             }

@@ -146,6 +146,7 @@ class BriefTurnTests(unittest.TestCase):
             self.assertEqual(first["message"]["content"], "Line.")
             if learned:
                 self.assertEqual(w.chat(request), first)
+                self.assertEqual(w.session["learned_sources"].first[2], ("writer", 1, 0))
                 request["learned_attempt"] = 2
             if opened:
                 request["messages"][0]["content"] = ""
@@ -164,6 +165,10 @@ class BriefTurnTests(unittest.TestCase):
                 self.assertEqual(saved["changed_draws"][0]["sampled_id"],2)
                 self.assertNotIn("changed_draws", m)
                 if learned:
+                    self.assertEqual(saved["learned_sources"], {
+                        "attempt": 2, "locations": [[0, "writer", 1, 0]]
+                    })
+                    self.assertNotIn("learned_sources", m)
                     self.assertEqual((m["learned_examples"], m["learned_pages"]), (0, 0))
                     self.assertNotIn("learned_draw_checks", m)
                     for n in (1, 2):
@@ -192,6 +197,7 @@ class BriefTurnTests(unittest.TestCase):
                     with self.assertRaisesRegex(RuntimeError, "Reset the writer"):
                         w.chat(request)
                 else:
+                    self.assertNotIn("learned_sources", saved)
                     self.assertNotIn("learned_memory", m)
                     with self.assertRaisesRegex(ValueError, "memory mode"):
                         w.chat(dict(request, learned_memory=1, learned_attempt=3))
