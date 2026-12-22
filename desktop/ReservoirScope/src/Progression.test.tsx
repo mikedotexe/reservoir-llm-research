@@ -5,7 +5,7 @@ import { MyReservoirJournalDetail } from './MyReservoirJournals';
 import Progression, { ProgressionTable, reservoirBrief, reservoirText, returnedBrief, returnedText } from './Progression';
 import { ProgressionLoader, progressionReturn, progressionRow, type ProgressionRow } from './progressionLoader';
 import { DEFAULT_OPEN_TIME, openTimeConfig } from './openTime';
-import { EMPTY_OPENING, ONE_INVITATION, type SustainedJournal, type SustainedJournalPage, type SustainedJournalResult, type SustainedSummary } from './myReservoirTypes';
+import { EMPTY_OPENING, ONE_INVITATION, LEARNED_MEMORY, type SustainedJournal, type SustainedJournalPage, type SustainedJournalResult, type SustainedSummary } from './myReservoirTypes';
 
 const config = openTimeConfig({ ...DEFAULT_OPEN_TIME, model: 'gemma4:12b', lossAfterTurn: 3, entries: 6 });
 const sha = 'a'.repeat(64);
@@ -91,6 +91,19 @@ describe('selected text and saved request evidence', () => {
     expect(render(true)).toContain('Empty user field');
     expect(render(false)).toContain('No new message');
     expect(render(false)).not.toMatch(/No prior text|tokens in context|memory writes/);
+  });
+
+  it('lets a reader inspect learned memory on an older entry only with its matched receipt', () => {
+    const entry: SustainedJournal = { ...journal(3), promptVersion: LEARNED_MEMORY, prompt: '' };
+    const receipt = { turn: 3, engine: 'chronotope3d' as const, intervention: 'output' as const,
+      strength: 0.18, applied: true, memory: { learned_memory: 1, learned_pages: 1, read_steps: 39, learned_draw_checks: 39, learned_draw_changes: 2 } };
+    const render = (turn: number) => renderToStaticMarkup(<EntriesStreamPane
+      summary={{ ...summary, config: { ...config, promptVersion: LEARNED_MEMORY } }} rows={[progressionRow(entry)]}
+      journals={{ e3: entry }} beneathByTurn={{ [turn]: receipt }}
+      followingLive={false} onFollowLive={() => {}} onPauseFollow={() => {}}/>);
+    expect(render(3)).toContain('No new message · 1 older page available');
+    expect(render(3)).toContain('Samples changed by the learned layer</dt><dd>2 of 39');
+    expect(render(2)).not.toMatch(/older page available|Samples changed by the learned layer/);
   });
 
   it('keeps selection distinct from prompt memory for a continuous writer with no returns', () => {

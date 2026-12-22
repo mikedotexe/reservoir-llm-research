@@ -154,6 +154,11 @@ fn one_invitation_is_frozen_and_never_replayed_as_a_turn_prompt() {
         "reservoir-journal-open-time-page-v1",
         "This page is yours, Gemma. There's no need to address anyone or offer help.",
     );
+    assert_single_invitation(
+        SustainedPromptVersion::OpenTimeLearnedV1,
+        "reservoir-journal-open-time-learned-v1",
+        "This page is yours, Gemma. There's no need to address anyone or offer help.",
+    );
 }
 
 fn assert_single_invitation(version: SustainedPromptVersion, id: &str, opening: &str) {
@@ -199,6 +204,7 @@ fn one_invitation_rejects_additional_prompts_and_midrun_switches() {
     for version in [
         SustainedPromptVersion::OpenTimeYoursV1,
         SustainedPromptVersion::OpenTimePageV1,
+        SustainedPromptVersion::OpenTimeLearnedV1,
     ] {
         assert_invitation_rules(version);
     }
@@ -230,35 +236,33 @@ fn assert_invitation_rules(version: SustainedPromptVersion) {
     ] {
         assert!(bad.validate().is_err());
     }
-    let other = SustainedSpecification {
-        prompt_version: SustainedPromptVersion::OpenTimeEmptyV1,
-        ..spec.clone()
-    };
-    let alternate = SustainedSpecification {
-        prompt_version: if version == SustainedPromptVersion::OpenTimeYoursV1 {
-            SustainedPromptVersion::OpenTimePageV1
-        } else {
-            SustainedPromptVersion::OpenTimeYoursV1
-        },
-        ..spec.clone()
-    };
-    for (initial, changed) in [
-        (spec.clone(), other.clone()),
-        (other, spec.clone()),
-        (spec, alternate),
+    for changed_version in [
+        SustainedPromptVersion::OpenTimeEmptyV1,
+        SustainedPromptVersion::OpenTimeYoursV1,
+        SustainedPromptVersion::OpenTimePageV1,
+        SustainedPromptVersion::OpenTimeLearnedV1,
     ] {
-        let mut s = SustainedSession::new(initial).unwrap();
-        assert!(s
-            .reconfigure(ConfigurationChange {
-                version: 1,
-                expected_revision: 0,
-                predecessor_sha256: s.checkpoint().sha256,
-                operation_id: "change-opening".into(),
-                specification: changed,
-                host_configuration: json!({}),
-                elapsed_millis: 0,
-            })
-            .is_err());
+        if changed_version == version {
+            continue;
+        }
+        let changed = SustainedSpecification {
+            prompt_version: changed_version,
+            ..spec.clone()
+        };
+        for (initial, changed) in [(spec.clone(), changed.clone()), (changed, spec.clone())] {
+            let mut s = SustainedSession::new(initial).unwrap();
+            assert!(s
+                .reconfigure(ConfigurationChange {
+                    version: 1,
+                    expected_revision: 0,
+                    predecessor_sha256: s.checkpoint().sha256,
+                    operation_id: "change-opening".into(),
+                    specification: changed,
+                    host_configuration: json!({}),
+                    elapsed_millis: 0,
+                })
+                .is_err());
+        }
     }
 }
 

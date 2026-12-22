@@ -2,7 +2,7 @@ import { Children, isValidElement, type ReactElement, type ReactNode } from 'rea
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import MyReservoirConfig, { withInvitation } from './MyReservoirConfig';
-import { DEFAULT_SUSTAINED_CONFIG, EMPTY_OPENING, ONE_INVITATION, OPEN_PAGE, isContinuousPrompt, validWritingLimits, FRAME_ARM_PROMPT_VERSIONS, OPEN_TIME_PROMPT_VERSIONS, type SustainedConfig } from './myReservoirTypes';
+import { DEFAULT_SUSTAINED_CONFIG, EMPTY_OPENING, ONE_INVITATION, OPEN_PAGE, LEARNED_MEMORY, isContinuousPrompt, validWritingLimits, FRAME_ARM_PROMPT_VERSIONS, OPEN_TIME_PROMPT_VERSIONS, type SustainedConfig } from './myReservoirTypes';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(), isTauri: () => true }));
 
@@ -30,6 +30,7 @@ describe('writing invitation choice', () => {
     expect(options).not.toContain(EMPTY_OPENING);
     expect(options).not.toContain(ONE_INVITATION);
     expect(options).not.toContain(OPEN_PAGE);
+    expect(options).not.toContain(LEARNED_MEMORY);
     for (const version of available) expect(options).toMatch(new RegExp(`<option value="${version}">Open time · `));
     expect(options.match(/<option /g)).toHaveLength(2 + available.length);
     expect(options.match(/selected=""/g)).toHaveLength(1);
@@ -39,6 +40,7 @@ describe('writing invitation choice', () => {
 
   it.each([
     { version: ONE_INVITATION, opening: 'This time is yours.' },
+    { version: LEARNED_MEMORY, opening: "This page is yours, Gemma. There's no need to address anyone or offer help." },
     { version: OPEN_PAGE, opening: "This page is yours, Gemma. There's no need to address anyone or offer help." },
   ] as const)('clears extra messages and caps the advanced form when switching to $version', ({ version, opening }) => {
     const config: SustainedConfig = {

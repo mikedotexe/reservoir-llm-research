@@ -1926,6 +1926,7 @@ impl SustainedState {
                     .map(|kind| crate::model_transport::InvitationTurn {
                         kind,
                         session: a.manifest.session_id.clone(),
+                        attempt_id: p.attempt_id,
                         human_note: p.check_in.is_some(),
                     }),
             };

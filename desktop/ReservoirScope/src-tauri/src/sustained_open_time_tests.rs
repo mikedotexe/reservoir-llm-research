@@ -202,6 +202,10 @@ fn one_invitation_checks_the_writer_and_queues_an_early_note_after_silence() {
         SustainedPromptVersion::OpenTimePageV1,
         ContinuousInvitation::OpenPage,
     );
+    check_early_note(
+        SustainedPromptVersion::OpenTimeLearnedV1,
+        ContinuousInvitation::Learned,
+    );
 }
 
 fn check_early_note(version: SustainedPromptVersion, expected: ContinuousInvitation) {
@@ -288,6 +292,7 @@ fn one_invitation_resumes_after_a_silent_opening_without_starting_over() {
     for version in [
         SustainedPromptVersion::OpenTimeYoursV1,
         SustainedPromptVersion::OpenTimePageV1,
+        SustainedPromptVersion::OpenTimeLearnedV1,
     ] {
         check_resume_after_silence(version);
     }
@@ -327,6 +332,7 @@ fn one_invitation_rejects_an_unverified_limit_or_a_truncated_generation() {
     for version in [
         SustainedPromptVersion::OpenTimeYoursV1,
         SustainedPromptVersion::OpenTimePageV1,
+        SustainedPromptVersion::OpenTimeLearnedV1,
     ] {
         check_rejected_limit(version);
     }

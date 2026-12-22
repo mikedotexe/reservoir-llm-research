@@ -1,4 +1,4 @@
-import type { BeneathMemorySummary } from './myReservoirTypes';
+import { ONE_INVITATION_LIMIT, type BeneathMemorySummary } from './myReservoirTypes';
 
 const count = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
 const boundaries: Record<string, string> = {
@@ -21,7 +21,9 @@ export default function WriterMemory({ memory: m }: { memory?: BeneathMemorySumm
   function add(label: string, value: string | null) {
     if (value) items.push([label, value]);
   }
-  if (m.open_page === 1) add('Opening', 'Open page');
+  const learned = m.learned_memory === 1;
+  if (learned) add('Opening', 'Open page · Learned memory');
+  else if (m.open_page === 1) add('Opening', 'Open page');
   else if (m.one_invitation === 1) add('Opening', 'One invitation');
   else if (m.model_only_start === true) add('Opening', 'Model header only');
   if (typeof m.gestures_enabled === 'boolean') add('Inline commands', m.gestures_enabled ? 'Enabled' : 'Off');
@@ -29,8 +31,29 @@ export default function WriterMemory({ memory: m }: { memory?: BeneathMemorySumm
   if (count(m.gap_ticks)) add('Room ticks between segments', String(m.gap_ticks));
   if (count(m.prefix_tokens) && count(m.context_limit)) add('Context at opening', m.prefix_tokens + ' / ' + m.context_limit + ' tokens');
   if (count(m.rolls)) add('Context rebuilds so far', String(m.rolls));
+  // The learned-layer replay can also check positions where its contribution is zero.
+  const layerCompared = learned && count(m.learned_draw_checks) && m.learned_draw_checks > 0 && m.learned_draw_checks === m.read_steps
+    && count(m.learned_draw_changes) && m.learned_draw_changes <= m.learned_draw_checks
+    && (m.learned_steps === undefined || (count(m.learned_steps) && m.learned_draw_changes <= m.learned_steps));
+  if (learned) {
+    if (count(m.learned_pages)) add('Older pages available', String(m.learned_pages));
+    if (count(m.learned_examples)) add('Eligible examples', String(m.learned_examples));
+    if (count(m.learned_steps)) add('Steps with a learned shift', String(m.learned_steps));
+    if (layerCompared) {
+      add('Samples changed by the learned layer', m.learned_draw_changes + ' of ' + m.learned_draw_checks);
+      const positions = m.learned_changed_positions;
+      if (Array.isArray(positions) && count(m.learned_draw_changes) && m.learned_draw_changes > 0
+        && positions.length === Math.min(8, m.learned_draw_changes)
+        && positions.every((n, i) => count(n) && n <= ONE_INVITATION_LIMIT && n <= m.learned_draw_checks! && n > (positions[i - 1] ?? 0))) {
+        add(m.learned_draw_changes > 8 ? 'Changed token positions (first 8)' : 'Changed token positions', positions.join(', '));
+      }
+    }
+  }
   if (count(m.read_steps)) add('Steps with a memory read', String(m.read_steps));
   if (count(m.leader_changes)) add('Top token changes', String(m.leader_changes));
+  const matched = count(m.draw_checks) && m.draw_checks > 0 && m.draw_checks === m.read_steps
+    && count(m.draw_changes) && m.draw_changes <= m.draw_checks;
+  if (matched) add('Samples changed by the read', m.draw_changes + ' of ' + m.draw_checks);
   if (count(m.peak_shift_ppm) && m.peak_shift_ppm <= 1_000_000) {
     add('Largest probability shift', (m.peak_shift_ppm / 10_000).toLocaleString('en-US', { maximumFractionDigits: 4 }) + '%');
   }
@@ -61,7 +84,10 @@ export default function WriterMemory({ memory: m }: { memory?: BeneathMemorySumm
   return <details className="writer-memory">
     <summary>Memory and turn boundaries</summary>
     <dl>{items.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    {learned && count(m.learned_pages) && <p>Counts are taken before this segment. The last complete reply stays in context while it fits. Earlier writing can influence word choices once there are at least two eligible examples.</p>}
+    {layerCompared && <p>The learned layer comparison keeps the same context, random draw and reservoir read. Only the learned contribution is removed. A changed choice can include a stop.</p>}
     {count(m.peak_shift_ppm) && <p>The shift is the share of probability moved between tokens by a single memory read. It compares the same context with and without that read. A different top token can still lead to the same sample.</p>}
+    {matched && <p>Each comparison uses the same words and random draw, with and without the current memory read. It measures one choice at a time, including a possible stop.</p>}
     {count(m.transition_writes) && <p>Each write links the state before a sampled content token to that token. The writer can read those associations in later segments. Counts alone cannot establish recall.</p>}
     {m.enabled === true && !count(m.transition_writes) && <p>Writes count token transitions before and after generation. Spatial episodes are stored separately. Missing readings are omitted.</p>}
     {count(m.attempts) && !count(m.transition_writes) && <p>Step counts refer to the returned attempt. Write totals can include earlier attempts.</p>}

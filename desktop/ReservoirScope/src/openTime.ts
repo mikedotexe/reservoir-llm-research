@@ -1,4 +1,4 @@
-import { EMPTY_OPENING, ONE_INVITATION, OPEN_PAGE, ONE_INVITATION_LIMIT, isContinuousPrompt, isMetalEndpoint, DEFAULT_SUSTAINED_CONFIG, DEFAULT_WRITING_TEMPERATURE, effectiveMemoryForm, effectiveMemoryPolicy, effectiveMemoryRecentExclusion, effectivePromptVersion, effectiveTemperature, isOpenTimePrompt, returnsTwoEntries, sendsOpenTimeReadings, type SustainedConfig, type SustainedMemoryForm, type SustainedPromptVersion } from './myReservoirTypes';
+import { EMPTY_OPENING, ONE_INVITATION, OPEN_PAGE, LEARNED_MEMORY, ONE_INVITATION_LIMIT, isContinuousPrompt, isMetalEndpoint, DEFAULT_SUSTAINED_CONFIG, DEFAULT_WRITING_TEMPERATURE, effectiveMemoryForm, effectiveMemoryPolicy, effectiveMemoryRecentExclusion, effectivePromptVersion, effectiveTemperature, isOpenTimePrompt, returnsTwoEntries, sendsOpenTimeReadings, type SustainedConfig, type SustainedMemoryForm, type SustainedPromptVersion } from './myReservoirTypes';
 import { isLikelyEmbeddingModel } from './openTimeModels';
 
 /**
@@ -32,6 +32,7 @@ export type OpenTimeSystemPrompt = 'contract' | 'none' | 'agenda';
 export const OPENING_NOTES = {
   yours: { id: 'yours', label: 'One invitation', text: OPEN_TIME_YOURS, version: ONE_INVITATION },
   page: { id: 'page', label: 'Open page', text: OPEN_TIME_PAGE, version: OPEN_PAGE },
+  learned: { id: 'learned', label: 'Learned memory', text: OPEN_TIME_PAGE, version: LEARNED_MEMORY },
 } as const;
 type ContinuousNote = 'empty' | keyof typeof OPENING_NOTES;
 export const isOpeningOnlyNote = (id?: string): id is keyof typeof OPENING_NOTES => id !== undefined && Object.hasOwn(OPENING_NOTES, id);
@@ -119,7 +120,7 @@ export function openTimePromptsOfConfig(config: SustainedConfig): { systemId: Op
   return { systemId: sysId, systemLabel: sys.label, systemText: sys.text, noteId, noteLabel: note.label, noteText: note.text };
 }
 
-export type OpenTimePresetId = 'coupled-reservoir' | 'open-room' | 'stepping-away' | 'torus-long-run' | 'one-invitation' | 'open-page';
+export type OpenTimePresetId = 'coupled-reservoir' | 'open-room' | 'stepping-away' | 'torus-long-run' | 'one-invitation' | 'open-page' | 'learned-memory';
 export interface OpenTimePreset {
   id: OpenTimePresetId;
   label: string;
@@ -138,6 +139,7 @@ export interface OpenTimePreset {
  * 4. Continuous on Metal starts with the model header alone.
  * 5. One invitation on Metal starts with one user sentence.
  * 6. Open page addresses Gemma once and leaves the audience open.
+ * 7. Learned memory keeps that opening and learns from older writing during the run.
  */
 export const OPEN_TIME_PRESETS: OpenTimePreset[] = [
   {
@@ -165,6 +167,15 @@ export const OPEN_TIME_PRESETS: OpenTimePreset[] = [
     lines: ['One opening note.', 'No system message or automatic follow-up.', '8 scheduled turns.'],
     preferredEndpoint: 'http://127.0.0.1:11435',
     choices: { invitation: 'page', returns: 'none', loss: 'whole', markGaps: false, lossAfterTurn: 10, readings: false, entries: 8 },
+  },
+  {
+    id: 'learned-memory',
+    label: 'Learned memory',
+    tag: 'Experimental',
+    summary: 'The same invitation as Open page. A temporary layer learns from older writing as the run unfolds.',
+    lines: ['One opening note.', 'Older pages can affect token choices.', '12 scheduled turns.'],
+    preferredEndpoint: 'http://127.0.0.1:11435',
+    choices: { invitation: 'learned', returns: 'none', loss: 'whole', markGaps: false, lossAfterTurn: 10, readings: false, entries: 12 },
   },
   {
     id: 'open-room',
@@ -401,7 +412,8 @@ export function openTimeSummary(config: SustainedConfig): { invitation: string; 
   if (!isOpenTimePrompt(version)) return null;
   const id = openTimeInvitationOfVersion(version);
   const policy = effectiveMemoryPolicy(config), form = effectiveMemoryForm(config);
-  const returns = isOpeningOnlyNote(id) ? 'verbatim context while it fits' : form.kind === 'none' ? 'nothing on the page (sub-verbal only)'
+  const returns = id === 'learned' ? 'last complete reply and learned associations from older pages'
+    : isOpeningOnlyNote(id) ? 'verbatim context while it fits' : form.kind === 'none' ? 'nothing on the page (sub-verbal only)'
     : returnsTwoEntries(version) ? 'the recalled older entry, then the last entry'
     : policy === 'latest' ? 'the last entry' : policy === 'state-residual' ? 'an older entry the reservoir recalls' : `one entry (${policy})`;
   const loss = form.kind === 'whole' ? 'whole'

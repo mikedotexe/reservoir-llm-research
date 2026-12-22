@@ -90,6 +90,16 @@ class BriefTurnTests(unittest.TestCase):
         self.run_loop("Line.", commands=False, prompt="open", sequence=sequence)
 
     def test_accepted_transition_can_change_a_later_close_choice(self):
+        self.check_transition(False)
+
+    def test_open_page_records_verified_alternatives_including_stop(self):
+        self.check_transition(True)
+
+    def test_learned_memory_follows_the_accepted_pages_and_requires_a_reset(self):
+        self.check_transition(True, learned=True)
+
+    def check_transition(self, opened, learned=False):
+        import json
         from types import SimpleNamespace
         import numpy as np
         def sequence(w, bridge, fed, sampler):
@@ -98,6 +108,7 @@ class BriefTurnTests(unittest.TestCase):
             w.use_lmhead_crystal = True
             mx = w.env.mx
             mx.linalg, mx.maximum, mx.abs = np.linalg, np.maximum, np.abs
+            mx.clip, mx.any = np.clip, np.any
             mask = np.array([False, False, True, True, False])
             events = []
             def write(key, value, gain):
@@ -124,13 +135,81 @@ class BriefTurnTests(unittest.TestCase):
                 return logits
             w.env.model = close_choices
             request = {"messages": [{"role": "user", "content": ""}], "options": {"temperature": 1.}}
-            self.assertEqual(w.chat(request)["message"]["content"], "Line.")
+            if opened:
+                from unittest.mock import Mock
+                w.NM.render = Mock(return_value=[1])
+                request = dict(self.invitation_request(writer.OPEN_PAGE), open_page=1)
+                request["options"]["temperature"] = 0.
+                if learned:
+                    request.update(learned_memory=1, learned_attempt=1)
+            first = w.chat(request)
+            self.assertEqual(first["message"]["content"], "Line.")
+            if learned:
+                self.assertEqual(w.chat(request), first)
+                request["learned_attempt"] = 2
+            if opened:
+                request["messages"][0]["content"] = ""
             self.assertEqual(events, ["write"])
             self.assertEqual(w.chat(request)["message"]["content"], "Line.")
             self.assertEqual(events, ["write", "read", "read", "write"])
             m = w.session["per_turn"][-1]["memory"]
             self.assertEqual((m["transition_writes"], m["after"], m["leader_changes"]), (1, 2, 1))
             self.assertGreater(m["peak_shift_ppm"], 0)
+            if opened:
+                self.assertEqual((m["draw_checks"],m["draw_changes"]),(2,1))
+                rec = json.loads(w.session["file"].read_text().splitlines()[-1])
+                saved = rec["underneath"]["after_response"]
+                self.assertEqual(saved["lmhead_pivots"][0]["muted_id"],3)
+                self.assertFalse(saved["lmhead_pivots"][0]["before_tied"])
+                self.assertEqual(saved["changed_draws"][0]["sampled_id"],2)
+                self.assertNotIn("changed_draws", m)
+                if learned:
+                    self.assertEqual((m["learned_examples"], m["learned_pages"]), (0, 0))
+                    self.assertNotIn("learned_draw_checks", m)
+                    for n in (1, 2):
+                        request["learned_attempt"] += 1
+                        reply = w.chat(request)
+                        self.assertEqual(reply["learned_memory"], 1)
+                        self.assertEqual(reply["prompt_eval_count"], 3)
+                        m = w.session["per_turn"][-1]["memory"]
+                        self.assertEqual((m["learned_examples"], m["learned_pages"]), (n, n))
+                    self.assertEqual(m["learned_draw_checks"], 2)
+                    self.assertEqual(m["learned_draw_changes"], 0)
+                    self.assertEqual(m["learned_steps"], 0)  # Identical pre-token states.
+                    self.assertEqual(w.chat(request), reply)
+                    self.assertEqual(len(w.session["per_turn"]), 4)
+                    with self.assertRaisesRegex(ValueError, "conflicting"):
+                        w.chat(dict(request, human_note=True))
+                    with self.assertRaisesRegex(ValueError, "Stale"):
+                        w.chat(dict(request, learned_attempt=1))
+                    del request["learned_memory"]
+                    with self.assertRaisesRegex(ValueError, "memory mode"):
+                        w.chat(request)
+                    request.update(learned_attempt=5, learned_memory=1)
+                    w.session["file"] = w.session["file"].parent
+                    with self.assertRaises(IsADirectoryError):
+                        w.chat(request)
+                    with self.assertRaisesRegex(RuntimeError, "Reset the writer"):
+                        w.chat(request)
+                else:
+                    self.assertNotIn("learned_memory", m)
+                    with self.assertRaisesRegex(ValueError, "memory mode"):
+                        w.chat(dict(request, learned_memory=1, learned_attempt=3))
+            else:
+                self.assertNotIn("draw_checks", m)
+        self.run_loop("Line.", commands=False, prompt="", sequence=sequence)
+
+    def test_learned_memory_cannot_silently_degrade(self):
+        for value in (None, True, 0, 1., "1", 2):
+            self.assertFalse(writer._valid_opening_versions(
+                dict(one_invitation=1, open_page=1, learned_memory=value)))
+        self.assertFalse(writer._valid_opening_versions(dict(one_invitation=1, learned_memory=1)))
+
+        def sequence(w, bridge, fed, sampler):
+            with self.assertRaisesRegex(ValueError, "output crystal"):
+                w.chat(dict(self.invitation_request(writer.OPEN_PAGE), open_page=1,
+                            learned_memory=1, learned_attempt=1))
+            self.assertEqual(fed, [])
         self.run_loop("Line.", commands=False, prompt="", sequence=sequence)
 
     def test_pending_token_and_real_note_after_eos(self):

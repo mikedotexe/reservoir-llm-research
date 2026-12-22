@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import OpenTimeSetup from './OpenTimeSetup';
-import { DEFAULT_OPEN_TIME } from './openTime';
+import { DEFAULT_OPEN_TIME, openTimeChoicesOf, openTimeConfig } from './openTime';
 import { checkMetalAtStart, METAL_ENDPOINT, metalWriterBlock, forServer, startingPoint, writerResetWarning } from './studioSetup';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(), isTauri: () => true }));
@@ -77,6 +77,41 @@ describe('Metal setup in the desktop app', () => {
     const compatible = { ...legacy, open_page: 1 };
     expect((await checkMetalAtStart(next, async () => compatible)).ready).toBe(true);
     for (const changed of [{ open_page: undefined }, { open_page: 2 }, { one_invitation: 0 }, { model_only_flow: 0 }, { writing_turn: 1 }]) {
+      expect((await checkMetalAtStart(next, async () => ({ ...compatible, ...changed }))).ready).toBe(false);
+    }
+  });
+
+  it('keeps the Learned memory preset separate on repeat and checks the complete writer capability', async () => {
+    const next = forServer(choices, METAL_ENDPOINT, 'learned-memory');
+    expect(next).toMatchObject({ invitation: 'learned', entries: 12, model: choices.model, readings: false, returns: 'none', loss: 'whole' });
+    const config = openTimeConfig(next);
+    expect(config).toMatchObject({ promptVersion: 'reservoir-journal-open-time-learned-v1', maximumSteps: 361 });
+    expect(openTimeChoicesOf(config)).toEqual(next);
+    expect(startingPoint({ ...next, entries: 17 })).toBe('learned-memory');
+    expect(forServer(next, DEFAULT_OPEN_TIME.endpoint).invitation).not.toBe('learned');
+    const render = (entries: number) =>
+      renderToStaticMarkup(<OpenTimeSetup disabled={false} initial={{ ...next, entries }} onStart={vi.fn()}/>).replaceAll('&#x27;', "'");
+    const html = render(next.entries);
+    expect(html).toContain("This page is yours, Gemma. There's no need to address anyone or offer help.</pre>");
+    expect(html).toContain('Learned memory · Experimental');
+    expect(html).toContain('aria-pressed="true">12</button>');
+    expect(html).toContain('Silence counts too');
+    expect(html).toContain('last complete reply with any attached note');
+    expect(html).toContain('After two complete replies');
+    expect(html).toContain('Scope sends no automatic excerpts.');
+    expect(html).not.toContain('Two turns can only warm up');
+    expect(render(2)).toContain('Two turns can only warm up');
+    const page = { ...idle, engine: 'chronotope3d' as const, model_only_start: true, model_only_flow: 1, one_invitation: 1, open_page: 1 };
+    expect(metalWriterBlock(page, choices.model, 'learned')?.message).toContain('Learned memory');
+    expect(metalWriterBlock(page, choices.model, 'page')).toBeNull();
+    const compatible = { ...page, learned_memory: 1 };
+    const torus = { ...compatible, engine: 'torus3d' as const };
+    expect(metalWriterBlock(torus, choices.model, 'learned')?.message).toContain('chronotope3d');
+    expect(metalWriterBlock(torus, choices.model, 'page')).toBeNull();
+    expect((await checkMetalAtStart(next, async () => ({ ...compatible, engine: undefined }))).ready).toBe(false);
+    expect((await checkMetalAtStart(next, async () => compatible)).ready).toBe(true);
+    for (const changed of [{ learned_memory: 0 }, { learned_memory: 2 }, { open_page: undefined }, { one_invitation: 0 },
+      { model_only_flow: 0 }, { model_only_start: false }, { writing_turn: 3 }, { engine: 'six' as const }]) {
       expect((await checkMetalAtStart(next, async () => ({ ...compatible, ...changed }))).ready).toBe(false);
     }
   });

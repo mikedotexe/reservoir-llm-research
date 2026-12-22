@@ -58,8 +58,9 @@ for _p in (str(HERE), str(ROOT / "research" / "arms"), str(ROOT / "lock_solve"),
         sys.path.insert(0, _p)
 
 import beneath_reference as B  # noqa: E402
+from learned_memory import History, Readout  # noqa: E402
 from memory_flow import (  # noqa: E402
-    SubjectWindow, TokenWindow, contextual_read, memory_snapshot, output_counts, redistribute_content,
+    DrawEvidence, witnessed_sample, SubjectWindow, TokenWindow, contextual_read, memory_snapshot, output_counts, redistribute_content,
 )
 from chronotope_3d import (  # noqa: E402
     WaveChronotope3D,
@@ -565,10 +566,11 @@ def default_grounds_root_for_model(model_id: str) -> Path:
 
 def _valid_opening_versions(body: dict) -> bool:
     """Both the idle reset and each turn must agree on the wire versions."""
-    for key in ("one_invitation", "open_page"):
+    for key in ("one_invitation", "open_page", "learned_memory"):
         if key in body and (type(body[key]) is not int or body[key] != 1):
             return False
-    return "open_page" not in body or "one_invitation" in body
+    return (("open_page" not in body or "one_invitation" in body)
+            and ("learned_memory" not in body or "open_page" in body))
 
 
 def _one_invitation_request(session: dict | None, body: dict) -> bool:
@@ -583,6 +585,8 @@ def _one_invitation_request(session: dict | None, body: dict) -> bool:
     page = "open_page" in body
     if prior is not None and page != session.get("open_page", False):
         raise ValueError("Reset the writer before changing the opening mode")
+    if prior is not None and ("learned_memory" in body) != ("learned_history" in session):
+        raise ValueError("Reset the writer before changing memory mode")
     if "one_invitation" not in body:
         if prior is not None or "invitation_session" in body or "human_note" in body:
             raise ValueError("Reset the writer before changing the opening mode")
@@ -930,12 +934,17 @@ class Writer:
             )
         return B.Bridge(cfg, len(self.mu_push), self.starts)
 
+    def supports_learned_memory(self):
+        return (self.a.engine == "chronotope3d" and self.a.source == "own"
+                and self.use_lmhead_crystal and self.lmhead_rt is not None)
+
     def _build_status(self, s: dict | None) -> dict:
         output = self.use_lmhead_crystal and self.lmhead_rt is not None and (s is None or s.get("full_crystal") is not None)
         base = {
             "served_name": self.a.name,
             "one_invitation": 1 if self.a.engine in CONTINUOUS_STREAM_ENGINES else 0,
             "open_page": 1 if self.a.engine in CONTINUOUS_STREAM_ENGINES else 0,
+            "learned_memory": int(self.supports_learned_memory() and output),
             "model_only_start": self.a.engine in CONTINUOUS_STREAM_ENGINES,
             "model_only_flow": 1 if self.a.engine in CONTINUOUS_STREAM_ENGINES else 0,
             "intervention": ("none" if self.a.source != "own" or (s and s.get("continuous_flow") and not output)
@@ -1175,8 +1184,28 @@ class Writer:
     def chat(self, body: dict) -> dict:
         with self.chat_lock:
             if self.a.engine in CONTINUOUS_STREAM_ENGINES:
+                current = self.session or {}
+                if current.get("learned_committing"):
+                    raise RuntimeError("Incomplete learned turn. Reset the writer before continuing.")
+                learned = "learned_memory" in body
+                if learned:
+                    # The host's attempt ID is independent of sampling seed
+                    # and turn number. An empty stop also consumes an attempt.
+                    attempt = body.get("learned_attempt")
+                    if type(attempt) is not int or attempt < 0:
+                        raise ValueError("Missing learned attempt")
+                    digest = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).digest()
+                    last = current.get("learned_receipt")
+                    if last and attempt <= last[0]:
+                        if attempt == last[0] and digest == last[1]:
+                            return last[2]
+                        raise ValueError("Stale or conflicting learned attempt")
                 try:
-                    return self._chat_torus3d_locked(body)
+                    reply = self._chat_torus3d_locked(body)
+                    if learned:
+                        self.session["learned_receipt"] = (attempt, digest, reply)
+                        self.session.pop("learned_committing", None)
+                    return reply
                 except Exception:
                     # Prefill and note validation can fail before the decode
                     # loop. Never leave a failed prefill advertised as busy.
@@ -1185,7 +1214,7 @@ class Writer:
                     self.writing_turn = None
                     self._snapshot = self._build_status(self.session)
                     raise
-            if "one_invitation" in body or "open_page" in body:
+            if "one_invitation" in body or "open_page" in body or "learned_memory" in body:
                 raise ValueError("One invitation requires a continuous writer")
             return self._chat_locked(body)
 
@@ -1198,6 +1227,10 @@ class Writer:
         import torus_keepalive_31b as TK
 
         invited = _one_invitation_request(self.session, body)
+        learn = "learned_memory" in body
+        if learn and not self.supports_learned_memory():
+            raise ValueError("Learned memory requires a working Chronotope output crystal")
+        mode_receipt = {"learned_memory": 1} if learn else {}
         NM, msgs = self.NM, body.get("messages") or []
         mx, model, tok = self.env.mx, self.env.model, self.env.tokenizer
         user = next((m.get("content", "") for m in reversed(msgs) if m.get("role") == "user"), "")
@@ -1245,6 +1278,8 @@ class Writer:
             if invited:
                 s["invitation_session"] = body["invitation_session"]
                 s["open_page"] = "open_page" in body
+                if learn:
+                    s["learned_history"] = History()
         continuous_flow = s["continuous_flow"]
         gestures_enabled = not continuous_flow and bool(getattr(self.a, "torus_gestures", False))
         automatic = not body.get("human_note") if invited else not user.strip()
@@ -1267,6 +1302,7 @@ class Writer:
 
         custom_note_injected: str | None = None
         memory_flow: dict[str, int] = {}
+        learned_head = None
         rest_receipt: dict | None = None
         reconsolidations: list[dict] = []
 
@@ -1751,10 +1787,23 @@ class Writer:
             # so a failed prefill cannot erase the opening or earlier notes.
             accepted = s["token_window"]
             window = TokenWindow(accepted.header, accepted.blocks.copy(), accepted.rolls)
+            trimmed = False
+            if learn:
+                if s.get("full_crystal") is None:
+                    raise ValueError("The learned session lost its output crystal")
+                history = s["learned_history"]
+                if frame:
+                    history = history.close_partial()
+                    trimmed = window.keep_latest_reply()
             prefix, rolled = window.begin(frame, note=custom_note_injected is not None,
                                           limit=limit, reserve=min(max_tokens, breath_budget))
+            if learn:
+                retained = sum(len(tokens) for _, _, tokens in window.blocks)
+                page_count, examples = history.examples(retained_tokens=retained)
+                learned_head = Readout.fit(mx, examples, self.lmhead_rt.content_mask_np)
+                memory_flow.update(learned_pages=page_count, learned_examples=len(examples))
             rebuild = s.pop("rebuild_window", False)
-            _prefill_window(prefix, rebuild or rolled or "mlx_cache" not in s)
+            _prefill_window(prefix, rebuild or trimmed or rolled or "mlx_cache" not in s)
             memory_flow.update(context_limit=limit, prefix_tokens=len(prefix), rolls=window.rolls)
             if tick_start is not None and s.get("tick_end") is not None:
                 memory_flow["gap_ticks"] = max(0, tick_start - s["tick_end"])
@@ -1983,6 +2032,10 @@ class Writer:
                 pending_writes = []
                 moves = []
                 leader_changes = 0
+                draw_evidence = DrawEvidence()
+                learned_evidence = DrawEvidence()
+                learned_rows = []
+                learned_steps = 0
                 cache = s["mlx_cache"]
                 kv_tracker = s["kv_tracker"]
                 y = s["y"]
@@ -2111,14 +2164,15 @@ class Writer:
 
                     logits_pre_crystal = logits_sample
                     move = None
+                    h6_delta = None
                     if (continuous_flow and use_lmhead and applied and turn >= 2
                             and c_gain_live > 0.0 and full_crystal.episodes_written and k_cur_lm is not None):
                         # Both a return and a change of subject remain possible.
                         # No top-word boost, anti-repeat term, or slice-onset pulse.
-                        delta = contextual_read(mx, lm_rt, full_crystal, k_cur_lm,
+                        h6_delta = contextual_read(mx, lm_rt, full_crystal, k_cur_lm,
                                                 lm_pre["room"], self.gamma_room * c_gain_live)
                         scores, move = redistribute_content(
-                            mx, logits_sample[0], delta, lm_rt.content_mask_mx, temperature,
+                            mx, logits_sample[0], h6_delta, lm_rt.content_mask_mx, temperature,
                         )
                         logits_sample = scores[None, :]
                     elif (
@@ -2177,8 +2231,29 @@ class Writer:
                                 })
                         logits_sample = logits_1d_mod[None, :]
 
+                    if learn and h_fin_cur is None:
+                        raise RuntimeError("No pre-token state available for learned memory")
+                    controls = ()
+                    if learned_head is not None:
+                        # Keep the exact H6-only scores for a separate coupled draw.
+                        # Apply both signed deltas with one mass correction so
+                        # movement still measures the whole read against native.
+                        controls = (logits_sample,)
+                        extra = learned_head.delta(mx, h_fin_cur)
+                        combined = extra if h6_delta is None else h6_delta + extra
+                        scores, move = redistribute_content(
+                            mx, logits_pre_crystal[0], combined, lm_rt.content_mask_mx, temperature,
+                        )
+                        learned_changed = mx.any(scores != logits_sample[0])
+                        h6_top = mx.argmax(logits_sample[0])
+                        logits_sample = scores[None, :]
                     logp = logits_sample - mx.logsumexp(logits_sample, axis=-1, keepdims=True)
-                    tok_id_mx = sampler(logp)
+                    witness = ()
+                    observe_draw = move is not None and s.get("open_page") is True
+                    if observe_draw:
+                        tok_id_mx, witness = witnessed_sample(mx, sampler, logp, logits_pre_crystal, temperature, *controls)
+                    else:
+                        tok_id_mx = sampler(logp)
                     blind_top1_mx = mx.argmax(logits_pre_crystal[0])
                     mod_top1_mx = mx.argmax(logits_sample[0])
                     hr_mx = box["h_read"].astype(mx.float32)
@@ -2186,9 +2261,10 @@ class Writer:
 
                     # Single fused Metal GPU evaluation per token (~7.4 tok/sec on Gemma-4 31B 8-bit!)
                     if h_fin_cur is not None:
-                        mx.eval(tok_id_mx, p_eos_mx, hes_mx, logp_raw, hr_mx, hp_mx, blind_top1_mx, mod_top1_mx, h_fin_cur)
+                        metrics = (learned_changed, h6_top) if learned_head is not None else ()
+                        mx.eval(tok_id_mx, p_eos_mx, hes_mx, logp_raw, hr_mx, hp_mx, blind_top1_mx, mod_top1_mx, h_fin_cur, *witness, *metrics)
                     else:
-                        mx.eval(tok_id_mx, p_eos_mx, hes_mx, logp_raw, hr_mx, hp_mx, blind_top1_mx, mod_top1_mx)
+                        mx.eval(tok_id_mx, p_eos_mx, hes_mx, logp_raw, hr_mx, hp_mx, blind_top1_mx, mod_top1_mx, *witness)
 
                     if move is not None:
                         moves.append(float(move.item()))
@@ -2196,11 +2272,20 @@ class Writer:
                         leader_changes += int(blind_top1_mx.item() != mod_top1_mx.item())
                     tok_id = int(tok_id_mx.item())
                     if block_stop and (tok_id in self.env.stops or bool(early_guard_mx[0, tok_id].item())):
+                        witness = ()  # The fallback would require a separate comparison.
                         logits_ns = mx.where(early_guard_mx, -1e9, logits_sample)
                         logp_ns = logits_ns - mx.logsumexp(logits_ns, axis=-1, keepdims=True)
                         tok_id_mx = sampler(logp_ns)
                         mx.eval(tok_id_mx)
                         tok_id = int(tok_id_mx.item())
+                    muted_id = None
+                    if observe_draw:
+                        muted_id = draw_evidence.observe(t_step, tok_id, witness,
+                                                         int(blind_top1_mx.item()), int(mod_top1_mx.item()))
+                        if learned_head is not None:
+                            learned_steps += int(learned_changed.item())
+                            pair = (witness[0], witness[2]) if len(witness) == 3 else ()
+                            learned_evidence.observe(t_step, tok_id, pair, int(h6_top.item()), int(mod_top1_mx.item()))
                     p_eos = float(p_eos_mx.item())
                     hes_bits = float(hes_mx.item()) / math.log(2)
                     prev_p_eos = p_eos
@@ -2216,6 +2301,9 @@ class Writer:
                             # the framing in KV, with no synthetic memory, entry
                             # number, feedback, retry, or ellipsis substitution.
                             window.accept([])
+                            if learn:
+                                s["learned_committing"] = True
+                                s["learned_history"] = history.close_partial()
                             s["token_window"] = window
                             s["window_rolls"] = window.rolls
                             s["kv_pos"] = kv_pos
@@ -2224,6 +2312,7 @@ class Writer:
                             s.pop("subject_window", None)
                             s["empty_stops"] = s.get("empty_stops", 0) + 1
                             return {
+                                **mode_receipt,
                                 "model": self.a.name, "created_at": now(),
                                 "message": {"role": "assistant", "content": ""},
                                 "done": True, "done_reason": "scope_empty_stop",
@@ -2246,8 +2335,15 @@ class Writer:
                                 "kv_top1": tok.decode([b_t1]).strip(),
                                 "crystal_top1": tok.decode([m_t1]).strip(),
                                 "sampled": piece.strip(),
+                                **({"sampled_id": tok_id, "muted_id": muted_id,
+                                    "before_id": b_t1, "after_id": m_t1,
+                                    "before_tied": bool((mx.sum(logits_pre_crystal[0] == logits_pre_crystal[0,b_t1]) > 1).item()),
+                                    "after_tied": bool((mx.sum(logits_sample[0] == logits_sample[0,m_t1]) > 1).item())}
+                                   if muted_id is not None else {}),
                             })
                     if continuous_flow:
+                        if learn and lm_rt.content_mask_np[tok_id]:
+                            learned_rows.append((np.array(h_fin_cur), tok_id))
                         # Store a causal transition without keyword or markup
                         # cues. Rejects and the first-token stop never commit.
                         if (use_lmhead and k_cur_lm is not None and 0 <= tok_id < lm_rt.vocab_size
@@ -2573,6 +2669,12 @@ class Writer:
                 if kv_pos != len(prefix) + len(b_tokens) - int(not ended_by_eos):
                     raise RuntimeError("Continuous token window drifted from attention cache")
                 window.accept(b_tokens)
+                if learn:
+                    # From here on an exception can leave H6 or the journal
+                    # partly advanced. Require a fresh reset if that happens.
+                    s["learned_committing"] = True
+                    s["learned_history"] = history.accept(
+                        learned_rows, ended=ended_by_eos, token_count=len(b_tokens))
                 s["token_window"] = window
                 s["window_rolls"] = window.rolls
                 s["kv_pos"] = kv_pos
@@ -2756,6 +2858,10 @@ class Writer:
                 strength_now = 0.0  # Legacy strength is a layer coefficient, not a probability.
                 if use_lmhead:
                     memory_flow.update(read_steps=len(moves), leader_changes=leader_changes)
+                    memory_flow.update(draw_evidence.summary(len(moves)))
+                    if learn:
+                        memory_flow["learned_steps"] = learned_steps
+                        memory_flow.update({"learned_" + k: v for k, v in learned_evidence.summary(len(moves)).items()})
                     if moves:
                         memory_flow["peak_shift_ppm"] = min(1_000_000, round(max(moves) * 1_000_000))
             rep_comp = active_turn_composed if (applied_now and active_turn_composed is not None) else {
@@ -2798,6 +2904,13 @@ class Writer:
                 memory_flow.update(after=int(full_crystal.episodes_written),
                                    habit_after=int(full_crystal.habit_writes),
                                    habit_restored=int(s.get("habit_restored", 0)))
+            if memory_flow.get("learned_draw_checks"):
+                # Only in the private trace. Decode an actual short lead-in
+                # when reading a changed draw, without re-tokenizing prose,
+                # exposing a human note, or implying a counterfactual ending.
+                for item in learned_evidence.examples:
+                    at = item["step"]
+                    item["lead_ids"] = b_tokens[max(0, at - 14):at]
             underneath_full = {
                 **underneath_before,
                 "after_response": {
@@ -2807,6 +2920,7 @@ class Writer:
                     "model_only_start": continuous_flow and not invited,
                     **({"one_invitation": 1} if invited else {}),
                     **({"open_page": 1} if invited and s["open_page"] else {}),
+                    **mode_receipt,
                     "gestures_enabled": gestures_enabled,
                     "memory": memory_flow,
                     "attempts": attempts,
@@ -2824,6 +2938,8 @@ class Writer:
                     "closeness_to_older": None if closeness is None else round(closeness, 4),
                     "closest_older_turn": closest_older_turn,
                     "lmhead_pivots": lm_pivots if use_lmhead else [],
+                    **({"changed_draws": draw_evidence.examples} if memory_flow.get("draw_checks") else {}),
+                    **({"learned_changed_draws": learned_evidence.examples} if memory_flow.get("learned_draw_checks") else {}),
                     "lmhead_bragg_hits": lm_bragg_hits if use_lmhead else [],
                 },
             }
@@ -2879,6 +2995,7 @@ class Writer:
                 }, ensure_ascii=False) + "\n")
 
             reply = {
+                **mode_receipt,
                 "model": body.get("model"),
                 "created_at": now(),
                 "message": {"role": "assistant", "content": reply_text},
@@ -3213,18 +3330,20 @@ def serve(a: argparse.Namespace) -> None:
                 cfg_body = json.loads(self.rfile.read(n))
                 checked = cfg_body.get("only_if_idle") is True
                 if (checked or cfg_body.get("model_only_start") or "one_invitation" in cfg_body
-                        or "open_page" in cfg_body):
+                        or "open_page" in cfg_body or "learned_memory" in cfg_body):
                     if not _valid_opening_versions(cfg_body):
                         return self.send(409, {"error": "unsupported opening"})
                     if not (checked and cfg_body.get("reset_session") is True
                             and cfg_body.get("model_only_start") is True
                             and cfg_body.get("model_only_flow") == 1
+                            and ("learned_memory" not in cfg_body or writer.supports_learned_memory())
                             and a.engine in CONTINUOUS_STREAM_ENGINES
                             and cfg_body.get("served_name") == a.name):
                         return self.send(409, {"error": "writer configuration changed"})
                     cfg_body = {"reset_session": True, "only_if_idle": True,
                                 "one_invitation": cfg_body.get("one_invitation"),
-                                "open_page": cfg_body.get("open_page")}
+                                "open_page": cfg_body.get("open_page"),
+                                "learned_memory": cfg_body.get("learned_memory")}
                 elif cfg_body.get("reset_session"):
                     writer.abort_event.set()
                 cfg_done = threading.Event()
@@ -3290,6 +3409,8 @@ def serve(a: argparse.Namespace) -> None:
                             holder["reply"]["one_invitation"] = 1
                         if cfg_body.get("open_page") == 1:
                             holder["reply"]["open_page"] = 1
+                        if cfg_body.get("learned_memory") == 1:
+                            holder["reply"]["learned_memory"] = 1
                 else:
                     writer.abort_event.clear()
                     # Execute MLX Metal generation strictly on the main thread where Stream(gpu) lives

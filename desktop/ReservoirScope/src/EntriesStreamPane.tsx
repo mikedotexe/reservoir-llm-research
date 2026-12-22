@@ -5,7 +5,8 @@ import { openTimePromptsOfConfig } from './openTime';
 import { returnedBrief } from './Progression';
 import { continuousWriter, type ProgressionRow } from './progressionLoader';
 import { hasAnyMarker, MARKER_KEYS, MARKER_LABELS, type MarkerKey } from './progressionMarkers';
-import { isContinuousPrompt, type BeneathTurnSummary, type SustainedJournal, type SustainedSummary } from './myReservoirTypes';
+import WriterMemory from './WriterMemory';
+import { isContinuousPrompt, LEARNED_MEMORY, type BeneathTurnSummary, type SustainedJournal, type SustainedSummary } from './myReservoirTypes';
 import { sessionLimits } from './sustainedLimits';
 import UiIcon from './UiIcon';
 
@@ -29,6 +30,11 @@ function glanceEvidenceSummary(row: ProgressionRow, turnOf: (entryId: string) =>
     const tokens = writer?.memory?.prefix_tokens;
     const writes = writer?.memory?.transition_writes;
     if (tokens != null) parts.push(`${tokens.toLocaleString('en-US')} tokens in context`);
+    const pages = writer?.memory?.learned_pages;
+    if (journal.promptVersion === LEARNED_MEMORY && writer?.memory?.learned_memory === 1
+      && typeof pages === 'number' && Number.isSafeInteger(pages) && pages >= 0) {
+      parts.push(`${pages} older ${pages === 1 ? 'page' : 'pages'} available`);
+    }
     if (writes != null) parts.push(`${writes} memory ${writes === 1 ? 'write' : 'writes'}`);
   } else {
     parts.push(row.returned.firstEntryId ? `${primary} in request` : primary);
@@ -173,6 +179,7 @@ function StreamEntryCard({
             {(continuous || isContinuousPrompt(journal.promptVersion)) && <p className="my-reservoir-small">The writer keeps a running context.
               {isContinuousPrompt(journal.promptVersion) && ' Scope sends no automatic excerpts. Context counts include the opening and turn formatting.'}
               {writer?.geometry?.custom_note_injected && ' The writer recorded a note on this turn.'}</p>}
+            {journal.promptVersion === LEARNED_MEMORY && writer?.memory?.learned_memory === 1 && <WriterMemory memory={writer.memory}/>}
             {row.returned.selectedOnly && <p className="my-reservoir-small">Scope selected an entry but included none of its text in the prompt.</p>}
             {[journal.memory, journal.latestShown].map((entry, index) => {
               if (!entry || (index === 1 && entry.entryId === journal.memory?.entryId)) return null;

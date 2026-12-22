@@ -228,6 +228,7 @@ export function MyReservoirPromptsInUse({ config }: { config: SustainedConfig })
         <h5>{isOpeningOnlyNote(prompts.noteId) ? 'Opening only' : 'Configured note'}</h5>
         {prompts.noteText ? <pre tabIndex={0}>{prompts.noteText}</pre> : <p>No automatic note.</p>}
         {isOpeningOnlyNote(prompts.noteId) && <p>Scope adds no further user text unless you send a note.</p>}
+        {prompts.noteId === 'learned' && <p>After two complete replies, older writing can influence token choices through a temporary learned layer. The last complete reply stays in context while it fits.</p>}
         {summary && (
           <p className="my-reservoir-small">
             {effectiveMemoryForm(config).kind === 'none' ? 'No earlier entry pasted into the request' :

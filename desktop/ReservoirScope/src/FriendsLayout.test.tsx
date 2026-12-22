@@ -187,7 +187,7 @@ describe('friends build: default invitation, Moments filter, and three-part layo
     expect(openTimeError({ ...DEFAULT_OPEN_TIME, model: 'nomic-embed-text' })).toContain('embedding model');
 
     expect(activeOpenTimePreset(DEFAULT_OPEN_TIME)).toBe('coupled-reservoir');
-    expect(OPEN_TIME_PRESETS.map(p => p.id)).toEqual(['torus-long-run', 'one-invitation', 'open-page', 'open-room', 'stepping-away', 'coupled-reservoir']);
+    expect(OPEN_TIME_PRESETS.map(p => p.id)).toEqual(['torus-long-run', 'one-invitation', 'open-page', 'learned-memory', 'open-room', 'stepping-away', 'coupled-reservoir']);
 
     const setupHtml = renderToStaticMarkup(<OpenTimeSetup disabled={false} onStart={() => {}} />);
     expect(setupHtml).toContain('Coupled reservoir');
@@ -197,6 +197,8 @@ describe('friends build: default invitation, Moments filter, and three-part layo
     expect(setupHtml).toContain('One invitation');
     expect(setupHtml).toContain('Open page');
     expect(setupHtml).toContain('Metal · 8 turns');
+    expect(setupHtml).toContain('Learned memory');
+    expect(setupHtml).toContain('Metal · 12 turns');
     expect(setupHtml).toContain('>180</button>');
     expect(setupHtml).toContain('Empty (off)');
     expect(setupHtml).toContain('agenda: cancelled');
@@ -214,7 +216,7 @@ describe('friends build: default invitation, Moments filter, and three-part layo
     expect(pinnedHtml).toContain('Follow live · 2 new');
   });
 
-  it.each(['one-invitation', 'open-page'])('distinguishes a saved token limit from a stop before text for %s, including all-silent runs', id => {
+  it.each(['one-invitation', 'open-page', 'learned-memory'])('distinguishes a saved token limit from a stop before text for %s, including all-silent runs', id => {
     const preset = OPEN_TIME_PRESETS.find(item => item.id === id)!;
     const config = openTimeConfig({ ...preset.choices, endpoint: preset.preferredEndpoint!, model: 'local' });
     const later = { promptVersion: config.promptVersion!, prompt: '', memory: null };
@@ -240,8 +242,8 @@ describe('friends build: default invitation, Moments filter, and three-part layo
     expect(silent).not.toContain('Press Start');
   });
 
-  it('keeps an operator note queued behind the Open page invitation', async () => {
-    const preset = OPEN_TIME_PRESETS.find(item => item.id === 'open-page')!;
+  it.each(['open-page', 'learned-memory'])('keeps an operator note queued behind the %s invitation', async id => {
+    const preset = OPEN_TIME_PRESETS.find(item => item.id === id)!;
     const config = openTimeConfig({ ...preset.choices, endpoint: preset.preferredEndpoint!, model: 'local' });
     const { controller } = reservoirFixture();
     await controller.create(config);
@@ -252,6 +254,7 @@ describe('friends build: default invitation, Moments filter, and three-part layo
     expect(html).toContain('This page is yours, Gemma.');
     expect(html).toContain('Queued after opening');
     expect(html).toContain('Scope adds no further user text unless you send a note.');
+    expect(html.includes('temporary learned layer')).toBe(id === 'learned-memory');
   });
 
   it('provides a Copy button on every entry, renders user-injected notes cleanly, and copies only the entry prose', async () => {

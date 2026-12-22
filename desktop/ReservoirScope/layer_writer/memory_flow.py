@@ -76,10 +76,33 @@ def memory_snapshot(record: dict) -> dict | None:
                     "kv_requests", "kv_misses", "kv_restored", "read_steps",
                     "leader_changes", "peak_shift_ppm", "transition_writes"):
             count(flow, key)
+        checks, changes = flow.get("draw_checks"), flow.get("draw_changes")
+        if (type(checks) is int and type(changes) is int and 0 <= changes <= checks
+                and checks > 0 and checks == result.get("read_steps")):
+            count(flow, "draw_checks")
+            count(flow, "draw_changes")
     if type(after.get("one_invitation")) is int and after["one_invitation"] == 1:
         result["one_invitation"] = 1
         if type(after.get("open_page")) is int and after["open_page"] == 1:
             result["open_page"] = 1
+            if (type(after.get("learned_memory")) is int and after["learned_memory"] == 1
+                    and isinstance(flow, dict)):
+                result["learned_memory"] = 1
+                for key in ("learned_pages", "learned_examples", "learned_steps"):
+                    count(flow, key)
+                checks = flow.get("learned_draw_checks")
+                changes = flow.get("learned_draw_changes")
+                if (type(checks) is int and type(changes) is int and 0 <= changes <= checks
+                        and checks > 0 and checks == result.get("read_steps")):
+                    count(flow, "learned_draw_checks")
+                    count(flow, "learned_draw_changes")
+                    examples = after.get("learned_changed_draws")
+                    if isinstance(examples, list) and len(examples) == min(8, changes):
+                        steps = [x.get("step") for x in examples if isinstance(x, dict)]
+                        if (steps and len(steps) == len(examples)
+                                and all(type(i) is int and 0 <= i < checks for i in steps)
+                                and steps == sorted(set(steps))):
+                            result["learned_changed_positions"] = [i + 1 for i in steps]
     for flag in ("model_only_start", "gestures_enabled"):
         if type(after.get(flag)) is bool:
             result[flag] = after[flag]
@@ -106,6 +129,27 @@ class TokenWindow:
     blocks: list[tuple[tuple[int, ...], bool, tuple[int, ...]]] = field(default_factory=list)
     rolls: int = 0
     pending: tuple[tuple[int, ...], bool] = field(init=False)
+
+    def keep_latest_reply(self) -> bool:
+        """At a fresh turn, keep the previous reply, its note and trailing silences.
+
+        Operate only on a staged copy. Empty leading frames between slices
+        indicate the same capped reply, so never split them to enforce age.
+        The hard token cap remains the responsibility of begin().
+        """
+        i = len(self.blocks) - 1
+        while i >= 0 and not self.blocks[i][2]:
+            i -= 1
+        while i > 0 and not self.blocks[i][0] and not self.blocks[i][1]:
+            i -= 1
+        if i <= 0:
+            return False
+        self.blocks = self.blocks[i:]
+        _, human, tokens = self.blocks[0]
+        if not human:
+            self.blocks[0] = ((), False, tokens)
+        self.rolls += 1
+        return True
 
     def begin(self, frame, *, note: bool, limit: int, reserve: int) -> tuple[list[int], bool]:
         """Return the exact prefix including the pending input, and whether KV must reset."""
@@ -183,3 +227,58 @@ def redistribute_content(mx, scores, delta, mask, temperature):
     log_z = mx.logsumexp(base)
     tv = 0.5 * mx.sum(mx.abs(mx.exp(adjusted / temperature - log_z) - mx.exp(base - log_z)))
     return adjusted, tv
+
+
+def witnessed_sample(mx, sampler, logp, muted_scores, temperature, *other_controls):
+    """Draw exactly once. Check a stateless replay and each same-draw control.
+
+    Only for the unfiltered, single-stream Open page sampler. Never rewind
+    the process RNG. If key splitting or the sampled result disagrees, the
+    observation is unavailable. Do not substitute a second independent draw.
+    """
+    state = getattr(mx.random, "state", None)
+    key = state[0] if state is not None and temperature > 0 else None
+    chosen = sampler(logp)
+    controls = (muted_scores, *other_controls)
+    if temperature == 0:
+        return chosen, (mx.argmax(logp[0]), *(mx.argmax(x[0]) for x in controls))
+    if key is None:
+        return chosen, ()
+    try:
+        successor, noise = mx.random.split(key)
+        def replay(scores):
+            return mx.random.categorical(scores * (1.0 / temperature), key=noise)
+        actual = replay(logp)
+        alternatives = tuple(replay(x - mx.logsumexp(x, axis=-1, keepdims=True)) for x in controls)
+        valid = mx.all(mx.random.state[0] == successor)
+        return chosen, (mx.where(valid, actual.astype(mx.int32), -1), *alternatives)
+    except (AttributeError, TypeError, ValueError):
+        return chosen, ()
+
+
+@dataclass
+class DrawEvidence:
+    """Local changes at observed prefixes, without changing the next input."""
+    checked: int = 0
+    changed: int = 0
+    examples: list[dict] = field(default_factory=list)
+    invalid: bool = False
+
+    def observe(self, step, observed, pair, before, after):
+        if not pair or int(pair[0].item()) != observed:
+            self.invalid = True
+            return None
+        muted = int(pair[1].item())
+        self.checked += 1
+        if muted != observed:
+            self.changed += 1
+            if len(self.examples) < 8:
+                self.examples.append(dict(step=step, sampled_id=observed, muted_id=muted,
+                                          before_id=before, after_id=after))
+        return muted
+
+    def summary(self, steps):
+        # A missing or inconsistent witness must never look like a zero effect.
+        if not self.checked or self.invalid or self.checked != steps:
+            return {}
+        return dict(draw_checks=self.checked, draw_changes=self.changed)

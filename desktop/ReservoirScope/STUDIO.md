@@ -2,7 +2,7 @@
 
 Start with a saved Open time run. Choose **Memory replay**, pick a precision and open an entry on either side of the comparison. The panel reads saved observations and committed feedback. It works with the model offline.
 
-For a new run, **Open page**, **One invitation** and **Continuous** target the bundled Metal writer. **Open room**, **Fragments** and **Coupled reservoir** target Ollama. Selecting a starting point loads its settings and length. For a one-setting comparison, start from the previous run and edit a single control. Check the model, opening, seed, earlier text and readings before starting. The setup covers the Open time settings. A run made under All settings can have additional parameters that the short form cannot reproduce.
+For a new run, **Learned memory**, **Open page**, **One invitation** and **Continuous** target the bundled Metal writer. **Open room**, **Fragments** and **Coupled reservoir** target Ollama. Selecting a starting point loads its settings and length. For a one-setting comparison, start from the previous run and edit a single control. Check the model, opening, seed, earlier text and readings before starting. The setup covers the Open time settings. A run made under All settings can have additional parameters that the short form cannot reproduce.
 
 ## Open page and One invitation
 
@@ -46,6 +46,66 @@ The invitation can elicit anything from offers of help to descriptions of
 the interaction. To study that language, read the sequence alongside the
 actual messages. The wording alone cannot establish subjective experience
 or show that a memory intervention caused it.
+
+## Read a Learned memory run together
+
+Choose **Open time → Learned memory** for a 12-turn experiment with the
+Chronotope Metal writer. It uses the exact Open page invitation above. No
+later automatic message names a topic, requests introspection or asks for
+recall. The first two completed replies normally supply the starting material.
+The most recent reply stays in attention while it fits. Older pages can
+influence the next word through a temporary learned layer. A single answer
+can span multiple segments. Automatic silence adds no page.
+
+Pause at a turn boundary to read. Leave Studio and its writer running to
+resume with the same memory. Quitting, resetting or changing the writer
+ends the in-memory history. The journal remains available. Repeating the
+same request with the same attempt ID returns its last receipt. Conflicting
+retries fail, and a failed partial commit requires a fresh writer session.
+
+Read a whole entry first. Expand its context line, then **Memory and turn
+boundaries**. For a matched entry the app reports how many older pages
+supplied eligible examples, how often the learned layer changed scores, and
+how many draws changed with the reservoir held fixed. Positions count from
+one inside that segment. A token can be part of a word or the closing stop.
+The app shows up to eight changed positions. Missing replay evidence means
+the comparison was unavailable. The counts cover recorded segments only.
+
+For a private reading copy, run the following from the repository root with
+the local model and its original tokenizer available. Choose a new file in
+the ignored outputs directory. The copy includes the writing and short
+lead-ins from the actual draws. Keep it private along with the trace.
+
+```sh
+python -B -m probes.scope_studio_reader "$TRACE_JSONL" research/outputs/reading.html
+```
+
+### What is learned
+
+The readout pairs a normalized hidden state immediately before a token
+with the content token that the writer sampled. The existing vocabulary
+mask excludes stops and limits direct targets to selected English words.
+User notes themselves supply no targets. Their influence can still appear
+in the writer's states and replies. Up to 16 earlier pages contribute at
+most 256 examples each, evenly spaced with a shared limit of 1,536.
+At least two examples are needed. A capped continuation stays open until
+a stop or intervening note. A complete page becomes eligible once its
+tokens leave the actual attention window.
+
+The temporary ridge fit uses centered, unit-length states to predict the
+next content token. Each current state supplies a cue.
+The writer combines the resulting signed scores (gain 3, clipped to ±1.5)
+with its ordinary H6 reservoir scores. At positive temperature, the mass
+correction keeps total content probability fixed, leaving stop probability
+unchanged at that prefix. No base weights are saved or overwritten.
+
+The full read comparison removes both contributions. The learned comparison
+removes just the fitted term, keeping the same prefix, H6 scores and random
+draw. Neither comparison simulates a different continuation. A measured
+word change alone cannot establish that Gemma recognized a particular
+experience. Comparing whole runs against ordinary Open page also changes
+the amount of visible text. Use a matched retained prefix and shuffled
+associations for a stronger test.
 
 ## Continuous with no opening note
 

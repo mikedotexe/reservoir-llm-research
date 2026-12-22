@@ -521,6 +521,9 @@ pub enum SustainedPromptVersion {
     /// A single page invitation without an expectation of a reply.
     #[serde(rename = "reservoir-journal-open-time-page-v1")]
     OpenTimePageV1,
+    /// The same opening text, with a session-local learned memory read.
+    #[serde(rename = "reservoir-journal-open-time-learned-v1")]
+    OpenTimeLearnedV1,
 }
 
 /// The continuous writer verifies the selected invitation independently of user text.
@@ -528,6 +531,7 @@ pub enum SustainedPromptVersion {
 pub enum ContinuousInvitation {
     Yours,
     OpenPage,
+    Learned,
 }
 
 impl SustainedPromptVersion {
@@ -599,6 +603,7 @@ impl SustainedPromptVersion {
             Self::OpenTimeEmptyV1 => "reservoir-journal-open-time-empty-v1",
             Self::OpenTimeYoursV1 => "reservoir-journal-open-time-yours-v1",
             Self::OpenTimePageV1 => "reservoir-journal-open-time-page-v1",
+            Self::OpenTimeLearnedV1 => "reservoir-journal-open-time-learned-v1",
         }
     }
     /// The open-time versions (0.55.0): a note, what returns, and nothing numeric.
@@ -617,6 +622,7 @@ impl SustainedPromptVersion {
         match self {
             Self::OpenTimeYoursV1 => Some(ContinuousInvitation::Yours),
             Self::OpenTimePageV1 => Some(ContinuousInvitation::OpenPage),
+            Self::OpenTimeLearnedV1 => Some(ContinuousInvitation::Learned),
             _ => None,
         }
     }
@@ -625,7 +631,7 @@ impl SustainedPromptVersion {
         match self {
             Self::OpenTimeEmptyV1 => Some(""),
             Self::OpenTimeYoursV1 => Some(OPEN_TIME_YOURS_V1),
-            Self::OpenTimePageV1 => Some(OPEN_TIME_PAGE_V1),
+            Self::OpenTimePageV1 | Self::OpenTimeLearnedV1 => Some(OPEN_TIME_PAGE_V1),
             Self::OpenTimeV1
             | Self::OpenTimeContractV1
             | Self::OpenTimeAgendaV1
@@ -1194,6 +1200,7 @@ impl SustainedSpecification {
             let name = match invitation {
                 ContinuousInvitation::Yours => "One invitation",
                 ContinuousInvitation::OpenPage => "Open page",
+                ContinuousInvitation::Learned => "Learned memory",
             };
             if self.check_in_schedule.is_some() || self.language.thinking == Some(true) {
                 return Err(invalid(&format!(
@@ -3286,6 +3293,7 @@ fn prompt(
         SustainedPromptVersion::OpenTimeEmptyV1
         | SustainedPromptVersion::OpenTimeYoursV1
         | SustainedPromptVersion::OpenTimePageV1
+        | SustainedPromptVersion::OpenTimeLearnedV1
         | SustainedPromptVersion::OpenTimeV1
         | SustainedPromptVersion::OpenTimeContractV1
         | SustainedPromptVersion::OpenTimeAwayV1

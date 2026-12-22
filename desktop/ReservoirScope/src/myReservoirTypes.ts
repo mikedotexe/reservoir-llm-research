@@ -6,11 +6,12 @@ import type { LanguageConfiguration, SessionFrame } from './freshTypes';
 export const EMPTY_OPENING = 'reservoir-journal-open-time-empty-v1';
 export const ONE_INVITATION = 'reservoir-journal-open-time-yours-v1';
 export const OPEN_PAGE = 'reservoir-journal-open-time-page-v1';
+export const LEARNED_MEMORY = 'reservoir-journal-open-time-learned-v1';
 export const ONE_INVITATION_LIMIT = 1024;
-export const isOpeningOnlyPrompt = (version?: string) => version === ONE_INVITATION || version === OPEN_PAGE;
+export const isOpeningOnlyPrompt = (version?: string) => version === ONE_INVITATION || version === OPEN_PAGE || version === LEARNED_MEMORY;
 export const isContinuousPrompt = (version?: string) => version === EMPTY_OPENING || isOpeningOnlyPrompt(version);
 export const isMetalEndpoint = (url: string) => /^http:\/\/(localhost|127\.0\.0\.1|\[::1\]):11435\/?$/.test(url);
-export type SustainedPromptVersion = typeof EMPTY_OPENING | typeof ONE_INVITATION | typeof OPEN_PAGE | 'reservoir-journal-v1' | 'reservoir-journal-v2' | 'reservoir-journal-v3' | 'reservoir-journal-v4' | 'reservoir-journal-v5' | 'reservoir-journal-v6' | 'reservoir-journal-v7' | 'reservoir-journal-v8' | 'reservoir-journal-actions-v1' | 'reservoir-journal-actions-v2' | 'reservoir-journal-actions-v3'
+export type SustainedPromptVersion = typeof EMPTY_OPENING | typeof ONE_INVITATION | typeof OPEN_PAGE | typeof LEARNED_MEMORY | 'reservoir-journal-v1' | 'reservoir-journal-v2' | 'reservoir-journal-v3' | 'reservoir-journal-v4' | 'reservoir-journal-v5' | 'reservoir-journal-v6' | 'reservoir-journal-v7' | 'reservoir-journal-v8' | 'reservoir-journal-actions-v1' | 'reservoir-journal-actions-v2' | 'reservoir-journal-actions-v3'
   | 'reservoir-journal-inert-v1' | 'reservoir-journal-inert-no-memory-v1' | 'reservoir-journal-inert-plain-contract-v1' | 'reservoir-journal-inert-inviting-contract-v1'
   | 'reservoir-journal-inert-open-contract-v1' | 'reservoir-journal-inert-inviting-varied-contract-v1'
   | 'reservoir-journal-inert-effect-v1' | 'reservoir-journal-inert-plain-contract-effect-v1'
@@ -26,7 +27,7 @@ export type SustainedPromptVersion = typeof EMPTY_OPENING | typeof ONE_INVITATIO
   | 'reservoir-journal-open-time-solo-two-v1' | 'reservoir-journal-open-time-solo-contract-two-v1' | 'reservoir-journal-open-time-solo-agenda-two-v1';
 /** Open time (0.55.0 / 0.58.0 / 1.1.0): a short note, what returns under "Earlier you wrote:", and optional system framing (empty, standing contract, or `agenda: cancelled`). The `-two` versions put the reservoir's chosen older entry before the latest one. */
 export const OPEN_TIME_PROMPT_VERSIONS: SustainedPromptVersion[] = [
-  EMPTY_OPENING, ONE_INVITATION, OPEN_PAGE,
+  EMPTY_OPENING, ONE_INVITATION, OPEN_PAGE, LEARNED_MEMORY,
   'reservoir-journal-open-time-v1', 'reservoir-journal-open-time-contract-v1', 'reservoir-journal-open-time-away-v1',
   'reservoir-journal-open-time-agenda-v1', 'reservoir-journal-open-time-away-contract-v1', 'reservoir-journal-open-time-away-agenda-v1',
   'reservoir-journal-open-time-cancelled-v1', 'reservoir-journal-open-time-cancelled-contract-v1', 'reservoir-journal-open-time-cancelled-agenda-v1',
@@ -232,10 +233,21 @@ export interface BeneathMemorySummary {
   transition_writes?: number;
   read_steps?: number;
   leader_changes?: number;
+  draw_checks?: number;
+  draw_changes?: number;
   peak_shift_ppm?: number;
   model_only_start?: boolean;
   one_invitation?: number;
   open_page?: number;
+  learned_memory?: number;
+  /** Older pages and associations available before this segment was sampled. */
+  learned_pages?: number;
+  learned_examples?: number;
+  learned_steps?: number;
+  learned_draw_checks?: number;
+  learned_draw_changes?: number;
+  /** Up to eight one-based sampled token positions in this segment. */
+  learned_changed_positions?: number[];
   gestures_enabled?: boolean;
   enabled?: boolean;
   spatial?: number;
@@ -287,6 +299,7 @@ export interface BeneathWriterStatus {
   model_only_start?: boolean;
   one_invitation?: number;
   open_page?: number;
+  learned_memory?: number;
   session: string | null;
   served_name?: string;
   /** Configured path. Individual turns may run without any intervention. */

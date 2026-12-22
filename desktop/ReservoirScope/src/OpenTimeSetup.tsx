@@ -13,6 +13,7 @@ const paths: Record<OpenTimePresetId, [string, string]> = {
   'torus-long-run': ['Continuous', 'No opening note'],
   'one-invitation': ['One invitation', 'This time is yours.'],
   'open-page': ['Open page', 'No audience needed'],
+  'learned-memory': ['Learned memory', 'Open page + learning'],
   'open-room': ['Open room', 'Older entry · 30% loss'],
   'stepping-away': ['Fragments', 'Prose only · 68% loss'],
   'coupled-reservoir': ['Coupled reservoir', 'Two entries + readings'],
@@ -29,6 +30,7 @@ function ReturnDiagram({ preset }: { preset: OpenTimePreset }) {
     <path d="M6 26 H110" strokeOpacity=".32"/>
     {continuous ? <path d="M6 26 C14 26 14 9 23 9 S32 26 40 26 S49 9 58 9 S67 26 76 26 S85 9 94 9 S102 26 110 26"/>
       : <path d="M6 26 Q58 -16 110 26" strokeDasharray={mode === 'stepping-away' ? '3 5' : undefined}/>}
+    {mode === 'learned-memory' && <path d="M6 26 Q41 -19 76 26 M40 26 Q75 -19 110 26" strokeDasharray="3 3" strokeOpacity=".8"/>}
     {mode === 'coupled-reservoir' && <path d="M76 26 Q93 2 110 26"/>}
     {isOpeningOnlyNote(choices.invitation) && <circle cx="6" cy="26" r="5.5" strokeOpacity=".8"/>}
     {[6, 40, 76, 110].map(x => <circle key={x} cx={x} cy="26" r="3" fill={x === 110 ? 'currentColor' : 'var(--surface)'}/>)}
@@ -39,6 +41,7 @@ function Preview({ choices, writer }: { choices: OpenTimeChoices; writer: Beneat
   const [later, setLater] = useState(false);
   const metal = isMetalEndpoint(choices.endpoint);
   const openingOnly = isOpeningOnlyNote(choices.invitation) ? OPENING_NOTES[choices.invitation] : null;
+  const learned = choices.invitation === 'learned';
   const singleShard = choices.loss === 'shards' && choices.returns === 'both';
   const preview = openTimePreview(singleShard ? { ...choices, returns: 'recalled' } : choices);
   const [opening, readings] = preview.first.split('\n\n---\n\n');
@@ -62,12 +65,14 @@ function Preview({ choices, writer }: { choices: OpenTimeChoices; writer: Beneat
     {later && singleShard && <p>After word loss begins, only the first slot returns as fragments.</p>}
     <dl>
       <div><dt>System</dt><dd>{OPEN_TIME_SYSTEM_OPTIONS.find(o => o.id === openTimeSystemOf(choices.invitation))!.label}</dd></div>
-      <div><dt>Earlier text</dt><dd>{openingOnly ? 'Kept verbatim while it fits' : returns[choices.returns]}</dd></div>
+      <div><dt>Earlier text</dt><dd>{learned ? 'Last complete reply' : openingOnly ? 'Kept verbatim while it fits' : returns[choices.returns]}</dd></div>
       {choices.returns !== 'none' && <div><dt>Word loss</dt><dd>{!loss.share ? 'None' : Math.round(loss.share * 100) + '% target ' + (choices.lossAfterTurn === 0 ? 'from the first return' : 'after turn ' + (numberValue(choices.lossAfterTurn) || '…'))}</dd></div>}
+      {learned && <div><dt>Older pages</dt><dd>Learned associations</dd></div>}
       {openingOnly && <div><dt>Context window</dt><dd>8,192 tokens</dd></div>}
       <div><dt>Readings</dt><dd>{choices.readings ? 'After the note' : 'Omitted'}</dd></div>
     </dl>
-    <p>{openingOnly ? 'Earlier text stays in order while it fits. When the context fills, the writer can lose older turns or part of a long reply. Scope sends no automatic excerpts.'
+    <p>{learned ? 'The writer keeps the opening, its last complete reply with any attached note, and any unfinished reply while they fit. After two complete replies, a temporary layer can use older writing to shift the odds of the next token. Scope sends no automatic excerpts.'
+      : openingOnly ? 'Earlier text stays in order while it fits. When the context fills, the writer can lose older turns or part of a long reply. Scope sends no automatic excerpts.'
       : isContinuousNote(choices.invitation) ? 'The app schedules time. If the writer stops before the first token, the turn passes without an entry. Memory can still affect later writing.'
       : metal ? continuous ? 'Continuous writer · ' + writer.engine + '. The opening sets the thread. The app adds no past entries or numerical readings.' : 'The app requests no pasted entries or readings. Continuity depends on the connected writer.'
       : 'This is the app’s request template. Open a saved entry to inspect its actual prompt.'}</p>
@@ -226,7 +231,7 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, startLabel
         <fieldset disabled={locked || busy === 'starting'}>
           <legend>Starting points</legend>
           <div className="studio-paths">
-            {OPEN_TIME_PRESETS.map(p => <button key={p.id} type="button" aria-pressed={presetId === p.id}
+            {OPEN_TIME_PRESETS.map(p => <button key={p.id} type="button" data-metal={isContinuousNote(p.choices.invitation)} aria-pressed={presetId === p.id}
               title={p.choices.entries + (isContinuousNote(p.choices.invitation) ? ' turns · Metal' : ' entries · Ollama')}
               onClick={() => select(p.preferredEndpoint ?? choices.endpoint, p.id)}>
               <ReturnDiagram preset={p}/><strong>{paths[p.id][0]}</strong><small>{paths[p.id][1]}</small>
@@ -268,12 +273,13 @@ export default function OpenTimeSetup({ disabled, blocked, startNote, startLabel
           <legend>Run length</legend>
           <div className="studio-length">
             <div className="studio-switch" role="group" aria-label={continuous ? 'Scheduled turns' : 'Entry count'}>
-              {[isOpeningOnlyNote(note) ? 8 : 5, 20, 40, 180].map(n => <button type="button" key={n} aria-pressed={choices.entries === n}
+              {[note === 'learned' ? 12 : isOpeningOnlyNote(note) ? 8 : 5, 20, 40, 180].map(n => <button type="button" key={n} aria-pressed={choices.entries === n}
                 onClick={() => patch({ entries: n }, true)}>{n}</button>)}
             </div>
             <label>{continuous ? 'Scheduled turns' : 'Entries to write'}<input type="number" min={2} max={360} value={numberValue(choices.entries)} onChange={e => patch({ entries: e.target.valueAsNumber }, true)}/></label>
             <label>Seed<input inputMode="numeric" value={seed} onChange={e => { edited.current = true; setSeed(e.target.value); }}/></label>
           </div>
+          {note === 'learned' && choices.entries === 2 && <p>Two turns can only warm up the layer. It takes at least a third turn to see it in use.</p>}
           {continuous && startNote && !error && <p>{runNote}</p>}
         </fieldset>
         <div className="open-time-start">

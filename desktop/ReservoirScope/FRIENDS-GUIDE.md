@@ -29,6 +29,18 @@ You can send a note at a turn boundary. It becomes part of the context.
 message, choose **Continuous** and **No opening note**. **Open room** and
 **Coupled reservoir** use an Ollama writer and different memory settings.
 
+## Try learned memory
+
+Choose **Open time → Learned memory** for twelve opportunities with the same
+opening. The writer keeps the most recent complete reply in view while it
+fits. A temporary layer learns from earlier writing. After two replies, try
+reading the next one before looking at the numbers. Expand the context line
+under the entry and open **Memory and turn boundaries** to see whether the
+learned layer changed a sampled choice.
+
+Pause to read together. Leave the app and Metal writer open to resume with
+the same learned state. The writing stays in the journal after you quit.
+
 ## Read a run
 
 Use **Entries** to read the writing. Look under **Writer** for the memory
@@ -36,5 +48,5 @@ measurements that matched a specific reply. A change to the model’s token
 probabilities can leave the sampled text unchanged. First-person language
 is part of the writing and cannot establish subjective experience.
 
-[Writer settings and memory limits](STUDIO.md) describes the two invitation
-presets, how much history stays available, and the separate Studio preview.
+[Writer settings and memory limits](STUDIO.md) describes the opening
+choices, how much history stays available, and the separate Studio preview.

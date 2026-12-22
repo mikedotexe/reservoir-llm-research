@@ -26,9 +26,13 @@ export function metalWriterBlock(writer: BeneathWriterStatus | null, model: stri
   if (writer.served_name !== model) {
     return { label: 'Model changed', message: `The Metal writer is serving ${writer.served_name}. Refresh and select the model it serves.` };
   }
+  if (invitation === 'learned' && writer.engine !== 'chronotope3d') {
+    return { label: 'Update writer', message: 'Learned memory requires the chronotope3d Metal writer. The connected writer does not report that engine.' };
+  }
   if (isContinuousNote(invitation) && (writer.model_only_start !== true || writer.model_only_flow !== 1
     || (isOpeningOnlyNote(invitation) && writer.one_invitation !== 1)
-    || (invitation === 'page' && writer.open_page !== 1)
+    || ((invitation === 'page' || invitation === 'learned') && writer.open_page !== 1)
+    || (invitation === 'learned' && writer.learned_memory !== 1)
     || !['chronotope3d', 'torus3d'].includes(writer.engine ?? ''))) {
     return { label: 'Update writer', message: continuousLabel(invitation) + ' needs the continuous Metal writer bundled with this version of Reservoir Scope. The connected writer does not report support.' };
   }

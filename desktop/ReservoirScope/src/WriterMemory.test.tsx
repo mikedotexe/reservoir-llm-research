@@ -10,6 +10,47 @@ describe('writer memory evidence', () => {
     expect(page).toContain('Opening</dt><dd>Open page');
     expect(page).not.toContain('One invitation');
   });
+  it('separates older pages, learned shifts and paired draws with the reservoir read held fixed', () => {
+    const html = renderToStaticMarkup(<WriterMemory memory={{
+      open_page: 1, learned_memory: 1, learned_pages: 3, learned_examples: 42, learned_steps: 6,
+      learned_draw_checks: 8, learned_draw_changes: 1, read_steps: 8, draw_checks: 8, draw_changes: 2,
+    }}/>);
+    expect(html).toContain('Opening</dt><dd>Open page · Learned memory');
+    expect(html).toContain('Older pages available</dt><dd>3');
+    expect(html).toContain('Eligible examples</dt><dd>42');
+    expect(html).toContain('Steps with a learned shift</dt><dd>6');
+    expect(html).toContain('Samples changed by the learned layer</dt><dd>1 of 8');
+    expect(html).toContain('Samples changed by the read</dt><dd>2 of 8');
+    expect(html).toContain('same context, random draw and reservoir read');
+  });
+  it('shows measured zeros during warm-up and suppresses missing or inconsistent learned comparisons', () => {
+    const zero = renderToStaticMarkup(<WriterMemory memory={{
+      learned_memory: 1, learned_pages: 0, learned_examples: 0, learned_steps: 0, read_steps: 7, learned_draw_checks: 7, learned_draw_changes: 0,
+    }}/>);
+    expect(zero).toContain('Older pages available</dt><dd>0');
+    expect(zero).toContain('Samples changed by the learned layer</dt><dd>0 of 7');
+    const legacy = renderToStaticMarkup(<WriterMemory memory={{ open_page: 1, learned_pages: 8, learned_steps: 2 }}/>);
+    expect(legacy).not.toMatch(/Older pages|learned/i);
+    for (const partial of [{ read_steps: 5 }, { learned_draw_checks: undefined }, { learned_draw_changes: undefined }, { learned_draw_checks: 0 },
+      { learned_draw_changes: -1 }, { learned_draw_changes: 5 }, { learned_draw_changes: 1.5 }, { learned_steps: 0 }]) {
+      const html = renderToStaticMarkup(<WriterMemory memory={{
+        learned_memory: 1, read_steps: 4, learned_draw_checks: 4, learned_draw_changes: 1, learned_pages: -1, ...partial,
+      }}/>);
+      expect(html).not.toMatch(/Samples changed by the learned layer|Older pages available|Eligible examples/);
+    }
+  });
+  it('reports only ordered one-based positions for verified draws, with a clear truncation label', () => {
+    const render = (positions: number[], changes = 2) => renderToStaticMarkup(<WriterMemory memory={{
+      learned_memory: 1, learned_draw_changes: changes, read_steps: 20, learned_draw_checks: 20, learned_changed_positions: positions,
+    }}/>);
+    expect(render([1, 20])).toContain('Changed token positions</dt><dd>1, 20');
+    expect(render([1, 2, 3, 4, 6, 10, 14, 19], 9)).toContain('Changed token positions (first 8)</dt><dd>1, 2, 3, 4, 6, 10, 14, 19');
+    for (const invalid of [[0, 1], [2, 1], [3, 3], [1, 4.5], [1, 21], [1, 1025], [1], [1, 2, 3], []]) {
+      expect(render(invalid)).not.toContain('Changed token positions');
+    }
+    expect(render([1, 2, 3, 4, 5, 6, 7, 8, 9], 9)).not.toContain('Changed token positions');
+    expect(render([1, 2, 3, 4, 5, 6, 7, 8], 21)).not.toContain('Changed token positions');
+  });
   it('keeps old snapshots separate from final measurements and unknown queries', () => {
     const html = renderToStaticMarkup(<WriterMemory memory={{ enabled: true, before: 0, spatial: 21, landmarks: 3 }}/>);
     expect(html).toContain('Identifier writes</dt><dd>0 before');
@@ -30,6 +71,16 @@ describe('writer memory evidence', () => {
     expect(html).not.toContain('Identifier writes');
     expect(html).toContain('Missing spans</dt><dd>1');
     expect(html).toContain('Spans strengthened</dt><dd>0');
+  });
+  it('distinguishes a changed draw from a new leader and omits incomplete replays', () => {
+    const render = (m: { draw_checks?: number; draw_changes?: number }) =>
+      renderToStaticMarkup(<WriterMemory memory={{ read_steps: 8, leader_changes: 1, ...m }}/>);
+    expect(render({ draw_checks: 8, draw_changes: 0 })).toContain('Samples changed by the read</dt><dd>0 of 8');
+    expect(render({ draw_checks: 8, draw_changes: 2 })).toContain('2 of 8');
+    for (const m of [{}, { draw_checks: 8 }, { draw_checks: 7, draw_changes: 0 },
+      { draw_checks: 8, draw_changes: 9 }, { draw_checks: 8, draw_changes: -1 }]) {
+      expect(render(m)).not.toContain('Samples changed');
+    }
   });
   it('shows real zeroes and both boundaries, with no extrapolation', () => {
     const html = renderToStaticMarkup(<WriterMemory memory={{

@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_OPEN_TIME, isContinuousNote, OPEN_TIME_YOURS, OPEN_TIME_PAGE, openTimeChoicesOf, OPEN_TIME_AGENDA_CANCELLED, OPEN_TIME_AWAY, OPEN_TIME_EARLIER, OPEN_TIME_INVITATIONS, OPEN_TIME_NOTE, OPEN_TIME_RECENT, OPEN_TIME_RETURNS, OPEN_TIME_SOLO, OPEN_TIME_STANDING_TEXT, openTimeConfig, openTimeError, openTimeForm, openTimeInvitationFor, openTimePreview, openTimePromptsOfConfig, openTimeSummary, openTimeSystemOf, openTimeTurnNoteOf, openTimeVersion, type OpenTimeChoices } from './openTime';
-import { EMPTY_OPENING, ONE_INVITATION, OPEN_PAGE, validOpenTimeReadings, OPEN_TIME_PROMPT_VERSIONS, isOpenTimePrompt, isSustainedPromptVersion, returnsTwoEntries, validDifferenceControls, validFieldControls, validMemoryForm, validMemoryPolicy, validMemoryRecentExclusion, validWritingLimits, DEFAULT_SUSTAINED_CONFIG } from './myReservoirTypes';
+import { EMPTY_OPENING, ONE_INVITATION, OPEN_PAGE, LEARNED_MEMORY, validOpenTimeReadings, OPEN_TIME_PROMPT_VERSIONS, isOpenTimePrompt, isSustainedPromptVersion, returnsTwoEntries, validDifferenceControls, validFieldControls, validMemoryForm, validMemoryPolicy, validMemoryRecentExclusion, validWritingLimits, DEFAULT_SUSTAINED_CONFIG } from './myReservoirTypes';
 
 const rust = readFileSync(fileURLToPath(new URL('../crates/reservoir-core/src/sustained.rs', import.meta.url)), 'utf8');
 /** A frozen engine constant, read from the Rust source with its escapes resolved. */
@@ -77,6 +77,7 @@ describe('open time: a few choices become full session settings', () => {
   it.each([
     { invitation: 'yours', promptVersion: ONE_INVITATION, first: 'This time is yours.', label: 'One invitation' },
     { invitation: 'page', promptVersion: OPEN_PAGE, first: "This page is yours, Gemma. There's no need to address anyone or offer help.", label: 'Open page' },
+    { invitation: 'learned', promptVersion: LEARNED_MEMORY, first: OPEN_TIME_PAGE, label: 'Learned memory' },
   ] as const)('sends just the opening for $label and preserves the schedule on repeat', ({ invitation, promptVersion, first, label }) => {
     const c = chosen({ invitation, endpoint: 'http://127.0.0.1:11435', returns: 'none', readings: false, loss: 'whole', entries: 8 });
     expect(openTimeError(c)).toBeNull();
@@ -92,7 +93,10 @@ describe('open time: a few choices become full session settings', () => {
     const custom = { ...c, temperature: 0, turnEvery: 1 };
     expect(openTimeChoicesOf(openTimeConfig(custom))).toEqual(custom);
     expect(openTimePromptsOfConfig(config)).toMatchObject({ noteId: invitation, noteText: first, systemText: null });
-    expect(openTimeSummary(config)).toMatchObject({ invitation: label, returns: 'verbatim context while it fits' });
+    expect(openTimeSummary(config)).toMatchObject({
+      invitation: label,
+      returns: invitation === 'learned' ? 'last complete reply and learned associations from older pages' : 'verbatim context while it fits',
+    });
     expect(validWritingLimits(config) && validMemoryForm(config) && validOpenTimeReadings(config)).toBe(true);
     expect(validWritingLimits({ ...config, outputTokens: 1025 })).toBe(false);
     expect(validMemoryForm({ ...config, memoryForm: undefined })).toBe(false);
