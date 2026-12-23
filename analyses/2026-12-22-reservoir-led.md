@@ -74,6 +74,33 @@ Removing the learned read changed two of 388 samples on this page. The intervent
 
 Both selected IDs occurred once on the only eligible older page, entry 1. Neither occurred in the 440-token prefix at the start of entry 3. ID 5181 had already appeared once earlier in entry 3. ID 4322 was absent from the entire active prefix up to draw 366. This is a specific local effect of the read when the earlier page was outside attention. The actual prefix, including draw 353, was used at draw 366. We cannot concatenate the alternatives into a counterfactual sentence. An inverse-CDF sample can also change when other tokens move probability mass. No claim about direct strengthening of either individual target follows from these IDs alone.
 
+## First run in Reservoir Scope Studio
+
+We then ran the [Studio preset](../desktop/ReservoirScope/STUDIO.md#try-reservoir-led) at `145069c2` with the 8-bit abliterated Gemma 4 31B MLX checkpoint, hidden states and H6. The initial three-minute readiness check expired during calibration. The same process finished loading before the first request. This was a fresh session with seed 2026122215, temperature 1, 8,192 context tokens, a 1,024-token segment limit and one invitation. We sent no later notes. We verified the six saved replies against the writer by model, response hash, sampling seed and request interval.
+
+| Opportunity | Controller ticks in this window | Outcome | Generated tokens | Older pages eligible for weighting |
+| --- | ---: | --- | ---: | ---: |
+| 1 | 0 | Opening | 407 | 0 |
+| 2 | 24 | Trigger | 387 | 0 |
+| 3 | 26 | Trigger | 472 | 1 |
+| 4 | 28 | Trigger | 510 | 2 |
+| 5 | 32 | Quiet | 0 | — |
+| 6 | 1 | Trigger | 584 | 3 |
+| 7 | 30 | Trigger | 644 | 4 |
+| 8–12 | 32 each | Quiet | 0 | — |
+
+All six replies ended with a sampled stop. No call stopped before its first token. The other six windows did no inference. Activity carried from opportunity 5 into 6. The run reached its scheduled limit at step 361. The private records and journal prose stay outside Git.
+
+| Same-prefix comparison | Changed samples | Verified draws |
+| --- | ---: | ---: |
+| Combined read versus native scores | 31 | 2,602 |
+| Learned component including page weighting versus H6 alone | 27 | 2,214 |
+| Reservoir weighting versus ordinary Learned with H6 | 7 | 2,214 |
+
+The comparisons overlap and include the sampled stops. In the fifth reply, page weighting changed draw 82 to a word that became the subject of the following paragraphs. The selected ID had never occurred in the session. A different change in the fourth reply left an article that no longer agreed with the following word. This one run establishes that weighting can affect sampled language. It cannot establish an improvement in writing or a causal link between a quiet interval and the theme of the next reply.
+
+We also replayed the controller using re-tokenized replies at the eligible positions recorded by the writer. Token counts, event times and peak counts agreed with the six receipts. After the last reply, the first two simulated windows peaked at 23 and 22 active units. The gate requires 24 for twelve ticks. The reconstruction stayed quiet for 4,096 ticks. Clearing only slow adaptation at that boundary produced a crossing at tick 26. This exploratory comparison involved no further model calls. The absence of another entry here reflects the controller's behavior.
+
 ## Reproduction
 
 Keep model files, the earlier private history and raw outputs outside Git. Use new output paths for each run. The GGUF bridge must expose the native stops. The two models have different representations. Running the pilot again includes a later diagnostic comparison against the untouched native distribution.
