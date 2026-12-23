@@ -1,4 +1,4 @@
-import { EMPTY_OPENING, ONE_INVITATION, OPEN_PAGE, LEARNED_MEMORY, ONE_INVITATION_LIMIT, isContinuousPrompt, isMetalEndpoint, DEFAULT_SUSTAINED_CONFIG, DEFAULT_WRITING_TEMPERATURE, effectiveMemoryForm, effectiveMemoryPolicy, effectiveMemoryRecentExclusion, effectivePromptVersion, effectiveTemperature, isOpenTimePrompt, returnsTwoEntries, sendsOpenTimeReadings, type SustainedConfig, type SustainedMemoryForm, type SustainedPromptVersion } from './myReservoirTypes';
+import { EMPTY_OPENING, ONE_INVITATION, OPEN_PAGE, LEARNED_MEMORY, RESERVOIR_LED, ONE_INVITATION_LIMIT, isContinuousPrompt, isMetalEndpoint, DEFAULT_SUSTAINED_CONFIG, DEFAULT_WRITING_TEMPERATURE, effectiveMemoryForm, effectiveMemoryPolicy, effectiveMemoryRecentExclusion, effectivePromptVersion, effectiveTemperature, isOpenTimePrompt, returnsTwoEntries, sendsOpenTimeReadings, type SustainedConfig, type SustainedMemoryForm, type SustainedPromptVersion } from './myReservoirTypes';
 import { isLikelyEmbeddingModel } from './openTimeModels';
 
 /**
@@ -9,6 +9,8 @@ import { isLikelyEmbeddingModel } from './openTimeModels';
  */
 export const OPEN_TIME_YOURS = 'This time is yours.';
 export const OPEN_TIME_PAGE = "This page is yours, Gemma. There's no need to address anyone or offer help.";
+/** Reader-facing explanation only. Never included in the opening or later turns. */
+export const RESERVOIR_LED_NOTE = 'After the opening, reservoir activity can start a new reply. A quiet window passes without a model call. Your notes and unfinished replies go straight to the writer.';
 export const OPEN_TIME_NOTE = "We have plenty of time to ourselves, with no work needed. Let's use this time however we wish.";
 export const OPEN_TIME_AWAY = "We have plenty of time, with no work needed. I'm stepping away for a while, so this time is yours to use however you wish.";
 export const OPEN_TIME_SOLO = 'There is plenty of open time ahead, with no work needed. No external messages will follow—this is one continuous, private train of thought to use however you wish.';
@@ -33,6 +35,7 @@ export const OPENING_NOTES = {
   yours: { id: 'yours', label: 'One invitation', text: OPEN_TIME_YOURS, version: ONE_INVITATION },
   page: { id: 'page', label: 'Open page', text: OPEN_TIME_PAGE, version: OPEN_PAGE },
   learned: { id: 'learned', label: 'Learned memory', text: OPEN_TIME_PAGE, version: LEARNED_MEMORY },
+  prime: { id: 'prime', label: 'Reservoir-led', text: OPEN_TIME_PAGE, version: RESERVOIR_LED },
 } as const;
 type ContinuousNote = 'empty' | keyof typeof OPENING_NOTES;
 export const isOpeningOnlyNote = (id?: string): id is keyof typeof OPENING_NOTES => id !== undefined && Object.hasOwn(OPENING_NOTES, id);
@@ -120,7 +123,7 @@ export function openTimePromptsOfConfig(config: SustainedConfig): { systemId: Op
   return { systemId: sysId, systemLabel: sys.label, systemText: sys.text, noteId, noteLabel: note.label, noteText: note.text };
 }
 
-export type OpenTimePresetId = 'coupled-reservoir' | 'open-room' | 'stepping-away' | 'torus-long-run' | 'one-invitation' | 'open-page' | 'learned-memory';
+export type OpenTimePresetId = 'coupled-reservoir' | 'open-room' | 'stepping-away' | 'torus-long-run' | 'one-invitation' | 'open-page' | 'learned-memory' | 'prime';
 export interface OpenTimePreset {
   id: OpenTimePresetId;
   label: string;
@@ -140,6 +143,7 @@ export interface OpenTimePreset {
  * 5. One invitation on Metal starts with one user sentence.
  * 6. Open page addresses Gemma once and leaves the audience open.
  * 7. Learned memory keeps that opening and learns from older writing during the run.
+ * 8. Reservoir-led also lets the reservoir decide whether to start a new reply.
  */
 export const OPEN_TIME_PRESETS: OpenTimePreset[] = [
   {
@@ -176,6 +180,15 @@ export const OPEN_TIME_PRESETS: OpenTimePreset[] = [
     lines: ['One opening note.', 'Older pages can affect token choices.', '12 scheduled turns.'],
     preferredEndpoint: 'http://127.0.0.1:11435',
     choices: { invitation: 'learned', returns: 'none', loss: 'whole', markGaps: false, lossAfterTurn: 10, readings: false, entries: 12 },
+  },
+  {
+    id: 'prime',
+    label: 'Reservoir-led',
+    tag: 'Experimental',
+    summary: 'The same opening as Learned memory. Reservoir activity can start a new reply or leave the page quiet.',
+    lines: ['One opening note.', 'Quiet windows pass without a model call.', '12 opportunities including the opening.'],
+    preferredEndpoint: 'http://127.0.0.1:11435',
+    choices: { invitation: 'prime', returns: 'none', loss: 'whole', markGaps: false, lossAfterTurn: 10, readings: false, entries: 12 },
   },
   {
     id: 'open-room',
@@ -412,7 +425,7 @@ export function openTimeSummary(config: SustainedConfig): { invitation: string; 
   if (!isOpenTimePrompt(version)) return null;
   const id = openTimeInvitationOfVersion(version);
   const policy = effectiveMemoryPolicy(config), form = effectiveMemoryForm(config);
-  const returns = id === 'learned' ? 'last complete reply and learned associations from older pages'
+  const returns = id === 'learned' || id === 'prime' ? 'last complete reply and learned associations from older pages'
     : isOpeningOnlyNote(id) ? 'verbatim context while it fits' : form.kind === 'none' ? 'nothing on the page (sub-verbal only)'
     : returnsTwoEntries(version) ? 'the recalled older entry, then the last entry'
     : policy === 'latest' ? 'the last entry' : policy === 'state-residual' ? 'an older entry the reservoir recalls' : `one entry (${policy})`;

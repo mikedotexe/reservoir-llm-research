@@ -470,6 +470,8 @@ pub struct SustainedSummary {
     pub turn_count: u64,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub empty_stop_turns: Vec<u64>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub quiet_window_turns: Vec<u64>,
     pub can_start: bool,
     pub can_pause: bool,
     pub can_stop: bool,
@@ -533,6 +535,7 @@ struct Active {
     used_bytes: u64,
     catalog: Vec<JournalIndex>,
     empty_stop_turns: Vec<u64>,
+    quiet_window_turns: Vec<u64>,
     epoch: u64,
     worker_active: bool,
     run_requested: bool,
@@ -789,6 +792,7 @@ impl SustainedState {
         a.dispatch_once = false;
         a.catalog = catalog;
         a.empty_stop_turns = retained.report.empty_stop_turns;
+        a.quiet_window_turns = retained.report.quiet_window_turns;
         a.used_bytes = retained.report.size_bytes;
         diagnostic(a, &format!("Explicit discard released unsaved progress after durable step {} (live step was {}). The verified Ready prefix and all committed files are unchanged; this stopped decision is process-local, not a saved terminal manifest.", a.engine.step(), live_step));
         Ok(())
@@ -901,6 +905,7 @@ impl SustainedState {
             used_bytes,
             catalog: vec![],
             empty_stop_turns: vec![],
+            quiet_window_turns: vec![],
             epoch: 0,
             worker_active: false,
             run_requested: false,
@@ -1475,9 +1480,12 @@ impl SustainedState {
             .persist(&mut a.manifest, &a.committed, &mut a.engine, admission)
         {
             Ok(cp) => {
-                if let Some(turn) = recorded_empty_stop(&a.committed, &events) {
-                    a.empty_stop_turns.push(turn);
-                }
+                record_silence(
+                    &a.committed,
+                    &events,
+                    &mut a.empty_stop_turns,
+                    &mut a.quiet_window_turns,
+                );
                 a.committed = cp;
                 if a.manifest.phase == "budgetReached" {
                     a.run_requested = false;
@@ -2089,6 +2097,8 @@ impl SustainedState {
         external: Option<reservoir_core::sustained::ExternalFeedback>,
         duration_ms: u64,
     ) -> Result<(), AppError> {
+        use crate::model_transport::{EMPTY_STOP, QUIET_WINDOW};
+        use reservoir_core::session::ProviderPromptEvaluation;
         let mut g = self.lock()?;
         let Some(a) = g.active.as_mut() else {
             return Ok(());
@@ -2109,16 +2119,27 @@ impl SustainedState {
             a.manifest.phase = "interrupted".into();
         } else {
             match response {
-                Ok(r) if r.stop_reason.as_deref() == Some(crate::model_transport::EMPTY_STOP) => {
+                Ok(r) if matches!(r.stop_reason.as_deref(), Some(EMPTY_STOP | QUIET_WINDOW)) => {
+                    let quiet = r.stop_reason.as_deref() == Some(QUIET_WINDOW);
+                    let version = a.engine.specification().prompt_version;
+                    let no_prefill = matches!(
+                        r.provider_prompt_evaluation,
+                        Some(ProviderPromptEvaluation::Reported { count: 0 })
+                    );
                     if p.request_started
-                        && allows_empty_stop(a.engine.specification().prompt_version, p)
+                        && allows_empty_stop(version, p)
+                        && (!quiet || (allows_quiet_window(version, p.turn_id) && no_prefill))
                         && r.provider_model == p.configuration.model
                         && r.complete
                         && r.token_count == Some(0)
                         && r.text.is_empty()
                         && external.is_none()
                     {
-                        let reason = empty_stop_reason(p.turn_id);
+                        let reason = if quiet {
+                            quiet_window_reason(p.turn_id)
+                        } else {
+                            empty_stop_reason(p.turn_id)
+                        };
                         // Advance on the existing cadence with the last applied
                         // feedback intact. The skipped opportunity is replayable.
                         a.engine.skip_pending(&reason).map_err(ce)?;
@@ -2129,7 +2150,11 @@ impl SustainedState {
                         a.engine
                             .fail_language(
                                 attempt,
-                                "The writer reported an invalid empty stop for this request.",
+                                if quiet {
+                                    "The writer reported an invalid quiet window for this request."
+                                } else {
+                                    "The writer reported an invalid empty stop for this request."
+                                },
                             )
                             .map_err(ce)?;
                     }
@@ -2288,6 +2313,7 @@ impl SustainedState {
             journal_count: a.catalog.len() as u64,
             turn_count: cp.attempt_cursor,
             empty_stop_turns: a.empty_stop_turns.clone(),
+            quiet_window_turns: a.quiet_window_turns.clone(),
             can_start: !a.worker_active
                 && !a.engine.check_in_complete()
                 && !a.run_requested
@@ -2650,6 +2676,7 @@ impl SustainedState {
             used_bytes: v.report.size_bytes,
             catalog,
             empty_stop_turns: v.report.empty_stop_turns,
+            quiet_window_turns: v.report.quiet_window_turns,
             epoch: 0,
             worker_active: false,
             run_requested: false,
@@ -2708,14 +2735,22 @@ fn allows_empty_stop(
 fn empty_stop_reason(turn: u64) -> String {
     format!("Turn {turn} ended before the first token. No journal entry was added.")
 }
+fn allows_quiet_window(version: SustainedPromptVersion, turn: u64) -> bool {
+    version == SustainedPromptVersion::OpenTimePrimeV1 && turn > 1
+}
+fn quiet_window_reason(turn: u64) -> String {
+    format!("Turn {turn} had no reservoir event. The model was not called.")
+}
 /// Derive the UI's turn IDs from committed transitions, never a gap in the
-/// journal or diagnostic text. Each stop consumes one bounded attempt.
-pub(crate) fn recorded_empty_stop(
+/// journal or diagnostic text. Both outcomes consume one bounded attempt.
+pub(crate) fn record_silence(
     previous: &SustainedCheckpoint,
     events: &[reservoir_core::sustained::SustainedEvent],
-) -> Option<u64> {
+    empty_stops: &mut Vec<u64>,
+    quiet_windows: &mut Vec<u64>,
+) {
     let SustainedPhase::Language(p) = &previous.state.phase else {
-        return None;
+        return;
     };
     // Dispatch is normally committed in the same segment as settlement.
     // A pause can commit the dispatched attempt in a separate segment.
@@ -2729,14 +2764,20 @@ pub(crate) fn recorded_empty_stop(
         {
             stop
         }
-        _ => return None,
+        _ => return,
     };
     let SustainedEventKind::Skipped { reason } = &event.kind else {
-        return None;
+        return;
     };
-    (allows_empty_stop(previous.state.specification.prompt_version, p)
-        && *reason == empty_stop_reason(p.turn_id))
-    .then_some(p.turn_id)
+    let version = previous.state.specification.prompt_version;
+    if !allows_empty_stop(version, p) {
+        return;
+    }
+    if *reason == empty_stop_reason(p.turn_id) {
+        empty_stops.push(p.turn_id);
+    } else if allows_quiet_window(version, p.turn_id) && *reason == quiet_window_reason(p.turn_id) {
+        quiet_windows.push(p.turn_id);
+    }
 }
 
 fn active<'a>(g: &'a mut Inner, id: &str, generation: &str) -> Result<&'a mut Active, AppError> {

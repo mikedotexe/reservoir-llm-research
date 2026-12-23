@@ -159,6 +159,11 @@ fn one_invitation_is_frozen_and_never_replayed_as_a_turn_prompt() {
         "reservoir-journal-open-time-learned-v1",
         "This page is yours, Gemma. There's no need to address anyone or offer help.",
     );
+    assert_single_invitation(
+        SustainedPromptVersion::OpenTimePrimeV1,
+        "reservoir-journal-open-time-prime-v1",
+        "This page is yours, Gemma. There's no need to address anyone or offer help.",
+    );
 }
 
 fn assert_single_invitation(version: SustainedPromptVersion, id: &str, opening: &str) {
@@ -205,6 +210,7 @@ fn one_invitation_rejects_additional_prompts_and_midrun_switches() {
         SustainedPromptVersion::OpenTimeYoursV1,
         SustainedPromptVersion::OpenTimePageV1,
         SustainedPromptVersion::OpenTimeLearnedV1,
+        SustainedPromptVersion::OpenTimePrimeV1,
     ] {
         assert_invitation_rules(version);
     }
@@ -241,6 +247,7 @@ fn assert_invitation_rules(version: SustainedPromptVersion) {
         SustainedPromptVersion::OpenTimeYoursV1,
         SustainedPromptVersion::OpenTimePageV1,
         SustainedPromptVersion::OpenTimeLearnedV1,
+        SustainedPromptVersion::OpenTimePrimeV1,
     ] {
         if changed_version == version {
             continue;

@@ -206,6 +206,10 @@ fn one_invitation_checks_the_writer_and_queues_an_early_note_after_silence() {
         SustainedPromptVersion::OpenTimeLearnedV1,
         ContinuousInvitation::Learned,
     );
+    check_early_note(
+        SustainedPromptVersion::OpenTimePrimeV1,
+        ContinuousInvitation::Prime,
+    );
 }
 
 fn check_early_note(version: SustainedPromptVersion, expected: ContinuousInvitation) {
@@ -293,6 +297,7 @@ fn one_invitation_resumes_after_a_silent_opening_without_starting_over() {
         SustainedPromptVersion::OpenTimeYoursV1,
         SustainedPromptVersion::OpenTimePageV1,
         SustainedPromptVersion::OpenTimeLearnedV1,
+        SustainedPromptVersion::OpenTimePrimeV1,
     ] {
         check_resume_after_silence(version);
     }
@@ -333,6 +338,7 @@ fn one_invitation_rejects_an_unverified_limit_or_a_truncated_generation() {
         SustainedPromptVersion::OpenTimeYoursV1,
         SustainedPromptVersion::OpenTimePageV1,
         SustainedPromptVersion::OpenTimeLearnedV1,
+        SustainedPromptVersion::OpenTimePrimeV1,
     ] {
         check_rejected_limit(version);
     }
@@ -364,6 +370,128 @@ fn check_rejected_limit(version: SustainedPromptVersion) {
             "{case}"
         );
         assert_eq!(saved.report.journal_count, 0, "{case}");
+    }
+}
+
+fn quiet_window() -> LanguageResponse {
+    LanguageResponse {
+        stop_reason: Some(crate::model_transport::QUIET_WINDOW.into()),
+        provider_prompt_evaluation: Some(
+            reservoir_core::session::ProviderPromptEvaluation::Reported { count: 0 },
+        ),
+        ..empty_stop()
+    }
+}
+
+#[test]
+fn prime_keeps_idle_windows_distinct_from_sampled_stops_across_pause_and_resume() {
+    let (dir, s, session, epoch) = mock_writer(one_invitation_config(
+        SustainedPromptVersion::OpenTimePrimeV1,
+    ));
+    let first = next_invitation_request(&s, epoch, &session, false);
+    s.settle(epoch, first.attempt_id, Ok(entry(1)), None, 3)
+        .unwrap();
+    let second = next_invitation_request(&s, epoch, &session, false);
+    assert_eq!(second.turn_id, 2);
+    let before = s.lock().unwrap().active.as_ref().unwrap().committed.clone();
+    assert!(before.state.held_journal_id.is_some());
+    s.settle(epoch, second.attempt_id, Ok(quiet_window()), None, 3)
+        .unwrap();
+    let saved = s.shared.store.verify(&session.session_id).unwrap();
+    assert_eq!(saved.report.quiet_window_turns, [2]);
+    assert!(saved.report.empty_stop_turns.is_empty());
+    assert_eq!(saved.report.journal_count, 1);
+    assert_eq!(saved.checkpoint.state.held_vector, before.state.held_vector);
+    assert_eq!(
+        saved.checkpoint.state.held_journal_id,
+        before.state.held_journal_id
+    );
+    let third = next_invitation_request(&s, epoch, &session, false);
+    s.settle(epoch, third.attempt_id, Ok(empty_stop()), None, 3)
+        .unwrap();
+    let fourth = next_invitation_request(&s, epoch, &session, false);
+    s.pause("pause".into(), &session.session_id, &session.generation)
+        .unwrap();
+    s.settle(epoch, fourth.attempt_id, Ok(quiet_window()), None, 3)
+        .unwrap();
+    let summary = s.get("summary".into(), None).unwrap().summary.unwrap();
+    assert_eq!((summary.turn_count, summary.journal_count), (4, 1));
+    assert_eq!(
+        serde_json::to_value(&summary).unwrap()["quietWindowTurns"],
+        serde_json::json!([2, 4])
+    );
+    assert_eq!(summary.empty_stop_turns, [3]);
+    drop(s);
+    let reopened = SustainedState::new(dir.path().join("store"));
+    let restored = reopened
+        .resume(
+            "restore".into(),
+            &summary.session_id,
+            &summary.generation,
+            &summary.revision,
+        )
+        .unwrap()
+        .summary
+        .unwrap();
+    assert_eq!(restored.quiet_window_turns, [2, 4]);
+    assert_eq!(restored.empty_stop_turns, [3]);
+}
+
+#[test]
+fn quiet_window_rejects_wrong_mode_opening_note_or_malformed_empty_reply() {
+    for case in [
+        "mode",
+        "opening",
+        "note",
+        "count",
+        "prefill",
+        "missing prefill",
+        "space",
+        "other model",
+        "incomplete",
+    ] {
+        let version = if case == "mode" {
+            SustainedPromptVersion::OpenTimeLearnedV1
+        } else {
+            SustainedPromptVersion::OpenTimePrimeV1
+        };
+        let (_dir, s, session, epoch) = mock_writer(one_invitation_config(version));
+        if case != "opening" {
+            let first = next_invitation_request(&s, epoch, &session, false);
+            s.settle(epoch, first.attempt_id, Ok(entry(1)), None, 3)
+                .unwrap();
+        }
+        let mut response = quiet_window();
+        match case {
+            "mode" | "opening" => {}
+            "note" => {
+                s.lock().unwrap().active.as_mut().unwrap().queued_note = Some(QueuedCustomNote {
+                    operation_id: "note".into(),
+                    prompt: "A human note.".into(),
+                    include_context: false,
+                })
+            }
+            "count" => response.token_count = Some(1),
+            "prefill" => {
+                response.provider_prompt_evaluation =
+                    Some(reservoir_core::session::ProviderPromptEvaluation::Reported { count: 1 })
+            }
+            "missing prefill" => response.provider_prompt_evaluation = None,
+            "space" => response.text = " ".into(),
+            "other model" => response.provider_model = Some("other".into()),
+            "incomplete" => response.complete = false,
+            _ => unreachable!(),
+        }
+        let pending = next_invitation_request(&s, epoch, &session, case == "note");
+        s.settle(epoch, pending.attempt_id, Ok(response), None, 3)
+            .unwrap();
+        let saved = s.shared.store.verify(&session.session_id).unwrap();
+        assert!(
+            matches!(saved.checkpoint.state.phase, SustainedPhase::Blocked(_)),
+            "{case}"
+        );
+        assert!(saved.report.quiet_window_turns.is_empty(), "{case}");
+        assert!(saved.report.empty_stop_turns.is_empty(), "{case}");
     }
 }
 

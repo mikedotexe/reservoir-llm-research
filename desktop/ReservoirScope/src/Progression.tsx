@@ -3,7 +3,7 @@ import { errorText } from './api';
 import { myReservoirApi } from './myReservoirApi';
 import { MARKER_KEYS, MARKER_LABELS, progressionSummary } from './progressionMarkers';
 import { continuousWriter, ProgressionLoader, type ProgressionRow } from './progressionLoader';
-import { isContinuousPrompt, effectiveMemoryForm, type BeneathTurnSummary, type MyReservoirApi, type SustainedConfig, type SustainedJournal, type SustainedSummary } from './myReservoirTypes';
+import { isContinuousPrompt, RESERVOIR_LED, effectiveMemoryForm, type BeneathTurnSummary, type MyReservoirApi, type SustainedConfig, type SustainedJournal, type SustainedSummary } from './myReservoirTypes';
 import { openTimeSummary } from './openTime';
 import { topPushSources } from './sixReservoirsMath';
 import './openTime.css';
@@ -147,6 +147,7 @@ export function useProgressionRows(summary: SustainedSummary | null, enabled: bo
 }
 export default function Progression({ summary, selectedEntryId, onSelect, api = myReservoirApi, shared, beneathByTurn }: { summary: SustainedSummary; selectedEntryId?: string | null; onSelect?: (entryId: string, ordinal: number | null, row?: ProgressionRow) => void; api?: Pick<MyReservoirApi, 'journals' | 'journal'>; shared?: { rows: ProgressionRow[]; journals?: Record<string, SustainedJournal>; error: string; progress: string }; beneathByTurn?: Record<number, BeneathTurnSummary> }) {
   const own = useProgressionRows(summary, !shared, api);
+  const quiet = summary.config.promptVersion === RESERVOIR_LED ? summary.quietWindowTurns : undefined;
   const { rows, error, progress } = shared ?? own;
   const label = useId();
   // 0.55.1: the run read as a sequence is what the screen is for, so it is not folded away.
@@ -154,11 +155,15 @@ export default function Progression({ summary, selectedEntryId, onSelect, api = 
     <h2 id={label}>Progression{rows.length !== summary.journalCount && <> <small>{rows.length} of {summary.journalCount} entries read</small></>}</h2>
     {error && <p role="alert" className="my-reservoir-error">{error}</p>}
     {progress && <p className="my-reservoir-small" role="status">{progress}</p>}
+    {!!quiet?.length && <details className="writer-memory">
+      <summary>{quiet.length === 1 ? '1 quiet window' : quiet.length + ' quiet windows'} without a model call</summary>
+      <p>The reservoir did not trigger a reply on {quiet.length === 1 ? 'turn' : 'turns'} {quiet.join(', ')}. Scope saved no entry.</p>
+    </details>}
     {!!summary.emptyStopTurns?.length && <details className="writer-memory">
       <summary>{summary.emptyStopTurns.length === 1 ? '1 turn' : summary.emptyStopTurns.length + ' turns'} ended before the first token</summary>
       <p>The writer sampled a stop before producing text. Scope saved no entry for {summary.emptyStopTurns.length === 1 ? 'turn' : 'turns'} {summary.emptyStopTurns.join(', ')}.</p>
     </details>}
     {rows.length > 0 ? <ProgressionTable rows={rows} config={summary.config} selectedEntryId={selectedEntryId} onSelect={onSelect} beneathByTurn={beneathByTurn}/>
-      : <p className="my-reservoir-small">{summary.journalCount ? 'Reading the saved entries…' : summary.emptyStopTurns?.length ? 'No written entries.' : 'The first entry appears here once it is saved.'}</p>}
+      : <p className="my-reservoir-small">{summary.journalCount ? 'Reading the saved entries…' : summary.emptyStopTurns?.length || quiet?.length ? 'No written entries.' : 'The first entry appears here once it is saved.'}</p>}
   </section>;
 }

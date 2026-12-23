@@ -90,6 +90,18 @@ def memory_snapshot(record: dict) -> dict | None:
                 result["learned_memory"] = 1
                 for key in ("learned_pages", "learned_examples", "learned_steps"):
                     count(flow, key)
+                event = flow.get("prime_event")
+                if (type(after.get("prime_mover")) is int and after["prime_mover"] == 1
+                        and type(event) is int and event in (1, 2, 3, 4)
+                        and after.get("prime_event") == event):
+                    result.update(prime_mover=1, prime_event=event)
+                    for key, bound in (("prime_ticks", 32), ("prime_peak", 96), ("prime_pages", 16)):
+                        if type(flow.get(key)) is int and 0 <= flow[key] <= bound:
+                            count(flow, key)
+                    checks, changes = flow.get("prime_draw_checks"), flow.get("prime_draw_changes")
+                    if (result.get("prime_pages", 0) > 0 and type(checks) is int and type(changes) is int
+                            and 0 <= changes <= checks and checks > 0 and checks == result.get("read_steps")):
+                        result.update(prime_draw_checks=checks, prime_draw_changes=changes)
                 checks = flow.get("learned_draw_checks")
                 changes = flow.get("learned_draw_changes")
                 if (type(checks) is int and type(changes) is int and 0 <= changes <= checks

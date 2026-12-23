@@ -65,6 +65,7 @@
       "../layer_writer/fullrank_crystal_3d.py": "metal_writer/desktop/ReservoirScope/layer_writer/fullrank_crystal_3d.py",
       "../layer_writer/memory_flow.py": "metal_writer/desktop/ReservoirScope/layer_writer/memory_flow.py",
       "../layer_writer/learned_memory.py": "metal_writer/desktop/ReservoirScope/layer_writer/learned_memory.py",
+      "../layer_writer/prime_mover.py": "metal_writer/desktop/ReservoirScope/layer_writer/prime_mover.py",
       "../layer_writer/hippocampus_3d.py": "metal_writer/desktop/ReservoirScope/layer_writer/hippocampus_3d.py",
       "../layer_writer/ollama_beneath.py": "metal_writer/desktop/ReservoirScope/layer_writer/ollama_beneath.py",
       "../layer_writer/torus_supercurrent_3d.py": "metal_writer/desktop/ReservoirScope/layer_writer/torus_supercurrent_3d.py",

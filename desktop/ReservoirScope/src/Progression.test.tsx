@@ -5,7 +5,7 @@ import { MyReservoirJournalDetail } from './MyReservoirJournals';
 import Progression, { ProgressionTable, reservoirBrief, reservoirText, returnedBrief, returnedText } from './Progression';
 import { ProgressionLoader, progressionReturn, progressionRow, type ProgressionRow } from './progressionLoader';
 import { DEFAULT_OPEN_TIME, openTimeConfig } from './openTime';
-import { EMPTY_OPENING, ONE_INVITATION, LEARNED_MEMORY, type SustainedJournal, type SustainedJournalPage, type SustainedJournalResult, type SustainedSummary } from './myReservoirTypes';
+import { EMPTY_OPENING, ONE_INVITATION, LEARNED_MEMORY, RESERVOIR_LED, type SustainedJournal, type SustainedJournalPage, type SustainedJournalResult, type SustainedSummary } from './myReservoirTypes';
 
 const config = openTimeConfig({ ...DEFAULT_OPEN_TIME, model: 'gemma4:12b', lossAfterTurn: 3, entries: 6 });
 const sha = 'a'.repeat(64);
@@ -104,6 +104,29 @@ describe('selected text and saved request evidence', () => {
     expect(render(3)).toContain('No new message · 1 older page available');
     expect(render(3)).toContain('Samples changed by the learned layer</dt><dd>2 of 39');
     expect(render(2)).not.toMatch(/older page available|Samples changed by the learned layer/);
+  });
+
+  it('separates quiet windows, silent stops and verified reservoir starts', () => {
+    const entry: SustainedJournal = { ...journal(4), promptVersion: RESERVOIR_LED, prompt: '' };
+    const receipt = { turn: 1, engine: 'chronotope3d' as const, intervention: 'output' as const,
+      strength: 0.18, applied: true, memory: { learned_memory: 1, prime_mover: 1, prime_event: 2,
+        prime_ticks: 15, prime_peak: 33, prime_pages: 0, learned_pages: 0 } };
+    const s: SustainedSummary = { ...summary, config: { ...config, promptVersion: RESERVOIR_LED }, journalCount: 1,
+      turnCount: 4, quietWindowTurns: [2, 3], emptyStopTurns: [1] };
+    const render = (matched: boolean) => renderToStaticMarkup(<EntriesStreamPane summary={s}
+      rows={[progressionRow(entry)]} journals={{ e4: entry }} beneathByTurn={matched ? { 4: receipt } : undefined}
+      followingLive={false} onFollowLive={() => {}} onPauseFollow={() => {}}/>);
+    const web = render(true);
+    expect(web).toContain('2 quiet windows');
+    expect(web).toContain('1 silent stop');
+    expect(web).toContain('No model call on turns 2, 3');
+    expect(web).toContain('Reservoir trigger · 0 older pages available');
+    expect(web).toContain('Ticks to trigger in this window</dt><dd>15');
+    expect(render(false)).not.toContain('Reservoir trigger');
+    const progression = renderToStaticMarkup(<Progression summary={s}/>);
+    expect(progression).toContain('2 quiet windows without a model call');
+    expect(progression).toContain('1 turn ended before the first token');
+    expect(renderToStaticMarkup(<Progression summary={{ ...s, quietWindowTurns: undefined }}/>)).not.toContain('quiet windows');
   });
 
   it('keeps selection distinct from prompt memory for a continuous writer with no returns', () => {

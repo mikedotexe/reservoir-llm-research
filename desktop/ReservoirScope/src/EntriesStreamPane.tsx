@@ -5,8 +5,8 @@ import { openTimePromptsOfConfig } from './openTime';
 import { returnedBrief } from './Progression';
 import { continuousWriter, type ProgressionRow } from './progressionLoader';
 import { hasAnyMarker, MARKER_KEYS, MARKER_LABELS, type MarkerKey } from './progressionMarkers';
-import WriterMemory from './WriterMemory';
-import { isContinuousPrompt, LEARNED_MEMORY, type BeneathTurnSummary, type SustainedJournal, type SustainedSummary } from './myReservoirTypes';
+import WriterMemory, { primeEventLabel } from './WriterMemory';
+import { isContinuousPrompt, isLearnedPrompt, RESERVOIR_LED, type BeneathTurnSummary, type SustainedJournal, type SustainedSummary } from './myReservoirTypes';
 import { sessionLimits } from './sustainedLimits';
 import UiIcon from './UiIcon';
 
@@ -25,13 +25,14 @@ function glanceEvidenceSummary(row: ProgressionRow, turnOf: (entryId: string) =>
   if (journal && isContinuousPrompt(journal.promptVersion) && !row.returned.firstEntryId) {
     // A blank request can still have a long input prefix. Only a matched
     // receipt tells us its size, including the role and turn framing.
-    parts.push(journal.checkIn?.operatorId ? 'Your note' : row.turnId === 1 ? 'Opening'
-      : journal.prompt === '' ? 'No new message' : 'Message sent');
+    const event = journal.promptVersion === RESERVOIR_LED ? primeEventLabel(writer?.memory) : null;
+    parts.push(event ?? (journal.checkIn?.operatorId ? 'Your note' : row.turnId === 1 ? 'Opening'
+      : journal.prompt === '' ? 'No new message' : 'Message sent'));
     const tokens = writer?.memory?.prefix_tokens;
     const writes = writer?.memory?.transition_writes;
     if (tokens != null) parts.push(`${tokens.toLocaleString('en-US')} tokens in context`);
     const pages = writer?.memory?.learned_pages;
-    if (journal.promptVersion === LEARNED_MEMORY && writer?.memory?.learned_memory === 1
+    if (isLearnedPrompt(journal.promptVersion) && writer?.memory?.learned_memory === 1
       && typeof pages === 'number' && Number.isSafeInteger(pages) && pages >= 0) {
       parts.push(`${pages} older ${pages === 1 ? 'page' : 'pages'} available`);
     }
@@ -179,7 +180,7 @@ function StreamEntryCard({
             {(continuous || isContinuousPrompt(journal.promptVersion)) && <p className="my-reservoir-small">The writer keeps a running context.
               {isContinuousPrompt(journal.promptVersion) && ' Scope sends no automatic excerpts. Context counts include the opening and turn formatting.'}
               {writer?.geometry?.custom_note_injected && ' The writer recorded a note on this turn.'}</p>}
-            {journal.promptVersion === LEARNED_MEMORY && writer?.memory?.learned_memory === 1 && <WriterMemory memory={writer.memory}/>}
+            {isLearnedPrompt(journal.promptVersion) && writer?.memory?.learned_memory === 1 && <WriterMemory memory={writer.memory}/>}
             {row.returned.selectedOnly && <p className="my-reservoir-small">Scope selected an entry but included none of its text in the prompt.</p>}
             {[journal.memory, journal.latestShown].map((entry, index) => {
               if (!entry || (index === 1 && entry.entryId === journal.memory?.entryId)) return null;
@@ -252,6 +253,8 @@ export default function EntriesStreamPane({
 }) {
   const plainReading = isContinuousPrompt(summary.config.promptVersion);
   const stops = summary.emptyStopTurns?.length ?? 0;
+  const prime = summary.config.promptVersion === RESERVOIR_LED;
+  const quiet = prime ? summary.quietWindowTurns?.length ?? 0 : 0;
   const [activeFilter, setFilter] = useState<EntriesFilter>(initialFilter);
   const filter = plainReading ? 'all' : activeFilter;
   const [fontStyle, setFontStyle] = useState<ReaderFontStyle>(readInitialReaderFont);
@@ -293,7 +296,8 @@ export default function EntriesStreamPane({
   const turnEvery = Math.max(1, summary.config.turnEvery || 30);
   const nextStep = Math.ceil((summary.step + 1) / turnEvery) * turnEvery;
 
-  const nextTurn = nextStep < sessionLimits(summary).maximumSteps ? 'next turn at step ' + nextStep : 'finishing this run';
+  const nextTurn = nextStep < sessionLimits(summary).maximumSteps
+    ? (prime ? 'next opportunity at step ' : 'next turn at step ') + nextStep : 'finishing this run';
 
   const scrollToTop = (behavior: ScrollBehavior = 'smooth') => {
     const el = scrollRef.current;
@@ -405,7 +409,10 @@ export default function EntriesStreamPane({
           <h2 id={headingId}>Entries</h2>
           <span className="entries-order-hint" title="Newest entries appear first at the top">Newest first</span>
           {stops > 0 && <span className="entries-order-hint" title={'Stopped before the first token on turns ' + summary.emptyStopTurns!.join(', ')}>
-            {stops} {stops === 1 ? 'turn' : 'turns'} without text
+            {stops} {prime ? (stops === 1 ? 'silent stop' : 'silent stops') : (stops === 1 ? 'turn' : 'turns') + ' without text'}
+          </span>}
+          {quiet > 0 && <span className="entries-order-hint" title={'No model call on turns ' + summary.quietWindowTurns!.join(', ')}>
+            {quiet} {quiet === 1 ? 'quiet window' : 'quiet windows'}
           </span>}
           {!plainReading && <div className="entries-filter-tabs entries-pane-tabs" role="group" aria-label="Filter entries">
             <button
@@ -510,7 +517,7 @@ export default function EntriesStreamPane({
             <div className="entries-stream-live-footer entries-stream-live-top" data-writing="true" role="status">
               <span className="entries-writing-dot" aria-hidden="true" />
               <span>
-                Writing <strong>Turn {writing.turnId}</strong>
+                {prime ? 'Processing' : 'Writing'} <strong>Turn {writing.turnId}</strong>
                 {summary.customNote?.status === 'writing' ? ' · replying to your note' : ''} ({modelName} at step {writing.observedStep})…
               </span>
             </div>
@@ -563,12 +570,13 @@ export default function EntriesStreamPane({
           </div>
         ) : writing ? (
           <div className="entries-stream-waiting" data-writing="true" role="status">
-            <strong>Turn {writing.turnId} · {modelName} is writing…</strong>
+            <strong>Turn {writing.turnId} · {prime ? 'in progress' : modelName + ' is writing'}…</strong>
             <p>Observed at step {writing.observedStep}. {plainReading ? 'If the writer produces text, the entry will appear here.' : 'The entry will appear right here at the top as soon as generation finishes.'}</p>
           </div>
-        ) : plainReading && !summary.journalCount && (stops > 0 || ended || summary.phase === 'running') ? (
+        ) : plainReading && !summary.journalCount && (stops > 0 || quiet > 0 || ended || summary.phase === 'running') ? (
           <div className="entries-stream-waiting" role="status">
-            <strong>{stops > 0 ? 'The writer stopped before the first token.' : ended ? 'No entries saved.' : 'Waiting for the first turn'}</strong>
+            <strong>{stops > 0 ? 'The writer stopped before the first token.' : ended || quiet > 0 ? 'No entries saved.' : 'Waiting for the first turn'}</strong>
+            {quiet > 0 && <p>Quiet windows passed without a model call.</p>}
             {!ended && summary.phase === 'running' && <p>Step {summary.step} · {nextTurn}</p>}
           </div>
         ) : summary.phase === 'running' ? (
